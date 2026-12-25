@@ -95,7 +95,7 @@ export const Folk = {
   iBy() { const p = this.p; return BYAR.find(b => Math.hypot(b.x - p.x, b.z - p.z) < 36 && (!b.luft || p.y > b.luft - 3)) || (Math.hypot(VILLAGE.x - p.x, VILLAGE.z - p.z) < 26 ? { id: 'village', n: 'Halmbo' } : null) || LAGER.find(l => Math.hypot(l.x - p.x, l.z - p.z) < 17 && this.lagFri(l.id)) || null; },
   folkAlla() { return FOLK.map(d => this.folkNy(d)); },
   folkRensa() { for (const k in this.uppD || {}) this.uppBort(k); for (const f of this.folk || []) { if (f.a) this.scene.remove(f.a.root); if (f.m) this.scene.remove(f.m); } this.folk = null; this.bodar = null; this.krx = null; this.vat = null; if (this.varm) { for (const t of this.varm) this.scene.remove(t.m); this.varm = null; } },
-  folkKropp(f) { const a = hero({ weapon: { kind: 'dolk', look: 'tra', v: 0 }, ...f.o }); a.swap('weapon', null); a.swap('off', null); a.p.glider.visible = false; if (f.hatt) a.add('hatt', hatt(f.hatt), 0, 8 * .078, .3 * .078, 'head'); a.root.scale.setScalar(f.sc || 1); a.kind = 'biped'; a.top = 2; f.a = a; this.scene.add(a.root); },
+  folkKropp(f) { const a = hero({ weapon: { kind: 'dolk', look: 'tra', v: 0 }, ...f.o }); a.swap('weapon', null); a.swap('off', null); a.p.glider.visible = false; if (f.hatt) a.add('hatt', hatt(f.hatt), 0, 8 * .078, .3 * .078, 'head'); a.slim(); a.root.scale.setScalar(f.sc || 1); a.kind = 'biped'; a.top = 2; f.a = a; this.scene.add(a.root); },
   folkTick(dt) {
     if (!this.folk) this.folk = this.folkAlla(); const p = this.p;
     for (const f of this.folk) {

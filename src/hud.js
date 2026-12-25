@@ -1,5 +1,6 @@
 // Allt som ligger ovanpå världen: mätare, karta, ryggsäck, samtal
 import * as T from '../lib/three.js';
+import { Skrift } from './skrift.js';
 import { icon, itemIcon } from './icons.js';
 import { SLOTS, SLOT_NAME, RARC, CLASS, KIND, colOf, rarName, rollR, blockN, blockMax, val, affText, score, scrapOf, upCost, xpNeed, makeItem } from './items.js';
 import { UNIK, KRAFT, SETS, SETC, KLOSS, MOD } from './unika.js';
@@ -17,13 +18,12 @@ import { play } from './audio.js';
 import { FT } from './mesher.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NUM = { crit: [38, '#ffd34d'], weak: [32, '#ffb04a'], me: [31, '#ff7478'], heal: [26, '#8df07a'], perf: [34, '#aef3ff'], dot: [20, '#ff9a3c'], pet: [22, '#ffb884'], eld: [22, '#ffa04a'], is: [26, '#9fe8ff'], blixt: [26, '#ffe96a'], gift: [22, '#b4f04a'], alert: [42, '#ff5a4a'] }, NOLL = [26, '#ffffff'], stil = c => { if (!c) return NOLL; if (NUM[c]) return NUM[c]; for (const k of c.split(' ').reverse()) if (NUM[k]) return NUM[k]; return NOLL; };
 const S1 = { krigare: 'spin', jagare: 'arrows', magiker: 'fire', skurk: 'step', nekro: 'ben', uppfinnare: 'torn', skald: 'not' }, S2 = { krigare: 'leap', jagare: 'trap', magiker: 'water', skurk: 'smoke', nekro: 'sjal', uppfinnare: 'raket', skald: 'sov' };
 
 export class Hud {
   constructor() {
-    this.v = new T.Vector3(); this.nums = []; this.bars = []; this.tq = []; this.last = {};
-    for (let i = 0; i < 20; i++) { const e = document.createElement('b'); e.className = 'num'; $('varld').append(e); this.nums.push({ e, t: 9 }); }
-    for (let i = 0; i < 9; i++) { const e = document.createElement('div'); e.className = 'ebar'; e.innerHTML = '<span></span><i><u></u></i><small></small>'; $('varld').append(e); this.bars.push({ e, s: e.firstChild, u: e.querySelector('u'), m: e.lastChild, on: false }); }
+    this.v = new T.Vector3(); this.nums = []; for (let i = 0; i < 40; i++) this.nums.push({ t: 9, d: 1 }); this.tq = []; this.last = {};
     this.sky = []; for (let i = 0; i < 8; i++) { const e = document.createElement('div'); e.className = 'skylt'; $('skyltar').append(e); this.sky.push({ e, on: false }); } this.tryck('b-rid', () => this.g.toggleRide(), 1); this.tryck('uppdrag', () => this.uppStor(!$('uppdrag').classList.contains('stor')), 1); $('trad-om').onclick = () => this.tradOm(); this.byggSetup();
     for (const [id, n] of [['i-heart', 'heart'], ['i-drop', 'drop'], ['i-coin', 'coin'], ['i-quest', 'quest']]) $(id).src = icon(n);
     for (const b of document.querySelectorAll('[data-i]')) b.style.setProperty('--i', `url(${icon(b.dataset.i)})`);
@@ -39,11 +39,11 @@ export class Hud {
     e.addEventListener('click', () => { if (performance.now() - t0 > 900) f(); if (e.blur) e.blur(); });
   }
   uppStor(on, ms = 7000) { const e = $('uppdrag'); e.classList.toggle('stor', on); clearTimeout(this.ut); if (on) this.ut = setTimeout(() => this.uppStor(false), ms); }
-  bind(g) { this.g = g; this.vanSetup(); }
+  bind(g) { this.g = g; this.sk = new Skrift(g.scene); this.vanSetup(); }
   start() { const g = this.g, c = g.s.cls; $('b-s1').style.setProperty('--i', `url(${icon(S1[c])})`); $('b-s2').style.setProperty('--i', `url(${icon(S2[c])})`); $('b-attack').style.setProperty('--i', `url(${icon(c === 'krigare' ? 'sword' : KIND[c], '#d3dde8', '#93a3b6')})`); this.last = {}; this.quest(g); const u = g.st.t.ult; $('b-s3').hidden = u === undefined; if (u !== undefined) $('b-s3').style.setProperty('--i', `url(${icon(ULTI[c + u][1])})`); }
   set(k, v, f) { if (this.last[k] !== v) { this.last[k] = v; f(v); } }
 
-  num(x, y, z, t, cls) { let n = this.nums[0]; for (const q of this.nums) if (q.t > n.t) n = q; n.t = 0; n.x = x + (Math.random() - .5) * 1.2; n.y = y + Math.random() * .35; n.z = z + (Math.random() - .5) * 1.2; n.e.textContent = t; n.e.className = 'num ' + (cls || ''); n.d = cls === 'crit' || cls === 'perf' ? .95 : .7; }
+  num(x, y, z, t, cls) { let n = this.nums[0]; for (const q of this.nums) if (q.t > n.t) n = q; n.t = 0; n.x = x + (Math.random() - .5) * 1.2; n.y = y + Math.random() * .35; n.z = z + (Math.random() - .5) * 1.2; n.s = String(t); [n.px, n.c] = stil(cls); n.d = cls === 'crit' || cls === 'perf' ? .95 : .7; }
   low(k) { const e = $(k === 'mp' ? 'm-mp' : 'm-st'); e.classList.remove('low'); void e.offsetWidth; e.classList.add('low'); }
   toast(t) { this.tq.push(t); if (!this.tt) this.nextToast(); }
   nextToast() { const e = $('toast'), kv = (this.tyst || 0) - performance.now(); if (kv > 0 && this.tq.length) { e.classList.remove('on'); this.tt = setTimeout(() => this.nextToast(), kv + 60); return; } const t = this.tq.shift(); if (!t) { this.tt = 0; e.classList.remove('on'); return; } e.textContent = t; e.classList.add('on'); this.tt = setTimeout(() => this.nextToast(), this.tq.length > 1 ? 1500 : 2600); }
@@ -68,7 +68,7 @@ export class Hud {
 
   project(x, y, z) { const v = this.v.set(x, y, z).project(this.g.cam); return [(v.x * .5 + .5) * this.w, (-v.y * .5 + .5) * this.h, v.z]; }
   tick(dt) {
-    const g = this.g, p = g.p, s = g.s, st = g.st, W = this.w = innerWidth, H = this.h = innerHeight;
+    const g = this.g, p = g.p, s = g.s, st = g.st, W = this.w, H = this.h;
     this.set('hp', Math.round(p.hp / st.hp * 200), v => { $('m-hp').style.setProperty('--v', v / 200); }); this.set('hpt', Math.ceil(p.hp) + ' / ' + st.hp, v => { $('t-hp').textContent = v; });
     this.set('mp', Math.round(p.mp), v => $('m-mp').style.setProperty('--v', v / 100)); this.set('st', Math.round(p.st), v => { $('m-st').style.setProperty('--v', v / 100); $('m-st').classList.toggle('dold', v >= 100); });
     this.set('lv', s.level, v => { $('niva').textContent = v; }); this.set('xp', Math.round(s.xp / xpNeed(s.level) * 100), v => $('m-xp').style.setProperty('--v', v / 100)); this.set('gold', s.gold, v => { $('t-gold').textContent = v; });
@@ -77,14 +77,16 @@ export class Hud {
     this.set('s1', p.mp >= c.m * (st.k.snal !== undefined ? .7 : 1), v => $('b-s1').classList.toggle('nej', !v)); this.set('cd', Math.ceil(p.cd2 * 10), () => { $('b-s2').style.setProperty('--cd', p.cd2 / (c.cd * (1 - Math.min(50, st.kd) / 100))); $('b-s2').dataset.n = p.cd2 > .05 ? Math.ceil(p.cd2) : ''; });
     this.set('pcd', Math.ceil((p.pcd || 0) * 10), () => $('b-potion').style.setProperty('--cd', (p.pcd || 0) / 6)); const air = !p.ground && !p.climb && !p.wet && p.coy <= 0; this.set('jump', air || p.glide, v => $('b-jump').style.setProperty('--i', `url(${icon(v ? 'wing' : 'jump')})`));
     this.set('combo', p.combo > 2 && p.comboT > 0 ? p.combo : 0, v => { const e = $('kombo'); e.classList.toggle('on', !!v); if (v) e.firstChild.textContent = v; });
-    this.set('new', s.bag.some(i => i.new) || s.level - 1 > Object.values(s.tr).reduce((a, b) => a + b, 0), v => $('b-bag').classList.toggle('nytt', v));
+    if ((this.nyT = (this.nyT || 0) - dt) < 0) { this.nyT = .4; this.set('new', s.bag.some(i => i.new) || s.level - 1 > Object.values(s.tr).reduce((a, b) => a + b, 0), v => $('b-bag').classList.toggle('nytt', v)); }
     if (this.be) this.set('bhp', Math.round(this.be.hp / this.be.max * 300), v => $('m-boss').style.setProperty('--v', v / 300));
     if (g.nat || this.ner) this.natHud();
-    // siffror
-    for (const n of this.nums) { if (n.t > 5) continue; n.t += dt; if (n.t > n.d) { n.t = 9; n.e.style.transform = 'translate(-999px,0)'; continue; } const q = this.project(n.x, n.y + n.t * 1.5, n.z), k = Math.min(1, n.t * 12), f = n.t > n.d * .65 ? 1 - (n.t - n.d * .65) / (n.d * .35) : 1; n.e.style.transform = q[2] < 1 ? `translate(${q[0] | 0}px,${q[1] | 0}px) translate(-50%,-50%) scale(${(1.5 - .5 * k).toFixed(2)})` : 'translate(-999px,0)'; n.e.style.opacity = f.toFixed(2); }
     // monstrens mätare
-    let i = 0; for (const e of g.en) { if (i >= this.bars.length) break; if (e.dead || e.boss || !(e.barT > 0 || e === g.target)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34) continue; const q = this.project(e.x, e.y + e.h + .65 - e.lift, e.z); if (q[2] > 1) continue; const b = this.bars[i++], hard = e.L - (st.lyft || s.level); b.e.style.transform = `translate(${q[0] | 0}px,${q[1] | 0}px) translate(-50%,-100%)`; const t = `${e.namn || e.T.name} ${e.L}`; if (b.t !== t) { b.t = t; b.s.textContent = t; b.m.textContent = e.mods ? e.mods.map(m => MOD[m][0]).join(', ') : ''; } const v = e.hp / e.max; if (b.v !== v) { b.v = v; b.u.style.transform = `scaleX(${v})`; } const k = 'ebar on' + (hard > 2 ? ' farlig' : hard > 0 ? ' svar' : '') + (e === g.target ? ' mal' : '') + (e.mast ? e.mast > 1 ? ' mast mast2' : ' mast' : ''); if (b.k !== k) { b.k = k; b.e.className = k; } b.on = true; }
-    for (; i < this.bars.length; i++) { const b = this.bars[i]; if (b.on) { b.on = false; b.k = 'ebar'; b.e.className = 'ebar'; b.e.style.transform = 'translate(-999px,0)'; } }
+    const K = this.sk; K.start(); let i = 0; for (const e of g.en) { if (e.dead || e.boss || !(e.barT > 0 || e === g.target)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34 || i++ > 17) continue;
+      const hard = e.L - (st.lyft || s.level), M = e.mast || 0, y = e.y + e.h + .65 - e.lift, W = M ? 104 : 78, h = M ? 13 : 11, mal = e === g.target, v = Math.max(0, e.hp / e.max); if (!e.bn || e.bL !== e.L) { e.bL = e.L; e.bn = `${e.namn || e.T.name} ${e.L}`; e.bm = e.mods ? e.mods.map(m => MOD[m][0]).join(', ') : ''; }
+      let o = 0; if (e.bm) { K.text(e.x, y, e.z, e.bm, 14, '#e8edf4', .92, 4); o = 18; } if (mal) K.ruta(e.x, y, e.z, -W / 2 - 2, o - 2, W + 4, h + 4, '#ffffff'); K.ruta(e.x, y, e.z, -W / 2, o, W, h, '#1d2028', .94); if (v > 0) K.ruta(e.x, y, e.z, -W / 2 + 2, o + 2, (W - 4) * v, h - 4, mal ? '#e8404a' : M > 1 ? '#ffb13c' : M ? '#5aa9f2' : '#7fd45a');
+      K.text(e.x, y, e.z, e.bn, M ? 18 : 16, hard > 2 ? '#ff6a60' : hard > 0 ? '#ffd34d' : M > 1 ? '#ffd34d' : M ? '#8fc4ff' : '#ffffff', .94, o + h + 5); }
+    // siffror
+    for (const n of this.nums) { if (n.t > 5) continue; n.t += dt; if (n.t > n.d) { n.t = 9; continue; } const k = Math.min(1, n.t * 12), f = n.t > n.d * .65 ? 1 - (n.t - n.d * .65) / (n.d * .35) : 1, z = n.px * (1.5 - .5 * k); K.text(n.x, n.y + n.t * 1.5, n.z, n.s, z, n.c, f, -z * .3); } K.slut();
     // namn på det som ligger på marken
     { let n = 0; const L = []; for (const l of g.loot) { if (!(l.it || l.k === 'kloss' || l.k === 'agg')) continue; const d = Math.hypot(l.x - p.x, l.z - p.z), r = l.it ? l.it.r : 3; if (d > (r > 3 ? 60 : r > 1 ? 26 : 13)) continue; L.push([r > 3 ? -d - 99 : d, l]); } L.sort((a, b) => a[0] - b[0]); const y0 = []; for (const [, l] of L) { if (n >= this.sky.length) break; const q = this.project(l.x, l.y + (l.w ? 2.1 : 1.1), l.z); if (q[2] > 1 || q[0] < -40 || q[0] > W + 40) continue; let y = q[1]; for (const o of y0) if (Math.abs(o[0] - q[0]) < 130 && Math.abs(o[1] - y) < 25) y = o[1] - 26; y0.push([q[0], y]); const b = this.sky[n++]; if (b.l !== l) { b.l = l; const c = l.it ? colOf(l.it) : l.k === 'kloss' ? KLOSS[l.kk][1] : '#ffe27a'; b.e.textContent = l.it ? l.it.name : l.k === 'kloss' ? KLOSS[l.kk][0] : 'Ägg'; b.e.style.setProperty('--c', c); b.e.className = 'skylt' + (l.it && l.it.r > 3 || l.k === 'agg' ? ' fin' : ''); } b.e.style.transform = `translate(${q[0] | 0}px,${y | 0}px) translate(-50%,-100%)`; b.on = true; } for (; n < this.sky.length; n++) { const b = this.sky[n]; if (b.on) { b.on = false; b.e.style.transform = 'translate(-999px,0)'; } } }
     // målpil

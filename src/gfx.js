@@ -100,6 +100,10 @@ const MODEL_VS = /* glsl */`${COMMON} uniform float uShade,uFlash; uniform vec4 
     float e=step(.99,1.-color.a); vec3 l=lit(N,.45+.55*color.a,.94,uShade,wp.xyz); l=mix(l*1.03,vec3(1.25),e);
     vC=mix(color.rgb*l,uTint.rgb,uTint.a*.75); vC=mix(vC,vec3(1.25,1.2,1.15),uFlash); vec4 mv=viewMatrix*wp; vF=fogAt(length(mv.xyz)); gl_Position=projectionMatrix*mv; }`;
 export const modelMat = mk({ uniforms: modelU, vs: MODEL_VS, fs: /* glsl */`${COMMON} in vec3 vC; in float vF; out vec4 o; void main(){ o=vec4(mix(vC,uFogCol,vF),1.); }` });
+// Samma sak, men alla kroppsdelar i ett nät: varje hörn vet vilken del det hör till
+export const DELAR = 14; const BEN_VS = MODEL_VS.replace('in vec4 color;', `in vec4 color; in float del; uniform mat4 uB[${DELAR}];`).replace('void main(){', 'void main(){ mat4 mm=uB[int(del+.5)];').replaceAll('modelMatrix', 'mm');
+export const benU = { ...modelU, uB: { value: new Float32Array(16 * DELAR) } };
+export const benMat = mk({ uniforms: benU, vs: BEN_VS, fs: /* glsl */`${COMMON} in vec3 vC; in float vF; out vec4 o; void main(){ o=vec4(mix(vC,uFogCol,vF),1.); }` });
 export const ghostMat = mk({ uniforms: modelU, transparent: true, vs: MODEL_VS, fs: /* glsl */`${COMMON} uniform float uAlpha; in vec3 vC; in float vF; out vec4 o; void main(){ o=vec4(mix(vC,uFogCol,vF),uAlpha); }` });
 
 // Moln
@@ -113,6 +117,24 @@ export const cloudMat = mk({
 export const partMat = mk({
   vs: /* glsl */`${COMMON} in vec4 iCol; out vec4 vC; void main(){ vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.); vec3 N=normal; vC=vec4(iCol.rgb*mix(lit(N,1.,1.,1.,wp.xyz),vec3(1.15),iCol.a),1.); gl_Position=projectionMatrix*viewMatrix*wp; }`,
   fs: /* glsl */`precision highp float; in vec4 vC; out vec4 o; void main(){ o=vec4(vC.rgb,1.); }`,
+});
+// Gnistorna räknas fram av grafikkortet: start, fart, tyngd och tid läggs in en gång, sedan sköter de sig själva
+export const gnistMat = mk({
+  uniforms: { uPT: { value: 0 } },
+  vs: /* glsl */`${COMMON} uniform float uPT; in vec4 iA,iB,iC,iD; out vec3 vC; void main(){ float l=uPT-iA.w; if(l<0.||l>iC.x){ vC=vec3(0.); gl_Position=vec4(2.,2.,2.,1.); return; }
+    vec3 p=iA.xyz+iB.xyz*l; p.y-=.5*iB.w*l*l;
+    if(iB.w>2.&&p.y<iC.w){ float g=iB.w,t=(iB.y+sqrt(max(0.,iB.y*iB.y+2.*g*max(0.,iA.y-iC.w))))/g,v=max(0.,g*t-iB.y)*.35,u=min(l-t,2.*v/g); p.xz=iA.xz+iB.xz*(t+u*.6); p.y=iC.w+max(0.,v*u-.5*g*u*u); }
+    float s=iC.y*min(1.,(1.-l/iC.x)*2.2),a=iC.z+l*5.,b=iC.z*2.+l*4.,ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b); vec3 q=position*s; q=vec3(q.x*cb+q.z*sb,q.y,q.z*cb-q.x*sb); q=vec3(q.x,q.y*ca-q.z*sa,q.y*sa+q.z*ca); p+=q;
+    vC=iD.rgb*mix(lit(normal,1.,1.,1.,p),vec3(1.15),iD.w); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+  fs: /* glsl */`precision highp float; in vec3 vC; out vec4 o; void main(){ o=vec4(vC,1.); }`,
+});
+// Text och mätare ute i världen, i bildpunkter kring en punkt
+export const skriftMat = mk({
+  transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide,
+  uniforms: { uAt: { value: null }, uRes: { value: new T.Vector2(1, 1) } },
+  vs: /* glsl */`precision highp float; uniform vec2 uRes; in vec4 iP,iR,iU,iK; out vec2 vU; out vec4 vC; void main(){ vec4 c=projectionMatrix*viewMatrix*vec4(iP.xyz,1.); if(c.w<.2){ gl_Position=vec4(2.,2.,2.,1.); return; }
+    vec2 q=floor(c.xy/c.w*.5*uRes+.5)+iR.xy+position.xy*iR.zw; vU=mix(iU.xy,iU.zw,position.xy); vC=vec4(iK.rgb,iP.w); gl_Position=vec4(q/uRes*2.,0.,1.); }`,
+  fs: /* glsl */`precision highp float; uniform sampler2D uAt; in vec2 vU; in vec4 vC; out vec4 o; void main(){ vec4 t=texture(uAt,vU); if(t.g<.03) discard; o=vec4(mix(vec3(.114,.125,.157),vC.rgb,smoothstep(.25,.75,t.r)),smoothstep(.2,.7,t.g)*vC.a); }`,
 });
 // Mjuk rund skugga under figurer
 export const blobMat = mk({

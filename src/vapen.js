@@ -2,10 +2,11 @@
 // Alla vapen av samma sort har samma rutnät, så att vilket som helst går att bygga om.
 import { Vox, shadeC, cached } from './vox.js';
 import { KLOSS } from './unika.js';
+import { NAT2, BASE2, SP2, UF2 } from './vapen2.js';
 const PI2 = Math.PI / 2, S = .078, hx = c => parseInt(c.slice(1), 16);
 export const NAT = { // bredd, höjd, djup, fäste, åt vilket håll ytan ligger i bygget
   svard: { w: 13, h: 36, d: 5, p: [6.5, 2.5, 2.5], u: 'x' }, dolk: { w: 9, h: 20, d: 5, p: [4.5, 1.5, 2.5], u: 'x' }, stav: { w: 13, h: 38, d: 9, p: [6.5, 11, 4.5], u: 'x' }, bage: { w: 5, h: 31, d: 15, p: [2.5, 15.5, 10], u: 'z' },
-  lie: { w: 5, h: 38, d: 19, p: [2.5, 13, 6.5], u: 'z' }, bossa: { w: 9, h: 27, d: 9, p: [4.5, 5, 4.5], u: 'x' }, luta: { w: 13, h: 28, d: 5, p: [6.5, 8, 2.5], u: 'x' },
+  lie: { w: 5, h: 38, d: 19, p: [2.5, 13, 6.5], u: 'z' }, bossa: { w: 9, h: 27, d: 9, p: [4.5, 5, 4.5], u: 'x' }, luta: { w: 13, h: 28, d: 5, p: [6.5, 8, 2.5], u: 'x' }, ...NAT2,
 };
 export const PAL = {
   rost: ['#a8774f', '#7e5236'], tra: ['#a5733f', '#7a5029'], koppar: ['#d68a5a', '#9c5636'], jarn: ['#d3dde8', '#93a3b6'], bla: ['#9fc0ea', '#5878b0'], guld: ['#ffd96a', '#d79a2c'], ros: ['#ff9ab8', '#c84f78'], natt: ['#5b4a8a', '#2a2148'],
@@ -58,7 +59,7 @@ const luta = (v, f, a, b) => { // klanglåda, hals och stämskruvar
   else if (f === 2) { kr(6, 6, 6, 6, '#f6efe0'); v.box(4, 3, 4, 5, 1, 1, W); } else { kr(6, 5, [4.6, 5.8, 6, 5.4][f], [5, 5.6, 6, 6.6][f], a); if (f !== 2) kr(6, 10, 3.4, 3.4, a); }
   if (f !== 2 && f !== 4) { v.box(5, 7, 3, 3, 3, 1, K); v.box(4, 3, 4, 5, 1, 1, W); } const N = f === 0 ? 7 : 10; v.box(5, 12, 1, 3, N, 2, W); for (let i = 0; i < N; i += 2) v.box(5, 13 + i, 2, 3, 1, 1, b); v.box(5, 12 + N, 1, 3, 4, 2, b); for (const y of [0, 2]) { v.set(4, 13 + N + y, 1, '#e8b648'); v.set(8, 13 + N + y, 1, '#e8b648'); } for (let j = 4; j < 11; j++) for (const x of [5, 7]) v.set(x, j, 4, '#fff6dc');
 };
-const BASE = { svard, dolk, stav, bage, lie, bossa, luta };
+const BASE = { svard, dolk, stav, bage, lie, bossa, luta, ...BASE2 };
 const UF = { vika: 2, mansk: 2, grask: 3, svdag: 4, solnl: 1, sjukl: 5, rot5: 5, bag5: 1, sno5: 3, hor5: 0, kla5: 1, klo5: 2, slu5: 5, gel5: 2, sma5: 3, run5: 2, getk: 2, rakk: 3, honsk: 3, tilda: 4, palit: 1, kikar: 1, rot6: 3, bag6: 2, sno6: 3, hor6: 0, kla6: 3, klo6: 0, slu6: 3, gel6: 4, sma6: 4, run6: 5, diskl: 4, svan: 1, askg: 4, frida: 2, regns: 3, luftg: 5, rot7: 1, bag7: 4, sno7: 3, hor7: 5, kla7: 2, klo7: 3, slu7: 1, gel7: 0, sma7: 4, run7: 2 };
 // Unika vapen: egna former ovanpå eller i stället för grundformen
 const SP = {
@@ -133,9 +134,10 @@ const SP = {
   sno4: v => { v.box(3, 0, 1, 3, 5, 3, '#ffffff'); v.box(3, 4, 1, 3, 2, 3, '#5878b0'); v.box(3, 1, 4, 3, 1, 1, '#e84a4a'); v.box(5, 0, 2, 1, 1, 1, '#93a3b6'); v.box(6, 0, 2, 1, 15, 1, '#d3dde8'); v.box(7, 1, 2, 1, 15, 1, '#ffffff'); v.box(6, 15, 2, 2, 2, 1, '#93a3b6'); },
   hor4: v => { v.box(4, 0, 2, 1, 3, 1, '#33284f'); v.box(2, 3, 1, 5, 1, 3, '#ffd34d'); for (let j = 0; j < 3; j++) v.box(2 + (j % 2) * 2, 4 + j * 4, 1, 3, 4, 3, j % 2 ? '#e8dcff' : '#b9a0ff'); v.box(3, 16, 2, 2, 2, 1, '#ffd34d'); v.glow('#ffd34d'); },
 };
+Object.assign(SP, SP2); Object.assign(UF, UF2);
 export function vapenVox(it) { // hela rutnätet för ett vapen
   const n = NAT[it.kind], v = new Vox(n.w, n.h, n.d); if (it.bygg) return unpack(it.bygg, v);
-  if (it.u && SP[it.u]) { SP[it.u](v); return v; } const [a, b] = PAL[it.look] || PAL.jarn; BASE[it.kind](v, (it.u && UF[it.u]) ?? it.v ?? 0, a, b); if (it.kind === 'stav') v.glow(a); else if (GL.has(it.look)) v.glow(a); return v;
+  if (it.u && SP[it.u]) { SP[it.u](v); return v; } const [a, b] = PAL[it.look] || PAL.jarn; BASE[it.kind](v, (it.u && UF[it.u]) ?? it.v ?? 0, a, b); if (it.kind === 'stav' || it.kind === 'lykta') v.glow(a); else if (GL.has(it.look)) v.glow(a); return v;
 }
 export const vapenKey = it => 'w' + (it.bygg ? it.kind + it.bygg : it.u && (SP[it.u] || UF[it.u] !== undefined) ? it.u : it.kind + it.look + (it.v || 0));
 export const weaponGeo = it => cached(vapenKey(it), () => { const v = vapenVox(it), n = NAT[it.kind]; return v.geo(S, ...n.p); });

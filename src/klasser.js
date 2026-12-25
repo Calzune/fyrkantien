@@ -52,7 +52,7 @@ export const TRUPP = {
 export const Klasser = {
   // ---- truppen ----
   truppNy(k, x, z, o = {}) {
-    const p = this.jag, D = TRUPP[k], st = this.st, y = this.t.floor(x, p.y + 1.8, z), a = D.f(), t = this.trupp = this.trupp || []; if (this.hits(x, y, z, .3, 1)) { x = p.x; z = p.z; } const h = Math.round(st.hp * D.hp * (o.hp || 1)), m = { trupp: 1, k, D, a, x, y: Math.abs(y - p.y) < 6 ? y : p.y, z, yaw: p.yaw, vx: 0, vy: 0, vz: 0, r: D.r, h: D.h, lift: 0, hp: h, max: h, t: 0, T: o.T || D.T, cd: .5 + rnd() * .3, atk: 0, n: 0, S: {}, dead: 0, hide: 0, combat: 0, pid: this.mig, id: this.truppN = (this.truppN || 0) % 9999 + 1, upp: k === 'torn' || k === 'hogt' ? .25 : .6 };
+    const p = this.jag, D = TRUPP[k], st = this.st, y = this.t.floor(x, p.y + 1.8, z), a = D.f().slim(), t = this.trupp = this.trupp || []; if (this.hits(x, y, z, .3, 1)) { x = p.x; z = p.z; } const h = Math.round(st.hp * D.hp * (o.hp || 1)), m = { trupp: 1, k, D, a, x, y: Math.abs(y - p.y) < 6 ? y : p.y, z, yaw: p.yaw, vx: 0, vy: 0, vz: 0, r: D.r, h: D.h, lift: 0, hp: h, max: h, t: 0, T: o.T || D.T, cd: .5 + rnd() * .3, atk: 0, n: 0, S: {}, dead: 0, hide: 0, combat: 0, pid: this.mig, id: this.truppN = (this.truppN || 0) % 9999 + 1, upp: k === 'torn' || k === 'hogt' ? .25 : .6 };
     a.root.scale.setScalar(D.sc); a.root.position.set(m.x, m.y, m.z); this.scene.add(a.root); t.push(m); this.burst(m.x, m.y + .3, m.z, k === 'jatte' ? 40 : 14, k === 'torn' || k === 'robot' ? '#ffd34d' : k === 'hogt' ? '#c07af0' : '#8a7a58', 5, { s: .22 }); return m;
   },
   truppAv(k) { return (this.trupp || []).filter(m => m.k === k); },
@@ -101,7 +101,7 @@ export const Klasser = {
   // ---- kompisarnas trupper ----
   vanTruppIn(g, l) {
     if (!Array.isArray(l) || g.d > 110) return; const T = performance.now() / 1000; g.tr = g.tr || new Map(); const nu = new Set(); for (const q of l.slice(0, 9)) {
-      if (!Array.isArray(q) || !q.slice(0, 7).every(num) || !SLAG[q[1]] || Math.hypot(q[2] - g.nx, q[4] - g.nz) > 60) continue; const id = q[0] | 0; nu.add(id); let m = g.tr.get(id); if (!m) { const k = SLAG[q[1]], D = TRUPP[k], a = D.f(); a.root.scale.setScalar(D.sc); this.scene.add(a.root); m = { trupp: 1, van: g, pid: g.pid, id, k, D, a, x: q[2], y: q[3], z: q[4], yaw: q[5], r: D.r, h: D.h, vx: 0, vz: 0, S: {}, atk: 0, n: q[6], dead: 0, hide: 0, combat: 0 }; g.tr.set(id, m); this.burst(m.x, m.y + .3, m.z, 12, '#8a7a58', 4); }
+      if (!Array.isArray(q) || !q.slice(0, 7).every(num) || !SLAG[q[1]] || Math.hypot(q[2] - g.nx, q[4] - g.nz) > 60) continue; const id = q[0] | 0; nu.add(id); let m = g.tr.get(id); if (!m) { const k = SLAG[q[1]], D = TRUPP[k], a = D.f().slim(); a.root.scale.setScalar(D.sc); this.scene.add(a.root); m = { trupp: 1, van: g, pid: g.pid, id, k, D, a, x: q[2], y: q[3], z: q[4], yaw: q[5], r: D.r, h: D.h, vx: 0, vz: 0, S: {}, atk: 0, n: q[6], dead: 0, hide: 0, combat: 0 }; g.tr.set(id, m); this.burst(m.x, m.y + .3, m.z, 12, '#8a7a58', 4); }
       m.nx = q[2]; m.ny = q[3]; m.nz = q[4]; m.nyaw = q[5]; if (q[6] !== m.n) { m.n = q[6]; m.atk = 1; } m.at = T; }
     for (const [id, m] of g.tr) if (!nu.has(id)) { this.scene.remove(m.a.root); m.dead = 1; g.tr.delete(id); this.burst(m.x, m.y + .6, m.z, 10, '#ece2c8', 4); } this.vanTr = 0; for (const q of this.vanner.values()) if (q.tr && q.tr.size) this.vanTr = 1;
   },

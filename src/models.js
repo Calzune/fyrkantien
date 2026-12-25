@@ -1,11 +1,12 @@
 // Alla figurer byggs här av små klossar, i kod. Framåt är +z, höger hand är -x.
 import * as T from '../lib/three.js';
-import { modelMat, modelU } from './gfx.js';
+import { modelMat, modelU, benMat, benU, DELAR } from './gfx.js';
 import { hash2 } from './world.js';
 import { Vox, shadeC, cached } from './vox.js';
 import { weaponGeo } from './vapen.js';
 
 
+const HEL = new Map();
 // En figur av delar. Varje del är ett nät som kan vridas kring sin led.
 export class Actor {
   constructor(parts) {
@@ -17,6 +18,14 @@ export class Actor {
   add(n, g, x = 0, y = 0, z = 0, par) {
     const h = new T.Group(); h.position.set(x, y, z); h.userData.rest = [x, y, z]; if (g) { const m = new T.Mesh(g, modelMat); m.onBeforeRender = this.obr; h.add(m); h.userData.mesh = m; }
     (par ? this.p[par] : this.body).add(h); this.p[n] = h; return h;
+  }
+  // Slår ihop alla delar till ett enda nät så att figuren ritas i ett svep. Delarna kan fortfarande vridas, men inte bytas ut.
+  slim() {
+    const D = Object.values(this.p).filter(h => h.userData.mesh); if (this.hel || D.length < 2 || D.length > DELAR) return this; this.root.updateMatrixWorld(true); const k = D.map(h => h.userData.mesh.geometry.uuid).join(); let g = HEL.get(k);
+    if (!g) { if (HEL.size > 260) { HEL.clear(); } let v = 0, n = 0; for (const h of D) { const q = h.userData.mesh.geometry; v += q.attributes.position.count; n += q.index.count; } const P = new Float32Array(v * 3), N = new Float32Array(v * 3), C = new Uint8Array(v * 4), E = new Uint8Array(v), I = new Uint16Array(n); let o = 0, i = 0; const s = new T.Sphere(), S0 = [], inv = new T.Matrix4().copy(this.root.matrixWorld).invert(), m = new T.Matrix4();
+      if (v > 65000) return this; D.forEach((h, d) => { const q = h.userData.mesh.geometry, c = q.attributes.position.count; P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); C.set(q.attributes.color.array, o * 4); E.fill(d, o, o + c); const x = q.index.array; for (let j = 0; j < x.length; j++) I[i++] = x[j] + o; o += c; if (!q.boundingSphere) q.computeBoundingSphere(); s.copy(q.boundingSphere).applyMatrix4(m.multiplyMatrices(inv, h.matrixWorld)); S0.push([s.center.x, s.center.y, s.center.z, s.radius]); });
+      g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setAttribute('del', new T.BufferAttribute(E, 1)); g.setIndex(new T.BufferAttribute(I, 1)); const y = S0.reduce((a, q) => a + q[1], 0) / S0.length; g.boundingSphere = new T.Sphere(new T.Vector3(0, y, 0), Math.max(...S0.map(q => Math.hypot(q[0], q[1] - y, q[2]) + q[3])) * 1.45 + .4); HEL.set(k, g); }
+    for (const h of D) { h.remove(h.userData.mesh); h.userData.mesh = null; } const M = new Float32Array(16 * DELAR), w = new T.Mesh(g, benMat); w.onBeforeRender = () => { for (let i = 0; i < D.length; i++) if (D[i].visible) M.set(D[i].matrixWorld.elements, i * 16); else M.fill(0, i * 16, i * 16 + 16); benU.uB.value = M; benU.uShade.value = this.shade; benU.uFlash.value = this.flash; benU.uTint.value = this.tint; benMat.uniformsNeedUpdate = true; }; this.root.add(w); this.hel = w; return this;
   }
   swap(n, g) { const h = this.p[n]; if (h.userData.mesh) h.remove(h.userData.mesh); h.userData.mesh = null; if (g) { const m = new T.Mesh(g, modelMat); m.onBeforeRender = this.obr; h.add(m); h.userData.mesh = m; } }
 }

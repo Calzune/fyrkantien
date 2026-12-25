@@ -15,7 +15,7 @@ export const setWind = v => { if (wind) { wind.g.gain.setTargetAtTime(v * .16, a
 let vm = 1; export const eko = { fn: null }; // eko: kompisarna hör vad du gör, lite svagare
 function tone(f0, f1, d, type, v, at = 0) { v *= vm; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02); }
 function hiss(f0, f1, d, v, q = 1, at = 0, type = 'bandpass') { v *= vm; const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + d); }
-const last = {}, klocka = f => { tone(f, f, .7, 'sine', .2); tone(f * 2, f * 2, .4, 'sine', .07); tone(f * 3.01, f * 3, .2, 'sine', .035); };
+let bT = 0, bN = 0; const last = {}, klocka = f => { tone(f, f, .7, 'sine', .2); tone(f * 2, f * 2, .4, 'sine', .07); tone(f * 3.01, f * 3, .2, 'sine', .035); };
 const S = {
   swing: () => hiss(900, 2400, .13, .2, .8), shot: () => { hiss(2600, 900, .1, .16); tone(520, 180, .09, 'triangle', .1); }, cast: () => { tone(300, 760, .16, 'sine', .14); hiss(700, 2000, .16, .08); },
   hit: () => { hiss(1300, 260, .1, .32, .6); tone(190, 70, .1, 'square', .1); }, crit: () => { hiss(2200, 300, .15, .36, .5); tone(330, 90, .16, 'square', .13); tone(880, 440, .1, 'triangle', .1); },
@@ -32,4 +32,5 @@ const S = {
   aska: () => { hiss(260, 40, 2.2, .5, .4, 0, 'lowpass'); hiss(900, 120, .5, .2, .4, .05, 'lowpass'); tone(60, 28, 1.6, 'sine', .25); },
   talk: () => tone(300 + Math.random() * 160, 260 + Math.random() * 120, .055, 'square', .035),
 };
-export function play(n, gap = .04, styrka = 1) { if (eko.fn && styrka === 1) eko.fn(n); if (!ac || snd.vol <= 0 || ac.state !== 'running') return; const t = ac.currentTime; if (last[n] && t - last[n] < gap) return; last[n] = t; vm = styrka; try { S[n](); } catch (e) { /* ljud är aldrig värt en krasch */ } vm = 1; }
+export function play(n, gap = .04, styrka = 1) { if (eko.fn && styrka === 1) eko.fn(n); if (!ac || snd.vol <= 0 || ac.state !== 'running') return; const t = ac.currentTime; if (last[n] && t - last[n] < gap) return; if (t - bT > .06) { bT = t; bN = 0; } if (++bN > 5) return; // i en stor strid räcker det med fem nya ljud åt gången
+  last[n] = t; vm = styrka; try { S[n](); } catch (e) { /* ljud är aldrig värt en krasch */ } vm = 1; }

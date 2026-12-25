@@ -68,7 +68,7 @@ export const Kompis = {
   vanKla(pid, v) {
     const g = this.vanner.get(pid); if (!g) return; const i = rensaInfo(v.p), k = JSON.stringify(i.o), L0 = g.L; Object.assign(g, { namn: i.namn, L: i.L, cls: i.cls, ord: i.ord, borta: i.borta, va: i.va, vb: i.vb, vh: i.vh }); if (L0 && i.L > L0 && g.d < 60) { this.hud.toast(`${g.namn} gick upp till nivå ${i.L}!`); this.fx(0, g.x, g.y + .15, g.z, 5, '#ffe27a', .8); }
     if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) this.scene.remove(y.root); a.root.visible = false; this.scene.add(a.root); g.a = a; }
-    if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet](); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } if (g.hast !== i.hast) { if (g.hm) this.scene.remove(g.hm.root || g.hm); g.hm = null; g.hast = i.hast; } this.hud.natRita();
+    if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } if (g.hast !== i.hast) { if (g.hm) this.scene.remove(g.hm.root || g.hm); g.hm = null; g.hast = i.hast; } this.hud.natRita();
   },
   vanStad(g) { this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar]) if (m) this.scene.remove(m.root || m); },
   vanBort(pid) {
@@ -120,7 +120,7 @@ export const Kompis = {
   },
   narmast(e) { let b = null, bd = 1e9; for (const g of this.vanner.values()) if (g.sett && !g.borta) { const d = dist(g, e); if (d < bd) { bd = d; b = g; } } if (b) b.d0 = bd; return b; },
   natHp(x, z, k) { let n = 0; for (const g of this.vanner.values()) if (g.sett && !g.borta && Math.hypot(g.x - x, g.z - z) < 80) n++; return 1 + n * k; },
-  natSk() { return 1 + .13 * this.natAntal; }, // fler spelare: monstren slår hårdare
+  natSk() { return [1, 1.28, 1.42, 1.5][this.natAntal] || 1; }, // fler spelare: monstren slår hårdare
   lyft(st) { const L = this.natRef, l = this.s.level; if (!L) return; st.lyft = L; st.atk *= Math.max(1, this.eHp(L) / this.eHp(l) * .9); st.hp = Math.round(st.hp * Math.max(1, this.eDmg(L) / this.eDmg(l) * .9)); st.def = Math.round(st.def * (40 + 22 * L) / (40 + 22 * l)); },
   natXp(n) { if (this.natAntal) n = Math.ceil(n * .85); return this.st.lyft ? Math.min(n, Math.ceil(xpNeed(this.s.level) * .25)) : n; }, // annars går man upp tio nivåer på en jätte
   natL(L) { return this.nat ? Math.min(L, this.s.level + 3) : L; },

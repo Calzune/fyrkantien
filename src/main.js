@@ -35,8 +35,8 @@ function quality() {
   const d = devicePixelRatio || 1, g = opt.gfx; Q.max = g === 'hog' ? Math.min(d, 2.5) : g === 'lag' ? Math.min(d, 1.1) : Math.min(d, touch ? 1.9 : 1.75); Q.min = g === 'hog' ? Math.min(d, 1.4) : Math.min(d, .8); Q.ratio = Math.min(Q.max, touch ? 1.5 : 1.75); Q.ceil = 9;
   view(g === 'hog' ? 3 : g === 'lag' ? 0 : touch ? 1 : 2); size();
 }
-function view(v) { Q.view = v; const V = [[3, 3, 1, 48, 330], [4, 4, 2, 66, 440], [5, 4, 2, 76, 470], [7, 6, 3, 104, 700]][v]; terrain.R = V[0]; terrain.FR = V[1]; terrain.DR = V[2]; decorMat.uniforms.uDecorR.value = V[3]; DIS[0] = V[4] * .24; DIS[1] = V[4]; vader.full = [.35, .6, .85, 1][v]; game.maxE = [8, 10, 12, 13][v]; }
-function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Q.ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function view(v) { Q.view = v; const V = [[3, 3, 1, 48, 330], [4, 4, 2, 66, 440], [5, 4, 2, 76, 470], [7, 6, 3, 104, 700]][v]; terrain.R = V[0]; terrain.FR = V[1]; terrain.DR = V[2]; decorMat.uniforms.uDecorR.value = V[3]; DIS[0] = V[4] * .24; DIS[1] = V[4]; vader.full = [.35, .6, .85, 1][v]; game.gn.k = [.55, .8, .9, 1][v]; game.maxE = [8, 10, 12, 13][v]; }
+function size() { const w = hud.w = innerWidth, h = hud.h = innerHeight; hud.sk.storlek(w, h); renderer.setPixelRatio(Q.ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size);
 function tune(ms) { // en gång i sekunden
   if (opt.gfx === 'hog' || document.hidden) return; const slow = ms > 18.4;
@@ -146,7 +146,7 @@ function frame(now) {
   if (hud.dlg) { if (take('use') || take('jump') || take('attack')) hud.next(); for (const [k, i] of [['s1', 0], ['s2', 1], ['s3', 2]]) if (take(k)) hud.valj(i); } else if (!game.title) { if (take('bag')) { hud.toggle('bag'); } if (take('map')) hud.toggle('karta'); if (take('trad')) hud.toggle('trad'); if (take('sam')) hud.toggle('sam'); if (take('djur')) hud.toggle('djur'); if (take('upp')) hud.toggle('upp'); if (take('van')) hud.toggle('van'); if (take('fras') && game.nat && !hud.panel) hud.frasVisa(!hud.frasOn); if (hud.frasOn) for (const [k, i] of [['s1', 0], ['s2', 1], ['s3', 2], ['f4', 3], ['f5', 4], ['f6', 5]]) if (take(k)) hud.frasVal(i); if (take('menu')) hud.panel ? hud.close() : hud.open('meny'); }
   if (hud.dlg && input.attack) { input.attack = false; }
   if (game.title) {
-    ta += dt; game.time += dt; game.tod = .4; game.critters(dt); game.parts(dt); const r = game.a.root; r.position.set(p.x, p.y, p.z); r.rotation.y = p.yaw; game.a.shade = 1; game.as = {}; animateHero(dt); game.blobs(); const a = .62 + Math.sin(ta * .22) * .16, R = 5.4, w = innerWidth / innerHeight; cam.position.set(p.x + Math.sin(a) * R, p.y + 2, p.z + Math.cos(a) * R); const s = Math.min(1.9, w * .8); cam.lookAt(p.x - Math.cos(a) * s, p.y + 1.35, p.z + Math.sin(a) * s); terrain.update(p.x, p.z, -Math.sin(a), -Math.cos(a), 1);
+    hud.sk.mesh.visible = false; ta += dt; game.time += dt; game.tod = .4; game.critters(dt); game.parts(dt); const r = game.a.root; r.position.set(p.x, p.y, p.z); r.rotation.y = p.yaw; game.a.shade = 1; game.as = {}; animateHero(dt); game.blobs(); const a = .62 + Math.sin(ta * .22) * .16, R = 5.4, w = innerWidth / innerHeight; cam.position.set(p.x + Math.sin(a) * R, p.y + 2, p.z + Math.cos(a) * R); const s = Math.min(1.9, w * .8); cam.lookAt(p.x - Math.cos(a) * s, p.y + 1.35, p.z + Math.sin(a) * s); terrain.update(p.x, p.z, -Math.sin(a), -Math.cos(a), 1);
   } else {
     const gar = !game.paused || game.nat && game.vanner.size > 0; if (gar) { game.update(dt); game.camera(dt); } // med kompisar står världen aldrig still
     cam.getWorldDirection(dir); const l = Math.hypot(dir.x, dir.z) || 1; const f = p.glide ? 1 : .4; terrain.update(p.x + p.vx * f, p.z + p.vz * f, dir.x / l, dir.z / l, 1); if (!hud.panel) hud.tick(gar ? dt : 0);
