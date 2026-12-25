@@ -1,18 +1,22 @@
 // Resor från kartan: en lista som går att rulla, och eldar man trycker på direkt. Läggs till på Hud.
-import { ARENOR } from './world.js';
+import { ALLA, vL } from './world.js';
+import { vNamn, vNiva, KRAV } from './varldar.js';
 import { play } from './audio.js';
 import { UPP } from './uppdata.js';
 import { uppInfo } from './uppdrag.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; if (t === 'button') e.type = 'button'; return e; };
 export const Resekarta = {
-  resMal() { const g = this.g, s = g.s; return g.rest.map((r, i) => ({ r, i, a: ARENOR.find(a => a.id === r.id) })).filter(({ r }) => r.id === 'camp' || s.sett['r_' + r.id] && !(r.lag && !g.lagFri(r.id))); },
+  resMal() { const g = this.g, s = g.s; return g.rest.map((r, i) => ({ r, i, a: ALLA.find(a => a.id === r.id) })).filter(({ r }) => r.id === 'camp' || s.sett['r_' + r.id] && !(r.lag && !g.lagFri(r.id))); },
   resval() {
-    const g = this.g, K = $('kartval'), R = this.resMal(), H = g.ha, topp = K.querySelector('.reslista')?.scrollTop || 0; K.replaceChildren(); if (R.length < 2) return; this.resOppen ??= true; K.classList.toggle('stangd', !this.resOppen);
+    const g = this.g, K = $('kartval'), R = this.resMal(), H = g.ha, topp = K.querySelector('.reslista')?.scrollTop || 0; K.replaceChildren(); if (R.length < 2 && g.s.varld < 2 && !(g.t.world.vw > 1)) return; this.resOppen ??= true; K.classList.toggle('stangd', !this.resOppen);
     const kn = el('button', 'resknapp', this.resOppen ? 'Göm listan' : 'Res till'); kn.onclick = () => { play('ui'); this.resOppen = !this.resOppen; this.resval(); }; K.append(kn);
     const v = this.resV != null && R.find(q => q.i === this.resV); if (v) { const k = el('div', 'reskort', `<b>${esc(v.r.N)}</b>`), b = el('button', 'bra', 'Res hit'); b.onclick = () => this.resNu(v.i); k.append(b); K.append(k); }
     if (!this.resOppen) return; const L = el('div', 'reslista'), knapp = (q, u, c) => { const b = el('button', c || '', `${esc(q.r.N)}${u ? `<small>${esc(u)}</small>` : ''}`); b.onclick = () => this.resNu(q.i); return b; }, grupp = (t, l) => { if (l.length) L.append(el('h4', '', t), ...l); };
+    const vc = g.varldChef(), vn = g.t.world.vw || 1, S = g.s; if (S.varld > 1 || vn > 1) { // vilken värld
+      const l = []; if (vc) l.push(el('p', 'vinfo', `${esc(vc.namn)} har startat rummet och väljer värld. Ni är i ${esc(vNamn(vn))}.`)); else { for (let w = 1; w <= S.varld; w++) { if (w > 1 && w < S.varld - 4) continue;  const [a, b0] = vNiva(w), b = el('button', 'vknapp' + (w === vn ? ' vald' : ''), `${esc(vNamn(w))}<small>${w === vn ? 'Du är här' : `nivå ${a}–${b0}`}</small>`); b.disabled = w === vn; b.onclick = () => g.varldVal(w); l.push(b); } l.push(el('p', 'vinfo', S.varld > 1 ? `${esc(vNamn(S.varld + 1))} öppnas när du har besegrat ${KRAV} olika jättar i ${esc(vNamn(S.varld))}. Du har ${(S.vj[S.varld] || []).length}.` : '')); } grupp('Världar', l);
+    }
     if (H && H.typ === 'anfall') { const q = R.find(q => q.r.N === H.by); if (q) grupp('Händer nu', [knapp(q, 'Byn anfalls', 'brinn')]); }
-    const by = R.filter(q => !q.a && !q.r.lag), lag = R.filter(q => q.r.lag), jat = R.filter(q => q.a); grupp('Byar', by.map(q => knapp(q))); grupp('Läger', lag.map(q => knapp(q, `nivå ${q.r.L}`))); grupp('Jättar', jat.map(q => knapp(q, `nivå ${q.a.L}`))); K.append(L); L.scrollTop = topp;
+    const by = R.filter(q => !q.a && !q.r.lag), lag = R.filter(q => q.r.lag), jat = R.filter(q => q.a && !q.a.sup), sup = R.filter(q => q.a && q.a.sup); grupp('Byar', by.map(q => knapp(q))); grupp('Läger', lag.map(q => knapp(q, `nivå ${vL(q.r.L, vn)}`))); grupp('Jättar', jat.map(q => knapp(q, `nivå ${g.jNiva(q.a)}`))); grupp('Superjättar', sup.map(q => knapp(q, vn > 1 ? `nivå ${g.jNiva(q.a)}` : 'Sover tills världen blir hårdare'))); K.append(L); L.scrollTop = topp;
   },
   resNu(i) { this.resV = null; this.close(1); this.g.travel(i); },
   // Eldarna ritas ovanpå kartan. Det är de som går att trycka på

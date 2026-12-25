@@ -5,7 +5,7 @@ Ett äventyrsspel i en öppen värld byggd av klossar. Det körs direkt i webbl�
 Spela: https://calzune.github.io/fyrkantien/
 
 - Elva klasser med egna färdighetsträd, vapen som går att bygga om kloss för kloss, djur att tämja och rida på
-- Byar, grottor, uppdrag och fyra stora jättar
+- Byar, grottor, uppdrag, tio jättar i berättelsen, hårdare världar efteråt och tre superjättar
 - Kompisspel: tryck på figurerna uppe till höger, skapa ett rum och skicka länken
 - Går att lägga till på hemskärmen och fungerar då även utan nät (ensam)
 
@@ -18,6 +18,7 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/main.js` | Start, slinga, bildkvalitet, sparning |
 | `src/game.js` | Spelets kärna: spelaren, monster, byten |
 | `src/kraft.js`, `src/boss.js`, `src/halor.js`, `src/faror.js` | Strid, jättar, grottor, monster |
+| `src/varldar.js`, `src/superjattar.js` | Hårdare världar, jättarnas starkare former, superjättar |
 | `src/kompis.js`, `src/nat.js`, `src/vanner.js` | Kompisspelet: världen, nätet, skärmen |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 

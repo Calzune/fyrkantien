@@ -32,7 +32,7 @@ export const Kraft = {
   },
   later(s, fn) { this.hj.push({ t: -s, e: this.egen, fn: () => { fn(); return true; } }); },
   run(fn, m) { const h = { t: 0, fn, m, e: this.egen }; this.hj.push(h); return h; },
-  clearFx() { for (const h of this.hj) if (h.m) this.scene.remove(h.m); this.hj.length = 0; for (const q of this.fxp) { q.on = 0; q.m.visible = false; } this.kn = {}; for (const m of this.klot || []) this.scene.remove(m); this.klot = null; this.truppRens(); },
+  clearFx() { for (const h of this.hj) { if (h.m) this.scene.remove(h.m); if (h.bort) for (const m of h.bort) this.scene.remove(m); } this.hj.length = 0; for (const q of this.fxp) { q.on = 0; q.m.visible = false; } this.kn = {}; for (const m of this.klot || []) this.scene.remove(m); this.klot = null; this.truppRens(); },
   seg(ax, ay, az, bx, by, bz, w, c, t) { if (this.sg.length < 170) this.sg.push({ ax, ay, az, bx, by, bz, w, c: num(c), l: 0, t }); },
   bolt(ax, ay, az, bx, by, bz, c = '#ffe66a', w = .1) { if (this.egen && this.natNara && w > .05) this.utFx(['l', ax, ay, az, bx, by, bz, num(c), w]); const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(3, Math.min(14, L / 1.1 | 0)); let px = ax, py = ay, pz = az; for (let i = 1; i <= n; i++) { const u = i / n, j = i === n ? 0 : .45 + L * .012, x = lerp(ax, bx, u) + (rnd() - .5) * j * 2, y = lerp(ay, by, u) + (rnd() - .5) * j, z = lerp(az, bz, u) + (rnd() - .5) * j * 2; this.seg(px, py, pz, x, y, z, w * 1.9, c, .2 + rnd() * .1); this.seg(px, py, pz, x, y, z, w * .8, '#ffffff', .13); px = x; py = y; pz = z; } },
   each(x, y, z, r, f) { for (const e of [...this.en]) if (!e.dead && !e.sleep && Math.hypot(e.x - x, e.z - z) < r + e.r * .8 && Math.abs(e.y - y) < r + 2.5) f(e); },
@@ -75,7 +75,7 @@ export const Kraft = {
     if (e.brinN > 0) { e.brinN -= dt; if (!(e.burn > 0) && rnd() < dt * 14) this.burst(e.x, e.y + e.h * .5, e.z, 1, '#ffb04a', 1, { g: -4, e: 1, w: e.r * 2 }); } if (e.giftV > 0) { e.giftV -= dt; if (!(e.giftT > 0) && rnd() < dt * 8) this.burst(e.x, e.y + e.h * .6, e.z, 1, '#a4e84a', .8, { g: -2, e: 1, w: e.r * 2, s: .13 }); }
     if (e.burn > 0 || e.giftT > 0) { e.bt = (e.bt || .5) - dt; if (e.burn > 0) { e.burn -= dt; if (rnd() < dt * 14) this.burst(e.x, e.y + e.h * .5, e.z, 1, rnd() < .5 ? '#ff9a3c' : '#ffd34d', 1, { g: -4, e: 1, w: e.r * 2 }); } if (e.giftT > 0) { e.giftT -= dt; if (rnd() < dt * 8) this.burst(e.x, e.y + e.h * .6, e.z, 1, '#a4e84a', .8, { g: -2, e: 1, w: e.r * 2, s: .13 }); if (e.giftT <= 0) e.giftN = 0; } if (e.bt <= 0) { e.bt = .5; if (e.burn > 0) this.dmg(e, 0, { dot: e.burnD, cls: 'eld' }); if (!e.dead && e.giftT > 0) this.dmg(e, 0, { dot: e.giftD * e.giftN, cls: 'gift' }); if (e.dead) return true; } }
     e.chill = Math.max(0, (e.chill || 0) - dt); e.kyl = Math.max(0, (e.kyl || 0) - dt * 7); e.stun = Math.max(0, (e.stun || 0) - dt); e.weak = Math.max(0, (e.weak || 0) - dt);
-    const m = e.mast && e.mods[0], c = m && num(MOD[m][1]), t = e.a.tint; if (e.frys > 0) t.set(.72, .92, 1, .95); else if (e.chill > 0) t.set(.55, .85, 1, .4); else if (e.giftT > 0) t.set(.5, .85, .25, .32); else if (e.fbT > 0) t.set(.5, .25, .85, .34); else if (m) t.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, .22 + .1 * Math.sin(this.time * 5)); else t.w = 0;
+    const m = e.mast && e.mods[0], c = m && num(MOD[m][1]), t = e.a.tint; if (e.frys > 0) t.set(.72, .92, 1, .95); else if (e.chill > 0) t.set(.55, .85, 1, .4); else if (e.giftT > 0) t.set(.5, .85, .25, .32); else if (e.fbT > 0) t.set(.5, .25, .85, .34); else if (m) t.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, .22 + .1 * Math.sin(this.time * 5)); else if (e.stark) t.set(e.stark[0], e.stark[1], e.stark[2], .42 + .06 * Math.sin(this.time * 3)); else t.w = 0;
     if (e.hen > 0) { e.hen -= dt; e.ht = (e.ht || 0) - dt; if (e.ht <= 0) { e.ht = .3 + rnd() * .5; e.hy = Math.atan2(e.x - this.p.x, e.z - this.p.z) + (rnd() - .5) * 2.4; if (rnd() < .3) play('hona', .3); } e.vx = Math.sin(e.hy) * 5; e.vz = Math.cos(e.hy) * 5; e.vy -= 27 * dt; if (e.ground && rnd() < dt * 3) e.vy = 6; if (!e.fj) this.move(e, dt); const r = e.hm.root; r.position.set(e.x, e.y - e.lift, e.z); e.yaw += angD(e.yaw, e.hy) * dt * 12; r.rotation.y = e.yaw; animate(e.hm, { speed: 7 }, dt); if (e.hen <= 0) this.unhen(e); return true; }
     if (e.frys > 0) { e.frys -= dt; e.kx = e.kz = 0; e.vy -= 27 * dt; e.vx = e.vz = 0; if (!e.fj) this.move(e, dt); e.a.root.position.set(e.x, e.y, e.z); e.a.root.rotation.y = e.yaw; if (e.frys <= 0) { this.burst(e.x, e.y + e.h * .5, e.z, 14, '#d8f6ff', 5, { e: 1, s: .2 }); play('kross', .1); } return true; }
     return false;
@@ -165,7 +165,7 @@ export const Kraft = {
   kill(e, o = {}) { const q = this.p; this.p = this.jag; try { this.kill0(e, o); } finally { this.p = q; } },
   kill0(e, o) {
     if (e.fj && !o.nat) { e.hp = Math.max(1, e.hp); return; } if (e.dead) return; if (e.hen > 0) this.unhen(e); if (!o.nat && this.dor(e)) return; if (this.nat && !o.nat) this.natDod(e, o.av); const min = !o.av || o.av === this.mig, eg0 = this.egen; if (this.nat && !e.boss && Math.hypot(e.x - this.p.x, e.z - this.p.z) > 75) { e.dead = .001; e.hp = 0; return; } this.egen = 0; if (o.nat && e.T.bang && !e.smallt) this.later(.01, () => this.small(e)); e.dead = .001; e.hp = 0; const s = this.s, st = this.st, p = this.p, K = st.k; play('die'); this.burst(e.x, e.y + e.h * .5, e.z, e.boss ? 120 : 20, e.col, e.boss ? 14 : 6, { s: e.boss ? .5 : .2, t: e.boss ? 1.6 : .7, w: e.r * 2 });
-    const L = e.L, k = clamp(1 + (L - s.level) * .12, .25, 1.6); this.xp(this.natXp(Math.round(this.eXp(L) * e.T.xp * k * (e.mast ? 3 + e.mast : 1) * (e.rum && this.G && this.G.regel === 'stor' ? 1.5 : 1)))); if (this.lock === e) this.lock = null;
+    const L = e.L, k = clamp(1 + (L - s.level) * .12, .25, 1.6); this.xp(this.natXp(Math.round(this.eXp(L) * e.T.xp * k * this.vTur() * (e.mast ? 3 + e.mast : 1) * (e.rum && this.G && this.G.regel === 'stor' ? 1.5 : 1)))); if (this.lock === e) this.lock = null;
     if (e.boss) { this.bossDead(e); this.egen = eg0; return; }
     if (min) this.vaxPo(e.mast ? 5 + e.mast * 2 : e.T.elite ? 3 : 1);
     if (min) { this.egen = this.nat ? 1 : 0; this.dodKraft(e, st, K, p); this.egen = 0; }
@@ -181,15 +181,15 @@ export const Kraft = {
   },
   // ---- byten ----
   lootFrom(e) {
-    const s = this.s, st = this.st, L = this.natL(e.L), x = e.x, y = e.y + .8, z = e.z, gm = 1 + (st.guld + (st.k.magnet !== undefined ? 25 : 0)) / 100, coins = (n, v) => { for (let i = 0; i < n; i++) this.dropC('mynt', x, y, z, Math.ceil(v * (.6 + rnd() * .8) * gm)); };
+    const s = this.s, st = this.st, V = this.vTur(), L = this.natL(e.L), x = e.x, y = e.y + .8, z = e.z, gm = 1 + (st.guld + (st.k.magnet !== undefined ? 25 : 0)) / 100, coins = (n, v) => { for (let i = 0; i < n; i++) this.dropC('mynt', x, y, z, Math.ceil(v * (.6 + rnd() * .8) * gm)); };
     if (e.T.flee) { coins(16, (4 + L) * 2.2); const it = makeItem(L, s.cls, { s, luck: 7 }); this.drop(it, x, y, z); this.dropB(x, y, z); this.kanskeP(.2, x, y, z); if (!e.T.vagn) this.hud.banner('Grisen sprack!', 'Alla mynt du kan bära'); return; }
     if (e.T.elite || e.mast) coins(3 + (rnd() * 3 | 0), 2 + L); else if (rnd() < .5) coins(1 + (rnd() * 2 | 0), (2 + L) * 2);
     // Byten ska kännas: vanliga monster lämnar sällan något, men då är det oftare värt att plocka upp
     if (rnd() < .08) this.dropC('hjarta', x, y, z); if (rnd() < .05 && s.pot < 5) this.dropC('dryck', x, y, z);
     const k = s.kills || 0, first = k === 1 || k === 3, IL = Math.max(1, L);
     if (first) this.drop(makeItem(IL, s.cls, { slot: k === 1 ? 'vapen' : 'rustning', r: 1 }), x, y, z);
-    else if (e.mast) { if (rnd() < (e.mast > 1 ? .6 : .3)) this.dropS(x, y, z); if (e.mast > 1 || rnd() < .4) this.drop(makeItem(IL + 1, s.cls, { s, luck: e.mast > 1 ? 7 : 5 }), x, y, z); if (rnd() < (e.mast > 1 ? .45 : .2)) this.dropB(x, y, z); }
-    else if (e.T.elite) { if (rnd() < .06) this.dropS(x, y, z); if (rnd() < .16) this.drop(makeItem(IL, s.cls, { s, luck: 4.5 }), x, y, z); if (rnd() < .08) this.dropB(x, y, z); } else { if (rnd() < .03) this.drop(makeItem(IL, s.cls, { s, luck: 3.4 }), x, y, z); if (rnd() < .01) this.dropB(x, y, z); if (rnd() < .008) this.dropS(x, y, z); }
+    else if (e.mast) { if (rnd() < (e.mast > 1 ? .6 : .3)) this.dropS(x, y, z); if (e.mast > 1 || rnd() < .4) this.drop(makeItem(IL + 1, s.cls, { s, luck: (e.mast > 1 ? 7 : 5) * V }), x, y, z); if (rnd() < (e.mast > 1 ? .45 : .2)) this.dropB(x, y, z); }
+    else if (e.T.elite) { if (rnd() < .06 * V) this.dropS(x, y, z); if (rnd() < .16) this.drop(makeItem(IL, s.cls, { s, luck: 4.5 * V }), x, y, z); if (rnd() < .08) this.dropB(x, y, z); } else { if (rnd() < .03) this.drop(makeItem(IL, s.cls, { s, luck: 3.4 * V }), x, y, z); if (rnd() < .01) this.dropB(x, y, z); if (rnd() < .008) this.dropS(x, y, z); }
     this.kanskeP(e.mast > 1 ? .12 : e.mast ? .07 : e.T.elite ? .025 : .007, x, y, z); this.kanskeH(e.mast > 1 ? .05 : e.mast ? .025 : e.T.elite ? .009 : .003, x, y, z, e.mast ? 1 : 0); if (this.eggFrom) this.eggFrom(e);
   },
   drop(it, x, y, z) {

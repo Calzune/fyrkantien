@@ -82,9 +82,10 @@ export const HJARTA = {
   snofarfar: L => ({ look: 'is', hp: 34 + L * 7, name: 'Snöfarfars hjärta', aff: [['is', 5], ['kd', 18], ['skydd', 20]] }),
   hornkungen: L => ({ look: 'ur', hp: 34 + L * 8, name: 'Hörnkungens hjärta', aff: [['atkp', 22], ['krit', 12], ['snabb', 12], ['tur', 25]] }),
   klafs: L => ({ look: 'trask', hp: 34 + L * 8, name: 'Mor Klafs hjärta', aff: [['gift', 7], ['livstjuv', 6], ['fart', 12], ['taggar', 50]] }), kaptenklo: L => ({ look: 'vrak', hp: 34 + L * 9, name: 'Kapten Klos hjärta', aff: [['atkp', 20], ['guld', 60], ['skydd', 25], ['kritd', 40]] }), slurp: L => ({ look: 'sand', hp: 34 + L * 9, name: 'Slurps hjärta', aff: [['livstjuv', 8], ['jatte', 25], ['atkp', 16], ['tur', 25]] }),
+  rosa: L => ({ look: 'ros', hp: 40 + L * 13, name: 'Rosas skälla', aff: [['livstjuv', 9], ['skydd', 30], ['rav', 100], ['atkp', 26]] }), doris: L => ({ look: 'blixt', hp: 40 + L * 12, name: 'Doris stickpropp', aff: [['blixt', 9], ['fart', 14], ['atkp', 28], ['krit', 16]] }), sju: L => ({ look: 'guld', hp: 40 + L * 12, name: 'Klockan Sjus fjäder', aff: [['kd', 30], ['snabb', 20], ['atkp', 26], ['kritd', 60]] }),
   gele: L => ({ look: 'kola', hp: 34 + L * 10, name: 'Gelékungens hjärta', aff: [['kd', 22], ['mana', 40], ['snabb', 14], ['rav', 80]] }), smaltis: L => ({ look: 'magma', hp: 34 + L * 10, name: 'Smältmästarens hjärta', aff: [['eld', 9], ['atkp', 24], ['krit', 14], ['taggar', 70]] }), runde: L => ({ look: 'parla', hp: 34 + L * 11, name: 'Den Rundes hjärta', aff: [['atkp', 28], ['krit', 16], ['snabb', 16], ['kd', 25], ['livstjuv', 6]] }),
 };
-export const heart = (b, L) => ({ id: ++uid, slot: 'amulett', r: b === 'hornkungen' || b === 'runde' ? 5 : 4, L, up: 0, boss: 1, ...HJARTA[b](L) });
+export const heart = (b, L) => ({ id: ++uid, slot: 'amulett', r: ['hornkungen', 'runde', 'rosa', 'doris', 'sju'].includes(b) ? 5 : 4, L, up: 0, boss: 1, ...HJARTA[b](L) });
 export const FIXA = 10, upM = it => 1 + it.up * .1;
 export const val = (it, k) => Math.round((it[k] || 0) * upM(it));
 export const affText = a => AFF[a[0]][0].replace('%', a[1]);
@@ -112,5 +113,6 @@ export function migrate(s) {
   const fix = it => { if (!it) return; it.aff = it.aff.map(([k, v]) => k === 'studs' ? ['blixt', 4] : (k === 'eld' || k === 'is') && v === 1 ? [k, 4] : [k, v]).filter(a => AFF[a[0]]); };
   if (!s.tr) { for (const k in s.eq) fix(s.eq[k]); s.bag.forEach(fix); if (s.shop) s.shop = null; }
   const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, sq: null, folj: null, sten: {}, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [], trv: 0, kl: [], klp: {}, hin: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k]; if (s.fox && !s.pets.includes('rav')) s.pets.unshift('rav');
+  s.varld = Math.max(s.klar.includes('runde') ? 2 : 1, s.varld || 1); s.vnu = Math.min(s.varld, s.vnu || 1); s.vj = s.vj || {}; s.supk = s.supk || [];
   if (s.trv < 2) { if (Object.keys(s.tr).length) s.sett.trny = 1; s.tr = {}; s.ult = null; s.trv = 2; if (s.level > 5 && !s.fa) s.fa = { gammal: 1 }; } return s; // trädet från 6.0: alla poäng tillbaka
 }

@@ -2,6 +2,7 @@
 import { propGeo } from './models.js';
 import { Vox, cached } from './vox.js';
 import { LAGER } from './lagerplats.js';
+import { vL } from './world.js';
 import { play } from './audio.js';
 const rnd = Math.random, fl = Math.floor, PI = Math.PI;
 const EFTER = Object.fromEntries(LAGER.map(l => [l.id, l]));
@@ -18,8 +19,8 @@ export const Lager = {
   lagKvar(id) { const q = `g${id}:`; return this.en.filter(e => !e.dead && e.plats && e.plats.startsWith(q)); },
   lagerPlats(s) { // man har kommit fram till ett läger
     const l = EFTER[s.id], Y = s.y + 1, fri = this.lagFri(l.id); this.lagF = this.lagF || {}; this.lagF[l.id] = this.prop({ kind: 'flagga', r: 0, x: l.x + .5, z: l.z - 5.5, y: Y + 7.6, yaw: -.5, geo: propGeo.lagflagga(fri ? 1 : 0) });
-    if (fri) { this.lagVakt(l, Y); this.chest('L' + l.id, l.x + .5, Y, l.z - 8.5, 3, { L: l.L + 1 }); return; }
-    const n = l.L < 5 ? 4 : l.L < 20 ? 5 : 6, L = l.L, P = [[6, 4], [-6, 4], [2, 9], [-8, -5], [8, -6], [0, 6]];
+    if (fri) { this.lagVakt(l, Y); this.chest('L' + l.id, l.x + .5, Y, l.z - 8.5, 3, { L: vL(l.L, this.t.world.vw) + 1 }); return; }
+    const n = l.L < 5 ? 4 : l.L < 20 ? 5 : 6, L = vL(l.L, this.t.world.vw), P = [[6, 4], [-6, 4], [2, 9], [-8, -5], [8, -6], [0, 6]];
     for (let i = 0; i < n + this.natAntal * 2; i++) { const plats = `g${l.id}:${i}`; if (this.platsFinns(plats)) continue; const q = P[i % 6], ty = l.typ[i % l.typ.length]; this.spawn(ty, l.x + q[0] + (i > 5 ? 2 : 0), l.z + q[1], L + (i & 1), { b: l.b, noDe: 1, plats }); }
     const plats = `g${l.id}:h`; if (!this.platsFinns(plats)) { const e = this.spawn(l.hov[0], l.x + .5, l.z - 4.5, L + 1, { b: l.b, noDe: 1, plats }); this.mast(e, L < 8 ? 1 : 2); e.namn = l.hov[1]; }
     this.lagSett = this.lagSett || {}; this.lagSett[l.id] = 0;

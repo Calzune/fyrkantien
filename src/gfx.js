@@ -204,11 +204,15 @@ const K = [ // tid, solljus, himmelsljus, markljus, dis, himmel, natt
   [.8, [.24, .28, .5], [.32, .37, .6], [.17, .18, .32], [.16, .2, .4], [.05, .07, .2], 1],
   [1, [.22, .28, .5], [.3, .36, .6], [.16, .18, .32], [.12, .17, .34], [.03, .05, .16], 1],
 ];
+// Hårdare världar har egen färg på himmel, dis och sol: [himmel, dis, sol, hur mycket]
+const VT = [null, null, [[.95, .5, .42], [1, .74, .58], [1.16, .9, .7], .5], [[.12, .7, .66], [.5, .92, .8], [.76, 1, 1.02], .6], [[.2, .1, .42], [.42, .32, .64], [.62, .52, 1], .8], [[.86, .2, .2], [.98, .5, .38], [1.2, .68, .56], .62], [[.84, .66, .1], [1, .88, .46], [1.22, 1.02, .52], .6]]; let vt = null;
+export const setVarld = w => { vt = w > 1 ? VT[2 + (w - 2) % 5] : null; };
 export function setTime(t) {
   let i = 0; while (i < K.length - 2 && K[i + 1][0] <= t) i++;
   const a = K[i], b = K[i + 1], f = (t - a[0]) / (b[0] - a[0]), m = (u, k) => u.value.set(a[k][0] + (b[k][0] - a[k][0]) * f, a[k][1] + (b[k][1] - a[k][1]) * f, a[k][2] + (b[k][2] - a[k][2]) * f);
   m(U.uSunCol, 1); m(U.uSky, 2); m(U.uGnd, 3); m(U.uFogCol, 4); m(skyMat.uniforms.uTop, 5);
   const n = U.uNight.value = a[6] + (b[6] - a[6]) * f;
+  if (vt) { const k = vt[3] * (1 - n * .55), l = 1 - n * .8, z = (u, c, q, s) => { const v = u.value; v.set(v.x + (c[0] * s - v.x) * q, v.y + (c[1] * s - v.y) * q, v.z + (c[2] * s - v.z) * q); }; z(skyMat.uniforms.uTop, vt[0], k, l); z(U.uFogCol, vt[1], k, l); for (const [u, h] of [[U.uSunCol, 1], [U.uSky, .7], [U.uGnd, .7]]) { const v = u.value, c = vt[2], m = i => 1 + (c[i] - 1) * h * (1 - n * .5); v.set(v.x * m(0), v.y * m(1), v.z * m(2)); } }
   // Solskivan rör sig, men ljusets riktning ligger still eftersom skuggorna är inbakade
   const day = t > .22 && t < .78, h = day ? (t - .22) / .56 : ((t + (t < .5 ? 1 : 0)) - .78) / .44, an = h * Math.PI;
   skyMat.uniforms.uOrb.value.set(Math.cos(an) * .9, Math.sin(an) * .8 + .06, .42).normalize();

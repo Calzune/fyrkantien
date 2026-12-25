@@ -103,7 +103,7 @@ export function animate(a, s, dt) {
   } else if (a.kind === 'mask') { // en kedja av ringar som svajar, reser sig och slår i marken
     const q = s.wind || 0, h = s.hit ? Math.min(1, s.hit * 4) * Math.max(0, 1 - Math.max(0, s.hit - .85) * 6) : 0; ['torso', 's1', 's2', 's3', 'head'].forEach((k, i) => p[k].rotation.set((i ? .1 : 0) + Math.sin(a.it * 1.6 - i * .7) * .05 - .15 * q + .36 * h, 0, Math.sin(a.it * 1.1 - i * .8) * .07 * (1 - h))); p.head.rotation.x += .25 * (1 - h);
   } else if (a.kind === 'klot') { // rullar åt det håll den tittar
-    a.rl = (a.rl || 0) + spd * dt / a.R; if (spd < .3) { const m = Math.round(a.rl / 6.283) * 6.283; a.rl = lerp(a.rl, m, 1 - Math.exp(-dt * 5)); } p.torso.rotation.set(a.rl - .2 * (s.wind || 0) + (s.hit ? .15 * Math.min(1, s.hit * 3) : 0), 0, br * .02); p.torso.position.y = p.torso.userData.rest[1] + br * .06;
+    a.rl = (a.rl || 0) + spd * dt / a.R; if (spd < .3) { const m = Math.round(a.rl / 6.283) * 6.283; a.rl = lerp(a.rl, m, 1 - Math.exp(-dt * 5)); } p.torso.rotation.set(a.rl - .2 * (s.wind || 0) + (s.hit ? .15 * Math.min(1, s.hit * 3) : 0), 0, br * .02); p.torso.position.y = p.torso.userData.rest[1] + br * .06 + (a.kub ? a.R * (Math.abs(Math.sin(a.rl)) + Math.abs(Math.cos(a.rl)) - 1) : 0);
   } else if (a.kind === 'klump') { // studsar fram
     const j = Math.abs(sn), q = 1 + (j - .5) * .22 * W + br * .02 * (1 - W) - (s.wind ? .3 * s.wind : 0) + (s.hit ? .25 * Math.max(0, 1 - s.hit * 2) : 0); p.torso.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); B.position.y = j * .42 * W; if (a.kaft) p.head.rotation.x = -(.12 + (s.wind ? .9 * s.wind : 0) + (s.hit ? .9 * Math.max(0, 1 - s.hit * 4) : 0) + .35 * j * W);
   } else if (a.kind === 'torn') { // står still och skjuter, eller högtalare som pumpar i takt
@@ -140,6 +140,7 @@ export function animate(a, s, dt) {
   }
   if (p.vL) { const f = s.fly ? (s.sv > .5 ? 13 : 4) : s.atk ? 9 : 2.2, u = Math.sin(a.it * f) * (s.fly ? .5 : .16), b = s.fly ? -.15 : .55 - (s.atk ? .4 : 0); p.vL.rotation.set(0, b - u * .5, .22 + u); p.vR.rotation.set(0, -b + u * .5 + Math.PI, -.22 - u); }
   if (s.roll !== undefined && s.roll >= 0) { B.rotation.x = s.roll * 6.283; const h = .95; B.position.y = h - Math.cos(s.roll * 6.283) * h * .72 - .27 * Math.sin(s.roll * Math.PI) - (h - h * .72) * 1; B.position.z = -Math.sin(s.roll * 6.283) * h * .72; const c = Math.sin(s.roll * Math.PI); if (p.legR) { p.legR.rotation.x = -1.6 * c; p.legL.rotation.x = -1.6 * c; p.armR.rotation.x = -1.4 * c; p.armL.rotation.x = -1.4 * c; } }
+  if (s.fall > 0) { const q = s.fall; if (a.kind === 'quad') { B.rotation.z = 1.32 * q; B.position.y += 4.6 * q; B.position.x = 2.4 * q; p.head.rotation.x = .3 * q; } else if (a.kind === 'mask') { B.rotation.x = .1 * q; p.s1.rotation.x = .55 * q; p.s2.rotation.x = .6 * q; p.s3.rotation.x = .5 * q; } else { B.rotation.x = -1.42 * q; B.position.y += 3.1 * q; p.armR.rotation.x = p.armL.rotation.x = -2.2 * q; } } // superjätte som har somnat en stund
   if (s.stun) { B.rotation.z = Math.sin(a.it * 9) * .08; if (p.head) p.head.rotation.z = Math.sin(a.it * 7) * .2; }
   if (s.dead !== undefined) { const q = Math.min(1, s.dead * 2.4); B.rotation.x = a.boss ? 0 : -1.45 * q; if (a.boss) { B.position.y = -s.dead * 3; B.rotation.z = Math.sin(a.it * 18) * .02; } }
   if (s.lean) B.rotation.z += s.lean;

@@ -3,7 +3,7 @@ import { MODELS, propGeo } from './models.js';
 import './saker.js';
 import { plan, rumI, grottNamn, grottSkylt, kors, GROTTOR, REGLER } from './grottor.js';
 import { MINI2 } from './smabossar.js';
-import { DJUP } from './world.js';
+import { DJUP, vL } from './world.js';
 import { HALFOLK } from './faror.js';
 import { play } from './audio.js';
 import { makeItem } from './items.js';
@@ -54,7 +54,7 @@ export const Halor = {
   // ---- inredning ----
   halPlats(s) {
     if (!s.virr && !this.t.klart(s.x, s.z, 52)) { this.placed.delete('g' + s.id); return; } const V = s.virr; if (!V) for (const [a, b] of [[-34, -34], [34, -34], [-34, 34], [34, 34], [0, 60]]) if (!this.t.ready(fl(s.x + a), fl(s.z + b))) { this.placed.delete('g' + s.id); return; }
-    const P = plan(s), L0 = s.L || Math.max(3, this.t.world.regionLevel(s.x, s.z) + 1), L = !V && this.gro(s.id) & TAGEN ? Math.max(L0, Math.min(this.s.level, L0 + 8)) : L0, G = { s, P, L, Y: s.y + 1, k: this.gro(s.id), dorr: [], sak: [], fallor: [], rum: {}, n: grottNamn(s), sett: new Set(), regel: P.regel, cid: (t, k) => V ? s.id + '.' + t + k : s.id + t }; (this.hal = this.hal || []).push(G); if (this.nat) this.natUt(['hal?', s.id]);
+    const P = plan(s), L0 = s.L ? vL(s.L, V ? 1 : this.t.world.vw) : Math.max(3, this.t.world.regionLevel(s.x, s.z) + 1), L = !V && this.gro(s.id) & TAGEN ? Math.max(L0, Math.min(this.s.level, L0 + 8)) : L0, G = { s, P, L, Y: s.y + 1, k: this.gro(s.id), dorr: [], sak: [], fallor: [], rum: {}, n: grottNamn(s), sett: new Set(), regel: P.regel, cid: (t, k) => V ? s.id + '.' + t + k : s.id + t }; (this.hal = this.hal || []).push(G); if (this.nat) this.natUt(['hal?', s.id]);
     const X = s.x + .5, Z = s.z + .5, at = (r, a = 0, b = 0) => [X + r.x + a, G.Y, Z + r.z + b], sak = o => { G.sak.push(this.prop(o)); return o; }; G.at = at; G.saka = sak;
     for (const l of P.L) if (l.t) { if (l.t === 'las' && !(G.k & DORR)) this.dorr(G, l, 'las'); if (l.t === 'galler' && !(G.k & (l.bit || BOSS))) this.dorr(G, l, 'galler'); if (l.t === 'spricka' && !(G.k & (l.bit || LONN))) this.dorr(G, l, 'spricka'); }
     const ex = P.inx; if (!V) sak({ kind: 'skylt', x: X + ex + 3.4, y: G.Y, z: Z + 51, yaw: -.3, geo: propGeo.skylt(), sc: .8, r: 2.6, label: 'Läs skylten', text: [G.n, ...grottSkylt(s), ...(G.regel ? [`Någon har skrivit dit: ${REGLER[G.regel][0].toLowerCase()}. ${REGLER[G.regel][1]}.`] : [])] });

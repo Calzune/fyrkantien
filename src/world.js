@@ -34,6 +34,10 @@ export const ARENA = { x: -24, z: -300 };
 export const ARENOR = [{ id: 'arena', boss: 'gammelrot', x: ARENA.x, z: ARENA.z, b: 0, L: 6, n: 'Rotringen' }, { id: 'arena2', boss: 'kungsbagge', x: 440, z: -210, b: 1, L: 11, n: 'Hornborgen' }, { id: 'arena3', boss: 'snofarfar', x: -640, z: -430, b: 2, L: 17, n: 'Farfars glänta' }, { id: 'arena4', boss: 'hornkungen', x: 130, z: 860, b: 4, L: 24, n: 'Hörnsalen' },
   { id: 'arena5', boss: 'klafs', x: -560, z: 1180, b: 5, L: 30, n: 'Näckrosdammen' }, { id: 'arena6', boss: 'kaptenklo', x: -1290, z: 420, b: 6, L: 36, n: 'Vrakviken' }, { id: 'arena7', boss: 'slurp', x: -1250, z: -800, b: 3, L: 42, n: 'Maskhålet' },
   { id: 'arena8', boss: 'gele', x: -260, z: -1480, b: 8, L: 48, n: 'Sockertoppen' }, { id: 'arena9', boss: 'smaltis', x: 1050, z: -1200, b: 7, L: 54, n: 'Smältugnen' }, { id: 'arena10', boss: 'runde', x: 1500, z: 500, b: 9, L: 60, n: 'Kulbanan' }];
+// Superjättarna sover tills världen har blivit hårdare
+export const SUPER = [{ id: 'sup1', boss: 'rosa', x: 60, z: -740, b: 0, L: 65, n: 'Rosas hage', sup: 1 }, { id: 'sup2', boss: 'doris', x: 900, z: 1100, b: 8, L: 67, n: 'Städskåpet', sup: 1 }, { id: 'sup3', boss: 'sju', x: 1020, z: 20, b: 4, L: 69, n: 'Klocksalen', sup: 1 }], ALLA = [...ARENOR, ...SUPER];
+// I hårdare världar är alla trakter svåra, men de som var svårast är det fortfarande
+export const vL = (L, w) => w > 1 ? 40 + 10 * w + Math.round(Math.min(60, L) / 6) : L;
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -77,7 +81,7 @@ const PATHS = [
 
 // Varmluft: pelare som lyfter den som flyger
 export const THERMALS = [{ x: TOWER.x + 15, z: TOWER.z + 6, top: 40 }, { x: 34, z: -166, top: 46, r: 5 }, { x: -20, z: 24, top: 26 }, { x: -12, z: -226, top: 34 }, { x: PORTAL.x + 26, z: PORTAL.z - 20, top: 30 }, { x: -169, z: 141, abs: 74, r: 4 }]; // den sista bär upp till Molnköping
-const CLEAR = [[PORTAL.x, PORTAL.z + 17, 11], [PORTAL.x, PORTAL.z + 30, 6], [TOWER.x, TOWER.z - 17, 9], ...ARENOR.map(a => [a.x, a.z + 50, 9]), ...THERMALS.map(t => [t.x, t.z, (t.r || 3) + 5])];
+const CLEAR = [[PORTAL.x, PORTAL.z + 17, 11], [PORTAL.x, PORTAL.z + 30, 6], [TOWER.x, TOWER.z - 17, 9], ...ALLA.map(a => [a.x, a.z + 50, 9]), ...THERMALS.map(t => [t.x, t.z, (t.r || 3) + 5])];
 export class World {
   constructor(seed = 7331) {
     this.seed = seed;
@@ -98,6 +102,7 @@ export class World {
       ...GROTTOR.map(g => ({ kind: 'grotta', r: 40, fix: true, ...g })),
       ...BYAR.map(b => ({ kind: 'by', fix: true, ...b })),
       ...LAGER.map(l => ({ kind: 'lager', fix: true, r: 17, id: l.id, x: l.x, z: l.z, b: l.b, n: l.n, L: l.L })),
+      ...SUPER.map(a => ({ kind: 'arena', x: a.x, z: a.z, r: 58, fix: true, id: a.id, boss: a.boss, b: a.b, sup: 1 })),
     ];
     for (const s of this.fixed) { s.y = s.kind === 'bridge' ? SEA + 3 : s.kind === 'camp' ? SEA + 3 : s.kind === 'village' ? SEA + 5 : s.luft ? s.luft : clamp(Math.round(this.raw(s.x, s.z)), SEA + (s.kind === 'lager' ? 2 : 5), 60); s.id = s.id || s.kind; s.seed = s.kind === 'grotta' ? 77 + s.b * 991 : 11; }
   }
@@ -223,8 +228,8 @@ export class World {
   }
   colH(x, z) { return Math.floor(this.heightF(x + .5, z + .5)); } // översta fasta klossen
 
-  regionLevel(x, z) {
-    if (z >= DJUP) return 1;
+  regionLevel(x, z) { return z >= DJUP ? 1 : vL(this.regionLevel0(x, z), this.vw || 1); }
+  regionLevel0(x, z) {
     const cx = Math.round(x / 130), cz = Math.round(z / 130), d = Math.hypot(cx * 130, cz * 130);
     let L = Math.max(1, Math.round(1 + d / 95 + (hash2(cx, cz, 91) - .5) * (d > 200 ? 2 : 0)));
     for (let i = 1; i < 4; i++) { const A = ARENOR[i], q = Math.hypot(cx * 130 - A.x, cz * 130 - A.z); L = Math.max(L, Math.round(A.L - 1 - Math.max(0, q - 60) / 32)); }
@@ -236,7 +241,7 @@ export class World {
   regionName(x, z, skip) {
     if (z >= DJUP) return 'Virrhålet';
     const cx = Math.round(x / 390), cz = Math.round(z / 390);
-    for (const a of ARENOR) if (Math.hypot(x - a.x, z - a.z) < 70) return a.n;
+    for (const a of ALLA) if (Math.hypot(x - a.x, z - a.z) < 70) return a.n;
     for (const b of BYAR) if (!(skip && b.luft) && Math.hypot(x - b.x, z - b.z) < 34) return b.n;
     if (cx === 0 && cz === 0) return 'Tröskelängen';
     const b = this.domBiome(cx * 390, cz * 390), a = ['Puttrans', 'Mumlets', 'Gammelfars', 'Krumbens', 'Sladdrans', 'Nysarens', 'Tomtens', 'Skrockets', 'Grinolles', 'Farmors', 'Snorkels', 'Bullrets'];
@@ -466,6 +471,7 @@ export class World {
       box(-7, T + 1, 0, 1, 7, 1, B.TRUNK); box(-6, T + 5, 0, 4, 3, 1, B.CAP);
     } else if (s.kind === 'arena') {
       const bi = s.b || 0, F = [B.PATH, B.SAND, B.RUIN, B.PATH, B.DARK, B.MOSS, B.SAND, B.OBSID, B.SOCKER, B.PARLA][bi], P1 = [B.RUIN, B.MESA, B.SNOW, B.MESA, B.DARK, B.TRUNK, B.KORALL, B.OBSID, B.POLKA, B.PARLA][bi], P2 = [B.MOSS, B.SAND, B.PINE, B.DIRT, B.RUNE, B.SLY, B.KORALL2, B.LAVA, B.SOCKER, B.PARLA2][bi];
+      if (s.sup) { this.arena3(s, set, box, disc); return; }
       if (bi > 4 || s.boss === 'slurp') { this.arena2(s, set, box, disc, bi, F, P1, P2); return; }
       disc(34, -1, F, (i, k, d) => bi === 4 ? (((i + 300) / 3 | 0) + ((k + 300) / 3 | 0)) % 2 === 0 : (d > 31 || Math.abs(d - 18) < 1 || hash2(i, k, 12) > .93) && hash2(i, k, 13) > .12);
       for (let n = 0; n < 11; n++) {
@@ -503,6 +509,20 @@ export class World {
   }
 
   // De nya jättarnas platser, var och en med eget golv och egen ring
+  arena3(s, set, box, disc) { // superjättarnas platser
+    const { x, z } = s, y = s.y + 1, ring = (n, R, f, o = .28) => { for (let q = 0; q < n; q++) { const a = q / n * 6.283 + o; f(q, Math.round(Math.cos(a) * R), Math.round(Math.sin(a) * R), a); } }, bur = (a, b, c, R, h, t) => { for (let i = -R; i <= R; i++) for (let k = -R; k <= R; k++) if (Math.hypot(i, k) <= R + .2) for (let j = 0; j < h; j++) set(x + a + i, y + b + j, z + c + k, typeof t === 'function' ? t(i, j, k) : t); };
+    if (s.boss === 'rosa') { // en hage med staket, hö och en lada
+      disc(35, -1, B.GRASS); disc(35, -1, B.DIRT, (i, k, d) => hash2(i >> 2, k >> 2, 12) > .8 || Math.abs(d - 30) < 1.2 && hash2(i, k, 13) > .3); for (let q = 0; q < 240; q++) { const a = q / 240 * 6.283, i = Math.round(Math.cos(a) * 37), k = Math.round(Math.sin(a) * 37); if (Math.abs(i) < 5 && k > 0) continue; box(i, 1, k, 1, 1, 1, B.PLANK); box(i, 3, k, 1, 1, 1, B.PLANK); if (q % 8 < 2) box(i, -1, k, 1, 6, 1, B.TRUNK); }
+      ring(9, 45, (q, i, k) => { if (k < -30 && Math.abs(i) < 24 || Math.abs(i) < 7 && k > 0) return; if (q % 3 === 2) { bur(i, 0, k, 2, 6, B.IRON); bur(i, 6, k, 1, 2, B.IRON); } else { box(i - 3, 0, k - 2, 6, 4, 4, B.STRAW); box(i - 2, 4, k - 1, 4, 3, 3, B.STRAW); } });
+      box(-12, -1, -58, 25, 12, 13, B.ROOF); box(-11, 0, -57, 23, 11, 11, B.AIR); for (let j = 0; j < 9; j++) { box(-13 + j + (j >> 1), 11 + j, -59, 27 - 2 * (j + (j >> 1)), 1, 15, B.SNOW); if (27 - 2 * (j + (j >> 1)) > 3) box(-12 + j + (j >> 1), 11 + j, -58, 25 - 2 * (j + (j >> 1)), 1, 13, B.ROOF); } box(-4, 0, -46, 9, 8, 1, B.SNOW); box(-3, 0, -46, 7, 7, 1, B.DARK); box(-1, 13, -46, 3, 3, 1, B.GLOW);
+    } else if (s.boss === 'doris') { // kaklat golv och grejer som är alldeles för stora
+      disc(35, -1, B.SNOW); disc(35, -1, B.MINT, (i, k) => (((i + 300) / 5 | 0) + ((k + 300) / 5 | 0)) % 2 === 0); disc(35, -1, B.STONE, (i, k, d) => d > 33.6); ring(12, 41, (q, i, k) => { if (Math.abs(i) < 8 && k > 0) return; const t = q % 4; if (!t) { box(i, 0, k, 2, 19, 2, B.TRUNK); box(i - 3, 0, k - 1, 8, 5, 4, B.STRAW); box(i - 2, 5, k - 1, 6, 1, 4, B.ROOF); } else if (t === 1) { bur(i, 0, k, 4, 7, (a, b, c) => b && Math.hypot(a, c) < 3.3 ? b === 5 ? B.ICE : b < 5 ? B.ICE : B.AIR : B.IRON); } else if (t === 2) { bur(i, 0, k, 3, 10, (a, b) => b > 2 && b < 7 ? B.SNOW : [B.PINK, B.YEL, B.KORALL2][q % 3]); bur(i, 10, k, 1, 4, B.IRON); } else { box(i - 4, 0, k - 3, 8, 4, 6, B.YEL); box(i - 4, 4, k - 3, 8, 1, 6, B.MOSS); } });
+    } else { // golvet är en urtavla
+      disc(35, -1, B.SNOW); disc(35, -1, B.DARK, (i, k, d) => d > 32.6); disc(35, -1, B.YEL, (i, k, d) => Math.abs(d - 31.5) < .8 || d < 2.4); ring(12, 27, (q, i, k, a) => { const v = q % 3 === 0; box(i - 1, -1, k - 1, v ? 4 : 2, 1, v ? 4 : 2, v ? B.RUNE : B.DARK); }, 0); ring(60, 30, (q, i, k) => box(i, -1, k, 1, 1, 1, B.DARK), 0);
+      ring(12, 41, (q, i, k) => { if (Math.abs(i) < 8 && k > 0) return; const h = 10 + (q % 3) * 3; box(i - 1, -1, k - 1, 3, h, 3, B.DARK); box(i - 1, 5, k - 1, 3, 1, 3, B.RUNE); if (q % 2) { bur(i, h - 1, k, 3, 2, B.YEL); bur(i, h + 1, k, 2, 2, B.YEL); box(i, h + 3, k, 1, 1, 1, B.GLOW); } else { bur(i, h - 1, k, 4, 1, B.YEL); for (let u = 0; u < 8; u++) { const b = u * .785; box(i + Math.round(Math.cos(b) * 5), h - 1, k + Math.round(Math.sin(b) * 5), 1, 1, 1, B.YEL); } } });
+    }
+    for (const [i, k] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) box(i, -1, 50 + k, 1, 1, 1, B.STONE); box(0, -1, 50, 1, 1, 1, B.GLOW); box(-3, 0, 49, 1, 1, 3, B.TRUNK); box(3, 0, 49, 1, 1, 3, B.TRUNK);
+  }
   arena2(s, set, box, disc, bi, F, P1, P2) {
     const { x, z } = s, y = s.y + 1, ring = (n, R, f) => { for (let q = 0; q < n; q++) { const a = q / n * 6.283 + .28; f(q, Math.round(Math.cos(a) * R), Math.round(Math.sin(a) * R), a); } }, rund = (a, b, c, R, t) => { const Q = Math.ceil(R); for (let i = -Q; i <= Q; i++) for (let j = -Q; j <= Q; j++) for (let k = -Q; k <= Q; k++) if (Math.hypot(i, j, k) <= R + .1) set(x + a + i, y + b + j, z + c + k, typeof t === 'function' ? t(i, j, k) : t); };
     disc(35, -1, F, bi === 5 ? (i, k, d) => d > 32 || hash2(i >> 1, k >> 1, 12) > .55 : bi === 6 ? null : bi === 3 ? null : null); disc(35, -2, bi === 7 ? B.OBSID : bi === 8 ? B.CHOK : bi === 9 ? B.PARLA2 : B.STONE);
