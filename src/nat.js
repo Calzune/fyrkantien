@@ -1,10 +1,11 @@
 // Kompisspelet, längst ner: telefoner med samma kod pratar direkt med varandra (WebRTC genom PeerJS).
 // Alla är kopplade till alla, så det går bra att den som startade går hem.
-export const MAXV = 4, VER = 13;
+export const MAXV = 4, VER = 14;
 const PLATSER = 8, GAMMAL = 9000, PRE = 'fyrk1-', ORD = 'KORV KLOSS GRIS SVAMP KOTTE BAGGE TROLL RUNA TORN MOSSA KRONA HORN DRAKE KUB STAV DOLK KISTA NYCKEL PIRAT KANEL WAFFEL TOFFEL RAKET GURKA PANNA SPADE'.split(' ');
 export const nyKod = () => ORD[Math.random() * ORD.length | 0] + (100 + Math.random() * 900 | 0);
-export const renKod = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-export const kodOk = s => /^[A-Z]{3,8}\d{3}$/.test(s);
+export const nySalKod = () => { const a = ORD[Math.random() * ORD.length | 0]; let b = a; while (b === a) b = ORD[Math.random() * ORD.length | 0]; return a + b + (1000 + Math.random() * 9000 | 0); }; // ett sällskap har två ord och fyra siffror
+export const renKod = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+export const kodOk = s => /^[A-Z]{3,8}\d{3}$/.test(s), salKod = s => /^[A-Z]{6,16}\d{4}$/.test(s);
 let jag; try { jag = sessionStorage.getItem('fyrk.pid'); } catch (e) { /* går bra ändå */ } if (!/^[a-z0-9]{6}$/.test(jag || '')) { jag = (Math.random().toString(36).slice(2) + 'aaaaaa').slice(0, 6); try { sessionStorage.setItem('fyrk.pid', jag); } catch (e) { /* går bra ändå */ } }
 export const mig = jag;
 let lib = null; const ladda = () => lib || (lib = new Promise((ok, nej) => { if (window.Peer) return ok(window.Peer); const s = document.createElement('script'); s.src = new URL('../lib/peerjs.min.js', import.meta.url); s.onload = () => window.Peer ? ok(window.Peer) : nej(Error('peer')); s.onerror = () => { lib = null; s.remove(); nej(Error('peer')); }; document.head.append(s); }));

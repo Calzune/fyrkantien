@@ -87,14 +87,14 @@ export const Uppdrag = {
     }
   },
   uppLamna(k) { // samtalet när allt är klart
-    const U = UPP[k], h = this.hud, n = uppInfo(U.vem).n; if (U.val) h.samtal(n, U.klar, null, U.val.map(([t, rader, ger]) => [t, () => h.samtal(n, rader, () => this.uppFynd(k, { ...U.ger, ...ger }))])); else h.samtal(n, U.klar, () => this.uppFynd(k, U.ger));
+    const U = UPP[k], h = this.hud, n = uppInfo(U.vem).n; if (this.s.sal && !this.salMed()) { h.samtal(n, ['Ni lovade att göra det här ihop, och nu ser jag bara en av er.', 'Kom tillbaka när någon mer är här, så får hela sällskapet sin belöning.']); return; } if (U.val) h.samtal(n, U.klar, null, U.val.map(([t, rader, ger]) => [t, () => h.samtal(n, rader, () => this.uppFynd(k, { ...U.ger, ...ger }))])); else h.samtal(n, U.klar, () => this.uppFynd(k, U.ger));
   },
   uppFynd(k, g) { // tre saker att välja på, helst sådant som sitter sämst just nu
     if (!g.it) { this.uppGe(k, g, null); return; } const s = this.s, L = this.uppL(k), v = sl => s.eq[sl] ? score(s.eq[sl]) : 0, T = [...SLOTS].sort((a, b) => v(a) * (.8 + rnd() * .4) - v(b) * (.8 + rnd() * .4)).slice(0, 3); if (!T.includes('vapen') && rnd() < .5) T[2] = 'vapen';
     this.hud.samtal(uppInfo(UPP[k].vem).n, ['Välj en av dem. Bara en, jag räknar.'], null, T.map(sl => { const it = makeItem(L + 1, s.cls, { r: g.it, slot: sl }); return ['', () => this.uppGe(k, g, it), it]; }));
   },
   uppGe(k, g, it) {
-    const s = this.s, U = UPP[k], L = this.uppL(k), p = this.jag; if (!s.upp[k] || s.upp[k].st === 3) return; s.upp[k].st = 3; if (s.folj === k) s.folj = null; const gu = Math.round(g.g * (1 + (L - U.L) * .12)); s.gold += gu; this.xp(Math.round(this.eXp(L) * g.xp)); play('chest'); this.burst(p.x, p.y + 1.4, p.z, 30, '#ffe27a', 6, { e: 1 });
+    const s = this.s, U = UPP[k], L = this.uppL(k), p = this.jag; if (!s.upp[k] || s.upp[k].st === 3) return; s.upp[k].st = 3; if (s.folj === k) s.folj = null; const gu = Math.round(g.g * (1 + (L - U.L) * .12)); s.gold += gu; this.xp(Math.round(this.eXp(L) * g.xp), 'u' + k); play('chest'); this.burst(p.x, p.y + 1.4, p.z, 30, '#ffe27a', 6, { e: 1 });
     const x = p.x + Math.sin(p.yaw) * 1.6, z = p.z + Math.cos(p.yaw) * 1.6; if (it) this.later(.3, () => this.give(it, 1)); for (let i = 0; i < (g.kloss || 0); i++) this.later(.4 + i * .15, () => this.dropB(x, p.y + 1, z)); if (g.segel) this.later(1.6, () => this.segel(g.segel));
     const n = Object.values(s.upp).filter(q => q.st === 3).length; this.hud.banner(U.n + ', klart!', `+${gu} mynt. ${n} av ${Object.keys(UPP).length} uppdrag`); this.hud.quest(this); this.persist(); if (k === 'post') this.later(4, () => this.hud.toast('Postis lånar dig sin brevduva. Nu kan du lämna in uppdrag direkt från uppdragslistan.'));
   },

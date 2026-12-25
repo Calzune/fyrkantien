@@ -31,6 +31,7 @@
     <div class="bar st dold" id="m-st"></div>
     <div id="uppdrag" role="button" aria-label="Uppdraget"><img id="i-quest" alt=""><div><b></b><span></span></div></div>
     <div id="vanlag" hidden></div>
+    <div id="ensam" hidden>Ensam, ingen erfarenhet</div>
     <div id="jk" hidden><i><u></u></i><b>Jättekraft</b></div>
   </div>
 
@@ -43,6 +44,9 @@
   <div id="kombo"><b>0</b><span>träffar i rad</span></div>
   <div id="skyltar" aria-hidden="true"></div>
   <div id="fynd"></div>
+  <div id="fraga" hidden></div>
+  <div id="resultat" hidden></div>
+  <div id="resruta" hidden><b></b><i><u></u></i></div>
   <div id="legend"></div>
   <div id="toast" role="status"></div>
   <div id="banner"></div>
@@ -72,7 +76,7 @@
   <button type="button" class="lank" id="verrad">Version <span class="ver"></span></button>
   <div id="laddar"><div class="bar"></div><span>Bygger världen</span></div>
   <div id="inbj" hidden><b>Du är bjuden!</b><p></p><label class="falt"><span>Ditt namn</span><input type="text" id="inbj-namn" maxlength="14" autocomplete="off" spellcheck="false"></label></div>
-  <div id="fortsatt" hidden><button type="button" class="stor bra" id="b-cont">Fortsätt</button><div class="knappar"><button type="button" id="b-new">Ny figur</button><button type="button" id="b-byt" hidden>Byt figur</button></div></div>
+  <div id="fortsatt" hidden><p id="salrad" hidden></p><button type="button" class="stor bra" id="b-cont">Fortsätt</button><div class="knappar"><button type="button" id="b-new">Ny figur</button><button type="button" id="b-byt" hidden>Byt figur</button></div></div>
   <div id="valj" hidden>
     <div id="klasser" role="radiogroup" aria-label="Klass"></div>
     <div id="klassinfo"><p></p><small></small><div class="knappar"><button type="button" id="b-look">Byt utseende</button><button type="button" class="bra" id="b-go">Börja äventyret</button><button type="button" id="b-hamta">Hämta</button><button type="button" id="b-ater" hidden>Tillbaka</button></div></div>
@@ -126,7 +130,7 @@
       <div class="knappar"><button type="button" id="b-full">Helskärm</button><button type="button" id="b-rapport">Kopiera mätrapport</button></div>
     </section>
     <section id="hjalp"></section>
-    <section><h3>Spelet</h3><p>Det sparas av sig självt i den här webbläsaren.</p><p>Version <span class="ver"></span>. <button type="button" class="lank" id="b-nytt">Vad är nytt?</button></p><div class="knappar"><button type="button" id="b-stuck">Till lägret</button><button type="button" id="b-flytt">Flytta äventyret</button><button type="button" id="b-title">Till startsidan</button></div></section>
+    <section><h3>Spelet</h3><p>Det sparas av sig självt i den här webbläsaren.</p><p>Version <span class="ver"></span>. <button type="button" class="lank" id="b-nytt">Vad är nytt?</button></p><div class="knappar"><button type="button" id="b-stuck">Jag sitter fast</button><button type="button" id="b-flytt">Flytta äventyret</button><button type="button" id="b-title">Till startsidan</button></div></section>
   </div>
 </div>
 <div id="nyver" role="status" hidden><span><b>En ny version finns</b>Allt du har sparas.</span><button type="button" class="bra" id="b-uppd">Uppdatera</button><button type="button" id="b-sen">Senare</button></div>

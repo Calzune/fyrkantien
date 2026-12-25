@@ -54,7 +54,7 @@ export const Handelse = {
   handBort() { const h = this.ha; if (h) for (const q of h.m) this.scene.remove(q.m || q); this.ha = null; },
   handSlut(vann, rar = 3) { // vann: får belöning om man är med
     const h = this.ha; if (!h) return; const H = HAND[h.typ], nara = this.handD() < H.r + 34 && !this.G && !this.djup(this.jag), s = this.s, X = h.x, Z = h.z; this.handBort(); this.haT = 330 + rnd() * 210; for (const e of this.en) if (e.plats && e.plats.startsWith(`h${h.id}:`)) e.noDe = 0; if (!vann || !nara) return;
-    const g = Math.round((40 + h.L * 16) * (rar > 2 ? 1 : .5)); s.gold += g; s.hand = (s.hand || 0) + 1; this.xp(this.natXp(Math.round(this.eXp(h.L) * (rar > 2 ? 9 : 4)))); play('level'); const L = this.jag, a = Math.atan2(X - L.x, Z - L.z), d = Math.min(3, Math.hypot(X - L.x, Z - L.z)), x = L.x + Math.sin(a) * d, z = L.z + Math.cos(a) * d; if (rar > 0) this.chest('h_' + h.id, x, this.t.floor(x, L.y + 2.5, z), z, rar, { L: h.L + 1 }); return g;
+    const g = Math.round((40 + h.L * 16) * (rar > 2 ? 1 : .5)); s.gold += g; s.hand = (s.hand || 0) + 1; this.xp(this.natXp(Math.round(this.eXp(h.L) * (rar > 2 ? 9 : 4))), 'h'); play('level'); const L = this.jag, a = Math.atan2(X - L.x, Z - L.z), d = Math.min(3, Math.hypot(X - L.x, Z - L.z)), x = L.x + Math.sin(a) * d, z = L.z + Math.cos(a) * d; if (rar > 0) this.chest('h_' + h.id, x, this.t.floor(x, L.y + 2.5, z), z, rar, { L: h.L + 1 }); return g;
   },
   handEgna(h) { const q = `h${h.id}:`; return this.en.filter(e => !e.dead && e.plats && e.plats.startsWith(q)); },
   // Den som är närmast styr monstren. Försvinner den så tar någon annan över

@@ -25,6 +25,8 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/djuphal.js`, `src/dyk.js` | Djuphål i vattnet (platser och vrak) och dykningen: luft, maneter, pärlor |
 | `src/fiske.js` | Fiskarna, spöet, dragkampen och fiskeboken |
 | `src/kompis.js`, `src/nat.js`, `src/vanner.js` | Kompisspelet: världen, nätet, skärmen |
+| `src/sallskap.js` | Sällskap: figurer som bara spelas ihop, med gemensam erfarenhet |
+| `src/ihop.js` | Peka ut på kartan, dela uppdrag, resultat efter jätten, väntetid på resor |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 
 Telefonerna pratar direkt med varandra (WebRTC). PeerJS gratisserver används bara för att de ska hitta varandra.

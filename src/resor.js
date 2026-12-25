@@ -66,6 +66,6 @@ export const Resor = {
     this.hm.shade = this.a.shade; this.sits = hinRor(this.hm, p.x, y + bob, p.z, p.yaw, sp, !p.ground && !p.wet, p.vy, dt) + bob; if (this.hm.slag === 'svav' && rnd() < dt * 20) this.burst(p.x, y + .2, p.z, 1, '#b98aff', 1, { e: 1, g: -1, w: 1 }); this.hinTick(dt, sp);
   },
   // ---- snabbresor ----
-  travel(i) { const r = this.rest[i], p = this.p, s = this.s; if (!r || p.dead) return; if (this.bossNu()) { this.hud.toast('Inte mitt i en jättestrid.'); return; } s.rest = i; this.flytta(r.x, r.z, r.y); },
+  travel(i) { const r = this.rest[i], p = this.p, s = this.s; if (!r || p.dead) return; if (this.bossNu()) { this.hud.toast('Inte mitt i en jättestrid.'); return; } this.resBorja('karta', r.N, () => { s.rest = i; this.flytta(r.x, r.z, r.y); }); },
   flytta(x, z, y) { const p = this.p; this.lamna(); this.dismount(); this.stall(x, z, y); this.camInit = 0; if (this.pet.on) { this.pet.x = p.x + 1; this.pet.z = p.z; this.pet.y = p.y; } this.lugna(); play('level'); this.persist(); },
 };

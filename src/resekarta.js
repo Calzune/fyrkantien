@@ -4,14 +4,15 @@ import { vNamn, vNiva, KRAV } from './varldar.js';
 import { play } from './audio.js';
 import { UPP } from './uppdata.js';
 import { uppInfo } from './uppdrag.js';
+import { minuter } from './ihop.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; if (t === 'button') e.type = 'button'; return e; };
 export const Resekarta = {
   resMal() { const g = this.g, s = g.s; return g.rest.map((r, i) => ({ r, i, a: ALLA.find(a => a.id === r.id) })).filter(({ r }) => r.id === 'camp' || s.sett['r_' + r.id] && !(r.lag && !g.lagFri(r.id))); },
   resval() {
     const g = this.g, K = $('kartval'), R = this.resMal(), H = g.ha, topp = K.querySelector('.reslista')?.scrollTop || 0; K.replaceChildren(); if (R.length < 2 && g.s.varld < 2 && !(g.t.world.vw > 1)) return; this.resOppen ??= true; K.classList.toggle('stangd', !this.resOppen);
     const kn = el('button', 'resknapp', this.resOppen ? 'Göm listan' : 'Res till'); kn.onclick = () => { play('ui'); this.resOppen = !this.resOppen; this.resval(); }; K.append(kn);
-    const v = this.resV != null && R.find(q => q.i === this.resV); if (v) { const k = el('div', 'reskort', `<b>${esc(v.r.N)}</b>`), b = el('button', 'bra', 'Res hit'); b.onclick = () => this.resNu(v.i); k.append(b); K.append(k); }
-    if (!this.resOppen) return; const L = el('div', 'reslista'), knapp = (q, u, c) => { const b = el('button', c || '', `${esc(q.r.N)}${u ? `<small>${esc(u)}</small>` : ''}`); b.onclick = () => this.resNu(q.i); return b; }, grupp = (t, l) => { if (l.length) L.append(el('h4', '', t), ...l); };
+    const v = this.resV != null && R.find(q => q.i === this.resV); if (v) { const k = el('div', 'reskort', `<b>${esc(v.r.N)}</b>`), w = g.resKvar('karta'), b = el('button', 'bra', w ? `Om ${minuter(w)}` : 'Res hit'); b.disabled = !!w; b.onclick = () => this.resNu(v.i); k.append(b); K.append(k); }
+    if (!this.resOppen) return; const L = el('div', 'reslista'), knapp = (q, u, c) => { const b = el('button', c || '', `${esc(q.r.N)}${u ? `<small>${esc(u)}</small>` : ''}`); b.onclick = () => this.resNu(q.i); return b; }, grupp = (t, l) => { if (l.length) L.append(el('h4', '', t), ...l); }, vt = g.resKvar('karta'); if (vt) L.append(el('p', 'vinfo', `Nästa resa går om ${minuter(vt)}. Till dess får du rida.`)); L.classList.toggle('vantar', !!vt);
     const vc = g.varldChef(), vn = g.t.world.vw || 1, S = g.s; if (S.varld > 1 || vn > 1) { // vilken värld
       const l = []; if (vc) l.push(el('p', 'vinfo', `${esc(vc.namn)} har startat rummet och väljer värld. Ni är i ${esc(vNamn(vn))}.`)); else { for (let w = 1; w <= S.varld; w++) { if (w > 1 && w < S.varld - 4) continue;  const [a, b0] = vNiva(w), b = el('button', 'vknapp' + (w === vn ? ' vald' : ''), `${esc(vNamn(w))}<small>${w === vn ? 'Du är här' : `nivå ${a}–${b0}`}</small>`); b.disabled = w === vn; b.onclick = () => g.varldVal(w); l.push(b); } l.push(el('p', 'vinfo', S.varld > 1 ? `${esc(vNamn(S.varld + 1))} öppnas när du har besegrat ${KRAV} olika jättar i ${esc(vNamn(S.varld))}. Du har ${(S.vj[S.varld] || []).length}.` : '')); } grupp('Världar', l);
     }
