@@ -47,7 +47,7 @@ export const Kraft = {
     let d = st.atk * mult * (.92 + rnd() * .16) * (1 + Math.min(.4, (p.combo || 0) * .025)), crit = o.crit || !o.dot && !o.pet && rnd() * 100 < st.krit;
     if (p.hide > 0 && !o.noT && !o.pet) { d *= 2.5; crit = true; p.hide = 0; } if (p.bakh > 0 && !o.noT && !o.pet) { crit = true; p.bakh = 0; } if (crit) d *= 1.75 + st.kritd / 100;
     if (e.weak > 0) d *= 1.6; if (e.frys > 0) d *= st.set.sno >= 4 ? 2 : 1.3; if (e.hen > 0) d *= 1.4; if (p.big > 0) d *= 1.5; if (p.guldT > 0) d *= 1.2; if (p.mat > 0) d *= 1.5; if (p.vrede > 0) d *= 1.3; if (t.arg && p.hp < st.hp * .5) d *= 1 + t.arg / 100; if (t.lang && Math.hypot(e.x - p.x, e.z - p.z) > 10) d *= 1 + t.lang / 100; if (t.slut && e.hp < e.max * .3) d *= 1 + t.slut / 100; if (e.boss || e.mast) d *= 1 + st.jatte / 100; if (e.boss) d *= JAMN[this.s.cls]; // jämnar ut klasserna, två slår brett och två slår smalt
-    if (o.pet) d = st.atk * mult * (1 + st.rav / 100); if (o.dot) d = o.dot;
+    if (o.pet) d = st.atk * mult * (1 + st.rav / 100); if (o.dot) d = o.dot; else d *= this.over(e.L)[0];
     d = Math.max(1, Math.round(d)); e.hp -= d; if (e.fj) this.natS(e).d += d; else if (this.nat) this.natHot(e, this.mig, d); e.flash = o.dot ? .35 : 1; e.barT = 5; e.agro = 1; if (e.st === 'idle' || e.st === 'home') { e.st = 'chase'; e.t = 0; }
     this.hud.num(e.x, e.y + e.h + 1.05, e.z, d, o.cls || (o.dot ? 'dot' : crit ? 'crit' : e.weak > 0 ? 'weak' : o.pet ? 'pet' : o.el || ''));
     if (!o.dot) {
@@ -57,6 +57,8 @@ export const Kraft = {
     }
     if (e.hp <= 0) this.kill(e, o);
   },
+  // För stark för dig: från fyra nivåer över biter du sämre och den slår hårdare. Så blir en jätte svår utan att någon port är stängd.
+  over(L) { const d = L - (this.st.lyft || this.s.level) - 3; return d > 0 ? [Math.max(.3, 1 - .06 * d), 1 + .07 * d, Math.min(.92, .55 + .04 * d)] : [1, 1, .55]; },
   // Eld, is, blixt och gift. Poängen kommer från vapnet, kraftklossarna och färdigheterna.
   elem(e, mult, o) {
     const st = this.st, a = st.atk, k = Math.min(1.4, .5 + mult * .5) * (o.noT ? .5 : 1); let R = null; if (st.k.regn !== undefined && !o.noT) { R = ELS[(this.kn.regn = (this.kn.regn || 0) + 1) % 4]; } const n = q => (st[q] || 0) + (R === q ? 8 : 0) + (o.el === q ? 3 : 0);
@@ -162,14 +164,14 @@ export const Kraft = {
   // ---- byten ----
   lootFrom(e) {
     const s = this.s, st = this.st, L = this.natL(e.L), x = e.x, y = e.y + .8, z = e.z, gm = 1 + (st.guld + (st.k.magnet !== undefined ? 25 : 0)) / 100, coins = (n, v) => { for (let i = 0; i < n; i++) this.dropC('mynt', x, y, z, Math.ceil(v * (.6 + rnd() * .8) * gm)); };
-    if (e.T.flee) { coins(16, (4 + L) * 2.2); const it = makeItem(L, s.cls, { s, luck: 7 }); this.drop(it, x, y, z); this.drop(makeItem(L, s.cls, { s, luck: 3 }), x, y, z); for (let i = 0; i < 2; i++) this.dropB(x, y, z); this.hud.banner('Grisen sprack!', 'Alla mynt du kan bära'); return; }
+    if (e.T.flee) { coins(16, (4 + L) * 2.2); const it = makeItem(L, s.cls, { s, luck: 7 }); this.drop(it, x, y, z); this.dropB(x, y, z); this.hud.banner('Grisen sprack!', 'Alla mynt du kan bära'); return; }
     if (e.T.elite || e.mast) coins(3 + (rnd() * 3 | 0), 2 + L); else if (rnd() < .5) coins(1 + (rnd() * 2 | 0), (2 + L) * 2);
     // Byten ska kännas: vanliga monster lämnar sällan något, men då är det oftare värt att plocka upp
-    if (rnd() < .1) this.dropC('hjarta', x, y, z); if (rnd() < .05 && s.pot < 5) this.dropC('dryck', x, y, z);
+    if (rnd() < .08) this.dropC('hjarta', x, y, z); if (rnd() < .05 && s.pot < 5) this.dropC('dryck', x, y, z);
     const k = s.kills || 0, first = k === 1 || k === 3, IL = Math.max(1, L);
     if (first) this.drop(makeItem(IL, s.cls, { slot: k === 1 ? 'vapen' : 'rustning', r: 1 }), x, y, z);
-    else if (e.mast) { for (let i = 0; i < e.mast; i++) this.drop(makeItem(IL + 1, s.cls, { s, luck: e.mast > 1 ? 6 : 4.5 }), x, y, z); if (rnd() < .45) this.dropB(x, y, z); }
-    else if (e.T.elite) { if (rnd() < .45) this.drop(makeItem(IL, s.cls, { s, luck: 4 }), x, y, z); if (rnd() < .18) this.dropB(x, y, z); } else { if (rnd() < .08) this.drop(makeItem(IL, s.cls, { s, luck: 2.6 }), x, y, z); if (rnd() < .025) this.dropB(x, y, z); }
+    else if (e.mast) { if (e.mast > 1 || rnd() < .4) this.drop(makeItem(IL + 1, s.cls, { s, luck: e.mast > 1 ? 7 : 5 }), x, y, z); if (rnd() < (e.mast > 1 ? .45 : .2)) this.dropB(x, y, z); }
+    else if (e.T.elite) { if (rnd() < .16) this.drop(makeItem(IL, s.cls, { s, luck: 4.5 }), x, y, z); if (rnd() < .08) this.dropB(x, y, z); } else { if (rnd() < .03) this.drop(makeItem(IL, s.cls, { s, luck: 3.4 }), x, y, z); if (rnd() < .01) this.dropB(x, y, z); }
     if (this.eggFrom) this.eggFrom(e);
   },
   drop(it, x, y, z) {

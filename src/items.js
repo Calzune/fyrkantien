@@ -36,7 +36,7 @@ const LOOKA = ['lappar', 'skinn', 'jarn', 'guld', 'runa', 'ur'], EL = ['eld', 'i
 let uid = Date.now() % 1e9; const cap = s => s[0].toUpperCase() + s.slice(1);
 // Sällsynthet: som i de flesta ARPG. Oturen räknas, så att det alltid kommer något fint till slut.
 export function rollR(s, luck = 1) {
-  const q = Math.random() / (luck * (1 + (s ? s._tur || 0 : 0) / 100)), pity = s ? Math.max(0, (s.otur || 0) - 22) * .0024 : 0;
+  const q = Math.random() / (luck * (1 + (s ? s._tur || 0 : 0) / 100)), pity = s ? Math.max(0, (s.otur || 0) - 14) * .0036 : 0;
   const r = q < .0011 + pity * .06 ? 5 : q < .0095 + pity ? 4 : q < .05 ? 3 : q < .2 ? 2 : q < .57 ? 1 : 0; if (s) s.otur = r >= 4 ? 0 : (s.otur || 0) + 1; return r;
 }
 function affix(it, L, r, n, ban = []) {
@@ -78,7 +78,8 @@ export const blockN = it => it.bk ? Object.values(it.bk).reduce((a, b) => a + b,
 export const score = it => it ? val(it, 'atk') * 3 + val(it, 'def') * 1.6 + val(it, 'hp') * .5 + (it.u || it.set ? 24 + it.L * 1.5 : 0) + blockN(it) * 2 + it.aff.reduce((s, a) => s + ({ liv: a[1] * .5 }[a[0]] || 6 + it.L * .15), 0) : 0;
 export const scrapOf = it => Math.round((2 + it.L) * [2, 4, 7, 12, 20, 40][it.r] * (1 + it.up * .4));
 export const upCost = it => Math.round((4 + it.L * 2) * [1, 1.4, 2, 3, 4.5, 6][it.r] * (1 + it.up * .9));
-export const xpNeed = L => Math.round(30 + 9 * L ** 2.15);
+// Så många lika starka monster per nivå: fem i början, drygt hundra på nivå 20 och sedan flackare
+export const xpNeed = L => Math.round(8 * (1 + .28 * (L - 1)) * (L < 20 ? 1 + 4.4 * L ** 1.1 : 120 + 2.6 * (L - 20)));
 
 export function stats(s) {
   const c = CLASS[s.cls], o = { atk: 6 + 1.7 * (s.level - 1), def: 0, hp: 62 + 14 * (s.level - 1), krit: s.cls === 'skurk' ? 14 : 6, livp: 0, skydd: 0, k: {}, set: {} }; for (const k in AFF) if (!(k in o)) o[k] = 0;

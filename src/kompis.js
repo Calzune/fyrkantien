@@ -117,8 +117,9 @@ export const Kompis = {
   },
   narmast(e) { let b = null, bd = 1e9; for (const g of this.vanner.values()) if (g.sett && !g.borta) { const d = dist(g, e); if (d < bd) { bd = d; b = g; } } if (b) b.d0 = bd; return b; },
   natHp(x, z, k) { let n = 0; for (const g of this.vanner.values()) if (g.sett && !g.borta && Math.hypot(g.x - x, g.z - z) < 80) n++; return 1 + n * k; },
+  natSk() { return 1 + .13 * this.natAntal; }, // fler spelare: monstren slår hårdare
   lyft(st) { const L = this.natRef, l = this.s.level; if (!L) return; st.lyft = L; st.atk *= Math.max(1, this.eHp(L) / this.eHp(l) * .9); st.hp = Math.round(st.hp * Math.max(1, this.eDmg(L) / this.eDmg(l) * .9)); st.def = Math.round(st.def * (40 + 22 * L) / (40 + 22 * l)); },
-  natXp(n) { return this.st.lyft ? Math.min(n, Math.ceil(xpNeed(this.s.level) * .25)) : n; }, // annars går man upp tio nivåer på en jätte
+  natXp(n) { if (this.natAntal) n = Math.ceil(n * .85); return this.st.lyft ? Math.min(n, Math.ceil(xpNeed(this.s.level) * .25)) : n; }, // annars går man upp tio nivåer på en jätte
   natL(L) { return this.nat ? Math.min(L, this.s.level + 3) : L; },
 
   // ---- ut på nätet ----

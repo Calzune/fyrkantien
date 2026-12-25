@@ -161,3 +161,5 @@ textarea{width:100%;font:500 14px/1.4 ui-monospace,monospace;color:var(--ljus);b
 #bag-info p+.knappar{margin-top:12px}#bag-pengar span{white-space:nowrap}
 body:has(#dod.on) #toast,body:has(#dod.on) #banner{opacity:0}
 #klassinfo .knappar{gap:11px}#klassinfo .knappar button{padding:0 14px}
+.vpil{position:absolute;left:0;top:0;opacity:0;transition:opacity .3s;will-change:transform;text-align:center}.vpil.on{opacity:.82}.vpil i{display:block;width:22px;height:20px;margin:0 auto 3px;background:var(--k);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);position:relative}.vpil i::after{content:"";position:absolute;inset:4px 4px 3px;background:var(--f);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}.vpil b{font:400 16px/1 var(--pix);color:#fff;-webkit-text-stroke:3px var(--k);paint-order:stroke fill;white-space:nowrap}
+.figurer{display:grid;gap:9px;margin:4px 0 12px;max-height:44vh;overflow:auto}.figurer div{display:grid;grid-template-columns:32px 1fr auto auto;gap:9px;align-items:center;background:#1d202880;padding:7px}.figurer img{width:32px;image-rendering:pixelated}.figurer button{padding:0 13px;min-height:44px}#fortsatt .knappar{display:flex;gap:11px}

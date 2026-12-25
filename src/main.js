@@ -18,7 +18,7 @@ import { renKod, kodOk } from './nat.js';
 import { LAST } from './vanner.js';
 
 const $ = id => document.getElementById(id), store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* utan lagring går det ändå att spela */ } } };
-const KEY = 'fyrkantien.spel.1', OPT = 'fyrkantien.val.1';
+const KEY = 'fyrkantien.spel.1', HYL = 'fyrkantien.hylla.1', PLATS = 5, OPT = 'fyrkantien.val.1';
 const opt = Object.assign({ gfx: 'auto', cap: 60, sens: 1, vol: .7, mus: .55, fps: false }, store.get(OPT));
 const touch = input.touch; if (touch) document.body.classList.add('touch');
 
@@ -65,10 +65,22 @@ for (const c in CLASS) { const b = document.createElement('button'); b.type = 'b
 $('b-look').onclick = () => { play('ui'); const r = n => Math.random() * n | 0; look = { skin: r(LOOKS.skin), hair: r(LOOKS.hair), style: r(LOOKS.style) }; preview(); };
 function showTitle() {
   if (nytt) { location.reload(); return; } if (game.nat) hud.gaHem();
-  game.title = true; game.paused = true; input.on = false; $('spel').hidden = true; $('titel').hidden = false; save = store.get(KEY) && store.get(KEY).v === 1 ? store.get(KEY) : null; const has = !!save; $('fortsatt').hidden = !has; $('valj').hidden = has;
+  game.title = true; game.paused = true; input.on = false; $('spel').hidden = true; $('titel').hidden = false; save = store.get(KEY) && store.get(KEY).v === 1 ? store.get(KEY) : null; const has = !!save; $('fortsatt').hidden = !has; $('valj').hidden = has; $('b-ater').hidden = true; $('b-hamta').hidden = false; $('b-byt').hidden = !hylla().length; if (!has && hylla().length) { const h = hylla(); store.set(KEY, h.shift()); store.set(HYL, h); showTitle(); return; }
   if (has) { cls = save.cls; look = save.look; game.load(JSON.parse(JSON.stringify(save))); game.p.x = 3.5; game.p.z = 7.5; game.p.y = terrain.floor(3.5, 30, 7.5); game.p.yaw = Math.PI * .2; $('b-cont').textContent = `Fortsätt, nivå ${save.level}`; } else pick(cls);
 }
-let sure = 0; $('b-new').onclick = e => { play('ui'); if (!sure) { sure = 1; e.target.textContent = 'Säker? Det gamla skrivs över'; setTimeout(() => { sure = 0; e.target.textContent = 'Nytt äventyr'; }, 3500); return; } $('fortsatt').hidden = true; $('valj').hidden = false; pick(cls); };
+// ---- flera figurer: den som spelas ligger på sin vanliga plats, de andra väntar på hyllan ----
+const hylla = () => { const h = store.get(HYL); return Array.isArray(h) ? h.filter(s => s && s.v === 1 && CLASS[s.cls]) : []; };
+const undan = () => { const s = store.get(KEY); if (!s || s.v !== 1) return true; const h = hylla(); if (h.length >= PLATS) { hud.kort('Hyllan är full', `<p>Du har redan ${PLATS + 1} figurer. Ta bort någon under Byt figur först.</p>`, [['Stäng', () => hud.kortBort(), 'bra']]); return false; } h.unshift(s); store.set(HYL, h); try { localStorage.removeItem(KEY); } catch (e) { /* utan lagring finns inget att ta bort */ } return true; };
+$('b-new').onclick = () => { play('ui'); if (hylla().length >= PLATS) { undan(); return; } $('fortsatt').hidden = true; $('valj').hidden = false; $('b-ater').hidden = false; $('b-hamta').hidden = true; pick(cls); };
+$('b-ater').onclick = () => { play('ui'); showTitle(); };
+function figurer() {
+  const e = hud.kort('Byt figur', '<div class="figurer"></div>', [['Stäng', () => { hud.kortBort(); showTitle(); }, 'bra']]), L = e.querySelector('.figurer');
+  hylla().forEach((s, i) => { const r = document.createElement('div'), t = document.createElement('span'), a = document.createElement('button'), b = document.createElement('button'); r.innerHTML = `<img alt="" src="${icon(KIND[s.cls], '#d3dde8', '#93a3b6')}">`; t.textContent = `${CLASS[s.cls].name}, nivå ${s.level | 0}`; a.type = b.type = 'button'; a.textContent = 'Spela'; a.className = 'bra'; b.textContent = 'Ta bort';
+    a.onclick = () => { play('ui'); const h = hylla(), v = h.splice(i, 1)[0], nu = store.get(KEY); if (nu && nu.v === 1) h.unshift(nu); store.set(HYL, h); store.set(KEY, v); hud.kortBort(); showTitle(); };
+    let sak = 0; b.onclick = () => { if (!sak) { sak = 1; b.textContent = 'Säker?'; setTimeout(() => { sak = 0; b.textContent = 'Ta bort'; }, 3000); return; } const h = hylla(); h.splice(i, 1); store.set(HYL, h); play('ui'); figurer(); }; r.append(t, a, b); L.append(r); });
+  if (!L.children.length) L.innerHTML = '<p>Här är det tomt. Tryck på Ny figur, så ställs den du har nu på hyllan.</p>';
+}
+$('b-byt').onclick = () => { play('ui'); figurer(); };
 async function full() { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* vissa fönster tillåter inte helskärm */ } }
 function begin(s, fresh) {
   unlock(); musik.start(); play('level'); if (touch) full(); game.halRensa(1); game.folkRensa(); for (const e of game.en) scene.remove(e.a.root); game.en.length = 0; game.boss = null; hud.boss(null); game.placed.clear(); const kvar = o => !o.kind || ['bar', 'npc', 'fox'].includes(o.kind); for (const o of game.props) if (!kvar(o)) { if (o.m) scene.remove(o.m); if (o.lid) scene.remove(o.lid); } game.props = game.props.filter(kvar); game.petProp.off = 0; Object.assign(game.pet, { x: 9.5, z: 1.5, y: game.petProp.y, on: false });
@@ -78,13 +90,13 @@ function begin(s, fresh) {
 }
 // ---- inbjudan och flyttade äventyr kommer i länken --------------------------------------------
 let bjud = null; hud.sparad = () => { const s = store.get(KEY); return s && s.v === 1 ? s : null; };
-hud.hamta = s => { const gam = store.get(KEY); try { hud.panel && hud.close(1); game.title = true; game.load(JSON.parse(JSON.stringify(s))); if (gam) store.set(KEY + '.bak', gam); store.set(KEY, s); } catch (e) { hud.kort('Det gick inte', '<p>Äventyret i koden var trasigt. Ditt gamla är orört.</p>', [['Stäng', () => hud.kortBort(), 'bra']]); } showTitle(); };
+hud.hamta = s => { const gam = store.get(KEY); try { hud.panel && hud.close(1); game.title = true; game.load(JSON.parse(JSON.stringify(s))); if (gam && !undan()) { hud.kortBort(); store.set(KEY + '.bak', gam); } store.set(KEY, s); } catch (e) { hud.kort('Det gick inte', '<p>Äventyret i koden var trasigt. Ditt gamla är orört.</p>', [['Stäng', () => hud.kortBort(), 'bra']]); } showTitle(); };
 async function lank() { // #KORV123 är en inbjudan, #spar=… ett äventyr från en annan webbläsare
   const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith('spar=')) { hud.utanKod(); try { hud.taEmot(await packaUpp(h.slice(5))); } catch (e) { hud.kort('Det gick inte', '<p>Länken till äventyret var trasig. Prova sparkoden i stället, den finns under Meny.</p>', [['Stäng', () => hud.kortBort(), 'bra']]); } return; }
   const k = renKod(h); bjud = kodOk(k) && k === h.toUpperCase() ? k : null; $('inbj').hidden = !bjud; if (bjud) { $('inbj').querySelector('p').textContent = `Någon väntar i rum ${bjud}. ${save ? 'Tryck på Fortsätt' : 'Välj en figur'} så hamnar du där.`; $('inbj-namn').value = hud.mittNamn; }
 }
 addEventListener('hashchange', () => { if (game.title) lank(); else { const k = renKod(location.hash); if (kodOk(k) && !(game.nat && game.nat.kod === k)) hud.gaMed(k, 1); } });
-$('b-cont').onclick = () => begin(save); $('b-go').onclick = () => begin(game.newSave(cls, look), 1);
+$('b-cont').onclick = () => begin(save); $('b-go').onclick = () => { if (undan()) begin(game.newSave(cls, look), 1); };
 
 // ---- meny ----------------------------------------------------------------------------------------
 const putOpt = () => { store.set(OPT, opt); input.sens = +opt.sens; setVol(+opt.vol); musik.setVol(+opt.mus * Math.min(1, +opt.vol * 1.4)); $('fps').hidden = !opt.fps; };
