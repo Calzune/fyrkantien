@@ -26,7 +26,7 @@ export const MINI = [
 
 
 export const Halor = {
-  uppVill(id) { return Object.entries(this.s.upp).some(([k, q]) => q.st === 1 && UPP[k] && UPP[k].mal.id === id); },
+  uppVill(id) { return Object.entries(this.s.upp).some(([k, q]) => q.st === 1 && UPP[k] && this.uppM(k).id === id); },
   gro(id) { return (this.s.gro = this.s.gro || {})[id] || 0; },
   tagen(id) { return !!(this.gro(id) & (BOSS | TAGEN)); },
   // En besegrad grotta rasar om när alla har gått därifrån. Nästa gång är det nya rum, nya gångar och nya kistor.

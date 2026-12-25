@@ -20,6 +20,7 @@ import { BIOT2 } from './nyland.js';
 import './jattar2.js';
 import { Saga, SAGA0, SAGASLUT } from './saga.js';
 import { Folk, REST2, SEGEL } from './folk.js';
+import { Uppdrag } from './uppdrag.js';
 import { GROTTOR, plan } from './grottor.js';
 import { Smabossar } from './smabossar.js';
 import { Virr } from './virr.js';
@@ -506,4 +507,4 @@ export class Game {
     this.a.root.visible = this.cd > 1.9;
   }
 }
-{ const own = Object.getOwnPropertyNames(Game.prototype), m = { ...Kraft, ...Boss, ...Resor, ...Faror, ...Halor, ...Folk, ...Hemligt, ...Kompis, ...Saga, ...Smabossar, ...Virr, ...Klasser, ...Lager, ...Handelse, ...Slag2, ...Smedja, ...Formagor, ...Sving, ...Garderob, ...Ridd }, dub = own.filter(k => Object.hasOwn(m, k)); if (dub.length) console.warn('dubbla', dub.join(' ')); Object.assign(Game.prototype, m); }
+{ const own = Object.getOwnPropertyNames(Game.prototype), m = { ...Kraft, ...Boss, ...Resor, ...Faror, ...Halor, ...Folk, ...Uppdrag, ...Hemligt, ...Kompis, ...Saga, ...Smabossar, ...Virr, ...Klasser, ...Lager, ...Handelse, ...Slag2, ...Smedja, ...Formagor, ...Sving, ...Garderob, ...Ridd }, dub = own.filter(k => Object.hasOwn(m, k)); if (dub.length) console.warn('dubbla', dub.join(' ')); Object.assign(Game.prototype, m); }

@@ -1,6 +1,8 @@
 // Resor från kartan: en lista som går att rulla, och eldar man trycker på direkt. Läggs till på Hud.
 import { ARENOR } from './world.js';
 import { play } from './audio.js';
+import { UPP } from './uppdata.js';
+import { uppInfo } from './uppdrag.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; if (t === 'button') e.type = 'button'; return e; };
 export const Resekarta = {
   resMal() { const g = this.g, s = g.s; return g.rest.map((r, i) => ({ r, i, a: ARENOR.find(a => a.id === r.id) })).filter(({ r }) => r.id === 'camp' || s.sett['r_' + r.id] && !(r.lag && !g.lagFri(r.id))); },
@@ -15,5 +17,10 @@ export const Resekarta = {
   resNu(i) { this.resV = null; this.close(1); this.g.travel(i); },
   // Eldarna ritas ovanpå kartan. Det är de som går att trycka på
   resPunkter(x, at) { this.resP = this.resMal().map(({ r, i }) => { const [a, b] = at(r.x, r.z), v = this.resV === i; x.save(); x.translate(a, b); x.rotate(Math.PI / 4); const s = v ? 11 : 7; x.fillStyle = '#1d2028'; x.fillRect(-s - 2, -s - 2, s * 2 + 4, s * 2 + 4); x.fillStyle = v ? '#fff' : '#ffb13c'; x.fillRect(-s, -s, s * 2, s * 2); x.fillStyle = v ? '#ffb13c' : '#fff0b0'; x.fillRect(-s / 2, -s / 2, s, s); x.restore(); return [a, b, i]; }); },
+  // Var folk vill ha hjälp (gult) och var de väntar på dig (grönt)
+  uppPunkter(x, at) {
+    const g = this.g, S = g.s.upp, M = {}, lagg = (id, t) => { const I = uppInfo(id); M[I.bid] = M[I.bid] || { ...I, n: 0, k: 0 }; M[I.bid][t]++; }; for (const k of g.uppLediga()) lagg(UPP[k].vem, 'n'); for (const k in S) if (UPP[k] && S[k].st === 2) lagg(UPP[k].vem, 'k');
+    x.font = '19px "Jersey 15",monospace'; x.textAlign = 'center'; for (const id in M) { const q = M[id], [a, b] = at(q.x, q.z); let X = a + 13; for (const [n, t, c] of [[q.k, '?', '#8df07a'], [q.n, '!', '#ffd34d']]) if (n) { x.fillStyle = '#1d2028'; x.fillRect(X, b + 3, 16, 20); x.fillStyle = c; x.fillText(t, X + 8, b + 19); X += 18; } }
+  },
   kartTryck(e) { const c = this.kc.getBoundingClientRect(), X = e.clientX - c.left, Y = e.clientY - c.top; let b = null, bd = 34; for (const q of this.resP || []) { const d = Math.hypot(q[0] - X, q[1] - Y); if (d < bd) { bd = d; b = q; } } const i = b ? b[2] : null; if (i === this.resV) { if (i != null) this.resNu(i); return; } this.resV = i; play('ui'); this.drawMap(); this.resval(); },
 };

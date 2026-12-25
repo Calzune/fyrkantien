@@ -233,6 +233,7 @@ export const Kompis = {
 const IN = {
   ras(g, m) { const U = {}; let n = 0; if (m[1] && typeof m[1] === 'object') for (const id in m[1]) { if (n > 400) break; if (id.length < 24 && /^g[a-z0-9,-]+$/.test(id)) { const v = H(m[1][id], 0, 1e6); if (v > (this.s.ras[id] || 0)) { U[id] = v; n++; } } } if (n) this.rasa(U); }, // grottorna hos kompisen har rasat om
   re(g, m) { if (Array.isArray(m[1])) for (const q of m[1].slice(0, 40)) { const e = Array.isArray(q) && this.nid.get(q[0]); if (!e || e.dead) continue; const v = e.vE || (e.vE = {}), b = H(q[1], 0, 31), T1 = this.time; ELS.forEach((k, i) => { if (b & 1 << i) v[k] = T1; }); if (b & 16) { e.reT = Math.max(e.reT || 0, T1 + 1.2); for (const k in v) v[k] = -99; } } }, // kompisens element på samma monster
+  ud(g, m) { this.uppNat(g, m); }, up(g, m) { this.uppNat(g, m); },
   lag(g, m) { const l = this.lagNara(70); if (l && l.id === m[1]) this.lagBefria(l.id); }, ha(g, m) { this.handIn(g, m); }, ha1(g, m) { this.handNat(g, m); }, hag(g, m) { this.handNat(g, m); }, hst(g, m) { this.handNat(g, m); }, hsl(g, m) { this.handNat(g, m); },
   tr(g, m) { this.vanTruppIn(g, m[1]); }, sang(g, m) { this.sangIn(g, m[1], m[2]); },
   p(g, m) { this.inLage(g.pid, m); }, e(g, m) { this.inFiender(g.pid, m[1]); }, x(g, m) { this.inFx(g.pid, m[1]); }, sp(g, m) { this.nyDocka(g.pid, m); },

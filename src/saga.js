@@ -11,27 +11,27 @@ const num = c => parseInt(c.slice(1), 16);
 export const SAGA0 = 14, KAP = [
   { land: 'Klafsträsk', vag: 'långt söderut och lite åt väster', n: 12, av: 'Samla skärvor i Klafsträsk',
     start: ['Hörnkungen är borta! Jag firade med en kaka. Den var fyrkantig när jag bakade den. Titta nu. Den är RUND.', 'Det visar sig att han höll fast alla världens hörn. Utan honom har någon börjat slipa bort dem. Folk kallar honom Den Runde.', 'Fem kantstenar håller emot, långt utanför kartan du känner. På varje sten sitter en jätte som har glömt varför den sitter där. Hämta stenarna innan Den Runde gör det.', 'Den första ligger i Klafsträsk, långt söderut och lite åt väster. Monstren där har ätit av stenen. Skaka fram tolv skärvor ur dem.'],
-    under: ['Klafsträsk ligger bortom Hörnsalen, söderut och åt väster. Monstren där klirrar när de går. Det är skärvorna.'], mitt: ['Fina skärvor! Men de stora bitarna har mästarna lagt beslag på. De som har eget namn och en färg omkring sig. Två stycken räcker.'],
+    under: ['Klafsträsk ligger bortom Hörnsalen, söderut och åt väster. Monstren där klirrar när de går. Det är skärvorna.'], mitt: ['Fina skärvor! Nu ska du in i dimman. Där ute står tre gamla lyktor som visar vägen till Näckrosdammen.', 'Grodorna har släckt dem. De tycker om mörker och dålig stämning. Tänd lyktorna igen.'],
     boss: ['Mor Klafs sitter i Näckrosdammen. Hennes tunga är lång som en söndag. Slå när den ligger på marken, och spring när hon drar in luft.'] },
   { land: 'Korallkusten', vag: 'västerut så långt det går', n: 14, av: 'Samla skärvor vid Korallkusten',
-    start: ['Den första kantstenen! Ställ den på bordet. Nej, inte på duken.', 'Hör här. Grannens hus har tappat ett hörn i natt. De bor i en tårtbit nu.', 'Nästa sten finns vid Korallkusten, västerut så långt det går. Kapten Klo använder den som ankare. Han har ett helt skepp på ryggen och ingen besättning som orkar säga emot.', 'Börja med skärvorna. Krabborna där har dem i fickorna, om krabbor har fickor.'],
-    under: ['Korallkusten ligger rakt västerut. Ta badkaret mellan öarna.'], mitt: ['Fjorton! Då är det bara mästarna kvar. Leta efter någon med eget namn och dåligt humör.'],
+    start: ['Den första kantstenen! Ställ den på bordet. Nej, inte på duken.', 'Hör här. Grannens hus har tappat ett hörn i natt. De bor i en tårtbit nu.', 'Nästa sten finns vid Korallkusten, västerut så långt det går. Kapten Klo använder den som ankare. Han har ett helt skepp på ryggen och ingen besättning som orkar säga emot.', 'Hans gamla besättning har skickat flaskpost. Fem flaskor ligger på stranden. Läs dem, så vet vi vad han är rädd för.'],
+    under: ['Korallkusten ligger rakt västerut. Ta badkaret mellan öarna.'], mitt: ['Alla fem lästa! Han blir alltså yr. Det kan man leva på.', 'Men två av hans mästare vaktar stranden. De har eget namn och dåligt humör. Utan dem är han ensam.'],
     boss: ['Kapten Klo springer i sidled, så stå aldrig bredvid honom. När han har sprungit klart är han yr. Då kliver du ombord.'] },
   { land: 'Rostklyftan i nordväst', vag: 'långt åt nordväst', n: 14, av: 'Samla skärvor i klyftan',
     start: ['Två stenar. Jag har byggt en hylla till dem. Den hade fyra hörn när jag började.', 'I klyftan långt i nordväst bor något som heter Slurp. Det är inte ett namn, det är ett ljud. Det sista man hör.', 'Slurp har svalt stenen. Den kommer nog upp om du ber den. Med något hårt.', 'Larverna där omkring har fått smulorna. Fjorton skärvor till, tack.'],
-    under: ['Klyftan ligger åt nordväst, bortom Farfars glänta. Akta sanden. Den är hungrig.'], mitt: ['Bra! Nu två mästare igen. De är alltid två. Jag vet inte varför, det är bara så saker är.'],
+    under: ['Klyftan ligger åt nordväst, bortom Farfars glänta. Akta sanden. Den är hungrig.'], mitt: ['Bra! Fast skärvorna är tuggade. Någon har smakat på dem.', 'Det går stora spår utanför klyftan. Följ dem. Det är inte Slurp själv, men det är någon i familjen.'],
     boss: ['När Slurp gräver ner sig ska du inte stå still. När den kommer upp ska du inte stå där. I övrigt är det ganska lugnt.'] },
   { land: 'Godislandet', vag: 'rakt norrut', n: 16, av: 'Samla skärvor i Godislandet',
-    start: ['Tre stenar! Och min tekanna är rund. Den var i och för sig rund förut.', 'Rakt norrut ligger Godislandet. Ät inget där. Allvarligt. Allt är någon.', 'Gelékungen sitter på Sockertoppen och har klätt in kantstenen i choklad. Han tror att den är en pralin.', 'Pepparkaksgubbarna har skärvor. Var beredd på att slå dem två gånger, de är väldigt envisa för att vara kakor.'],
-    under: ['Godislandet ligger rakt norrut. Du känner lukten innan du ser det. Sedan ser du ingenting annat.'], mitt: ['Sexton klibbiga skärvor. Jag tvättar dem. Du tar två mästare så länge.'],
+    start: ['Tre stenar! Och min tekanna är rund. Den var i och för sig rund förut.', 'Rakt norrut ligger Godislandet. Ät inget där. Allvarligt. Allt är någon.', 'Gelékungen sitter på Sockertoppen och har klätt in kantstenen i choklad. Han tror att den är en pralin.', 'Det finns en enda snäll pepparkaka där. Per. Han åt sexton skärvor, för han trodde att det var strössel. Följ honom till elden innan någon blir kaffesugen.'],
+    under: ['Godislandet ligger rakt norrut. Du känner lukten innan du ser det. Sedan ser du ingenting annat.'], mitt: ['Per är framme! Han lämnade sexton skärvor och ett ben. Benet växer ut, säger han.', 'Jag tvättar skärvorna. Du tar två av kungens mästare så länge.'],
     boss: ['Gelékungen rullar karameller. Ställ dig mellan banorna. Och stå inte där han landar, det går inte att tvätta bort.'] },
   { land: 'Glödlandet', vag: 'åt nordost', n: 16, av: 'Samla skärvor i Glödlandet',
     start: ['Fyra stenar. En kvar innan det är dags för den riktige boven.', 'Den ligger i Glödlandet, åt nordost. Smältmästaren har den i sin ugn. Han försöker göra den till en kula åt Den Runde.', 'Marken är varm. Det lysande är lava. Gå inte på det lysande. Jag säger det för att någon alltid frågar.', 'Sexton skärvor ur monstren där. Blås på dem innan du stoppar dem i fickan.'],
-    under: ['Glödlandet ligger åt nordost. Kan man rida över lavan? Ja, om man rider fort och inte frågar djuret.'], mitt: ['Fortfarande varma! Två mästare till, sedan är det bara han själv kvar.'],
+    under: ['Glödlandet ligger åt nordost. Kan man rida över lavan? Ja, om man rider fort och inte frågar djuret.'], mitt: ['Fortfarande varma! Nu måste någon kyla ner ugnen, annars blir han aldrig mör.', 'Snögubben Göran har en kusin, Iskalle. Han är redan där och blåser. Han är en snögubbe i ett lavalandskap, så han har lite bråttom. Vakta honom.'],
     boss: ['Smältmästaren tänder ibland hela golvet. Då finns det tre blå ringar som är svala. Spring dit direkt, inte strax.'] },
   { land: 'Slätlandet', vag: 'långt österut', n: 18, av: 'Samla skärvor i Slätlandet',
     start: ['Alla fem kantstenarna! Hör du? Det är tyst. Han vet.', 'Den Runde sitter på Kulbanan i Slätlandet, långt österut. Där finns inte ett enda hörn. Träden är bollar. Kullarna är bollar. Jag såg en fyrkantig fågel flyga in. En rund kom ut.', 'Han är inte ond. Han tycker bara att allt vore bättre utan kanter. Det är nästan värre.', 'Hans slipare bär med sig det de har slipat bort. Ta tillbaka arton skärvor, så har vi något att laga världen med.'],
-    under: ['Slätlandet ligger långt österut. Allt som är runt där borta är inte snällt. Det mesta, faktiskt.'], mitt: ['Arton! Det räcker till nästan alla hörn. Två mästare till, sedan går du och pratar med honom själv. Prata är ett snällt ord för det.'],
+    under: ['Slätlandet ligger långt österut. Allt som är runt där borta är inte snällt. Det mesta, faktiskt.'], mitt: ['Arton! Det räcker till fyra riktiga hörn. Sätt tillbaka dem där ute, så rullar han sämre.', 'Sliparna vaktar platserna. De tycker inte om kanter, så peka på dem med något vasst.'],
     boss: ['Den Runde rullar tills han blir yr. Krymper cirkeln så går du in i den. Och kom ihåg: du har något han inte har. Kanter.'] },
 ];
 const slut = SAGA0 + KAP.length * 4;
@@ -51,15 +51,17 @@ export const Saga = {
   sagaMal() {
     const S = this.sagaNu(); if (!S) return null; const { st, K, A } = S, s = this.s, p = this.p, B = BOSSAR[A.boss], dit = () => { const l = Math.hypot(A.x, A.z), x = A.x - A.x / l * 110, z = A.z - A.z / l * 110; return Math.hypot(p.x - A.x, p.z - A.z) < 260 ? {} : { x, z, y: this.t.world.colH(Math.round(x), Math.round(z)) + 8 }; };
     if (!st) return { t: 'Prata med Moster Tröskel', x: this.npc.x, z: this.npc.z, y: this.npc.y + 2.6, sub: 'Kartan kan ta dig till lägret' };
+    if (st === 1 || st === 2) { const m = this.uppMal('!saga'); if (m) return m; }
     if (st === 1) return { t: `${K.av} (${s.qn} av ${K.n})`, sub: `Ligger ${K.vag}. Monstren har dem`, ...dit() };
     if (st === 2) return { t: `Besegra mästare i trakten (${s.qn} av 2)`, sub: 'De har eget namn och lyser i en färg', ...dit() };
     return { t: `Besegra ${B.name}`, x: A.x, z: A.z, y: this.stA[A.id].y + 14, sub: s.level < A.L - 3 ? `Bäst från nivå ${A.L - 3}. Du är nivå ${s.level}` : 'Du är redo' };
   },
   sagaDod(e) { // ett monster i kapitlets trakt har fallit
-    const S = this.sagaNu(), s = this.s; if (!S || S.st < 1 || S.st > 2 || e.boss || e.add) return; const o = this.ytan(e, this.vh); if (Math.hypot(o.x - S.A.x, o.z - S.A.z) > 520) return;
+    const S = this.sagaNu(), s = this.s; if (!S || S.st < 1 || S.st > 2 || e.boss || e.add || this.uppM('!saga')) return; const o = this.ytan(e, this.vh); if (Math.hypot(o.x - S.A.x, o.z - S.A.z) > 520) return;
     const n = S.st === 1 ? S.K.n : 2, k = S.st === 1 ? (e.mast ? 3 : 1) : e.mast ? 1 : 0; if (!k) return; s.qn = Math.min(n, s.qn + k); if (S.st === 1) { this.hud.num(e.x, e.y + e.h + 1.6, e.z, k > 1 ? `${k} skärvor` : 'Skärva', 'perf'); this.burst(e.x, e.y + e.h, e.z, 8 * k, '#e8dcff', 5, { e: 1 }); }
-    if (s.qn >= n) { this.setQuest(s.quest + 1); this.hud.toast(S.st === 1 ? S.K.mitt[0] : S.K.boss[0]); } else this.hud.quest(this);
+    if (s.qn >= n) this.sagaKlar(); else this.hud.quest(this);
   },
+  sagaKlar() { const S = this.sagaNu(); this.setQuest(this.s.quest + 1); this.hud.toast(S.st === 1 ? S.K.mitt[0] : S.K.boss[0]); }, // steg 1 eller 2 i kapitlet är gjort
   sagaPrat() { const S = this.sagaNu(), K = S.K; return S.st === 0 ? K.start : S.st === 1 ? K.under : S.st === 2 ? K.mitt : K.boss; },
   sagaVidare() { const S = this.sagaNu(); if (S && !S.st) this.setQuest(this.s.klar.includes(S.A.boss) ? Math.max(this.sagaEfter(), this.s.quest + 4) : this.s.quest + 1); },
   // Mosters tips om de fem stora grottorna

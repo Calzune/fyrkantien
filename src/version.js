@@ -1,10 +1,10 @@
 // Versionen visas på startsidan och i menyn. NYTT visas en gång efter en uppdatering
-export const VERSION = '6.0';
+export const VERSION = '6.1';
 export const NYTT = [
-  ['Trädet har fått en tredje gren.', 'Tre nya krafter per klass, två varianter av varje kraft och rader där du bara får välja en sak. Alla dina poäng är tillbaka, gratis.'],
-  ['Nya vapen.', 'Varje klass har en vapensort till. Vapen växer när du slåss, tar ädelstenar, ingår i set och två legendariska kan smidas ihop.'],
-  ['Element som möts.', 'Eld mot is, blixt mot gift: de reagerar med varandra, och starkast när du och en kompis har olika. Vädret spelar också in.'],
-  ['Kläder att hitta.', 'Mantlar, hattar, masker, rockar och saker på ryggen. Bara för syns skull, i slumpade färger och mönster. Byt i ryggsäcken.'],
-  ['Riddjur som ingen annan har.', 'Art, färg, storlek, namn och förmåga slumpas. Några kan flyga en stund, andra simmar. En del är soffor.'],
-  ['Svingen följer bladet.', 'Spåret efter vapnet hamnar där vapnet faktiskt är.'],
+  ['Grottorna ser olika ut.', 'Varje grotta har sin egen planlösning med nya sorters rum. När du har besegrat härskaren och gått därifrån rasar den om, och nästa gång är allt nytt.'],
+  ['Uppdragen är omgjorda.', '16 nya uppdrag i flera steg: följ någon hem, vakta, följ fotspår, tänd lyktor, bär soppa innan den kallnar. Ibland bestämmer du hur det slutar.'],
+  ['Välj din belöning.', 'Du får se vad ett uppdrag ger innan du säger ja, och väljer själv ett av tre fynd.'],
+  ['Vakterna i lägren vill ha hjälp.', 'Alla tolv har något på hjärtat. Under Uppdrag ser du vem som vill prata, och på kartan står ett utropstecken.'],
+  ['Berättelsen är mer varierad.', 'De sex sista kapitlen har var sin egen uppgift i stället för samma sak varje gång.'],
+  ['Uppdrag tillsammans.', 'Tar du ett uppdrag nära en kompis får ni det båda, och ni hjälps åt med allt i det.'],
 ];
