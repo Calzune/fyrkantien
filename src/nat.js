@@ -1,6 +1,6 @@
 // Kompisspelet, längst ner: telefoner med samma kod pratar direkt med varandra (WebRTC genom PeerJS).
 // Alla är kopplade till alla, så det går bra att den som startade går hem.
-export const MAXV = 4, VER = 12;
+export const MAXV = 4, VER = 13;
 const PLATSER = 8, GAMMAL = 9000, PRE = 'fyrk1-', ORD = 'KORV KLOSS GRIS SVAMP KOTTE BAGGE TROLL RUNA TORN MOSSA KRONA HORN DRAKE KUB STAV DOLK KISTA NYCKEL PIRAT KANEL WAFFEL TOFFEL RAKET GURKA PANNA SPADE'.split(' ');
 export const nyKod = () => ORD[Math.random() * ORD.length | 0] + (100 + Math.random() * 900 | 0);
 export const renKod = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);

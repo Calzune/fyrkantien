@@ -4,6 +4,7 @@ import { GROTTOR, hugg, plan, setRas } from './grottor.js';
 import { BYAR, bygg } from './byar.js';
 import { LAGER, byggLager } from './lagerplats.js';
 import { EFTP, byggEft } from './efterplatser.js';
+import { djupIn, djupa, byggDjup } from './djuphal.js';
 export const CH = 32, H = 96, SEA = 18;
 
 export const B = {
@@ -91,7 +92,7 @@ export class World {
     for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = p[i]; p[i] = p[j]; p[j] = t; }
     this.virrCache = new Map(); this.p = new Uint8Array(512); for (let i = 0; i < 512; i++) this.p[i] = p[i & 255];
     this.w = new Float32Array(NB);
-    this.stampCache = new Map(); this.nearCache = new Map(); this.treeCache = new Map();
+    this.djupCache = new Map(); this.stampCache = new Map(); this.nearCache = new Map(); this.treeCache = new Map();
     this.fixed = [
       { kind: 'camp', x: CAMP.x, z: CAMP.z, r: 13, fix: true },
       { kind: 'tower', x: TOWER.x, z: TOWER.z, r: 20, fix: true },
@@ -212,16 +213,19 @@ export class World {
     let l = this.nearCache.get(key); if (l) return l;
     l = [];
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const s = this.stampIn(cx + i, cz + j); if (s) l.push(s); }
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const s = this.djupRuta(cx + i, cz + j); if (s) l.unshift(s); }
     for (const f of this.fixed) if (Math.abs(f.x - (cx + .5) * STAMP_CELL) < STAMP_CELL * 1.5 && Math.abs(f.z - (cz + .5) * STAMP_CELL) < STAMP_CELL * 1.5) l.push(f);
     this.nearCache.set(key, l); return l;
   }
+
+  djupRuta(cx, cz) { const k = cx * 100003 + cz; let s = this.djupCache.get(k); if (s === undefined) this.djupCache.set(k, s = djupIn(this, cx, cz, STAMP_CELL)); return s; }
 
   heightF(x, z) {
     if (z >= DJUP) return VY + 19.5;
     let h = this.raw(x, z);
     const l = this.stampsNear(x, z);
     for (let i = 0; i < l.length; i++) {
-      const s = l[i]; if (!s.r) continue;
+      const s = l[i]; if (s.dj) { const dx = x - s.x, dz = z - s.z; h = djupa(s, h, dx * dx + dz * dz); continue; } if (!s.r) continue;
       const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.r * 1.55;
       if (d2 < R * R) h = lerp(s.y + .5, h, smooth(s.r * .8, R, Math.sqrt(d2)));
       if (s.damm && d2 < s.damm * s.damm) h = lerp(SEA - 4, h, smooth(s.damm - 4, s.damm, Math.sqrt(d2)));
@@ -331,7 +335,7 @@ export class World {
     };
     set.nara = (x, z, r) => x + r >= x0 && x - r < x0 + CH && z + r >= z0 && z - r < z0 + CH;
     this.forTrees(x0, z0, x0 + CH, z0 + CH, 11, t => this.buildTree(t, set));
-    for (const s of this.stampsNear(x0 + 16, z0 + 16)) { const R = s.virr ? 200 : s.kind === 'grotta' ? 84 : s.kind === 'by' ? 48 : s.r + 24; if (Math.abs(s.x - x0 - 16) < R && Math.abs(s.z - z0 - 16) < R) this.buildStamp(s, set); }
+    for (const s of this.stampsNear(x0 + 16, z0 + 16)) { const R = s.virr ? 200 : s.kind === 'grotta' ? 84 : s.kind === 'by' ? 48 : s.dj ? 42 : s.r + 24; if (Math.abs(s.x - x0 - 16) < R && Math.abs(s.z - z0 - 16) < R) this.buildStamp(s, set); }
     return a;
   }
 
@@ -393,7 +397,7 @@ export class World {
 
   buildStamp(s, set, far) {
     const { x, z } = s, y = s.y + 1, r = rngFrom(s.seed);
-    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; } if (s.kind === 'eft') { byggEft(s, set, y); return; }
+    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; } if (s.kind === 'eft') { byggEft(s, set, y); return; } if (s.dj) { if (!far) byggDjup(s, set, this); return; }
     const box = (a, b, c, w, h, d, t) => { for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) set(x + a + i, y + b + j, z + c + k, t); };
     const disc = (R, dy, t, f) => { for (let k = -R; k <= R; k++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, k); if (d <= R + .3 && (!f || f(i, k, d))) set(x + i, y + dy, z + k, t); } };
     // Ett hus med halmtak. (a,c) = hörn, dörr mot +z eller -z

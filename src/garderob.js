@@ -13,8 +13,8 @@ export const Garderob = {
   // Kanske ett plagg. p är chansen
   kanskeP(p, x, y, z) { if (rnd() < p * (1 + (this.st.tur || 0) / 200)) this.dropP(x, y, z); },
   stralar(l, col, h, w = 1) { const b = new T.Mesh(this.beamGeo, beamMat.clone()); for (const k in U) b.material.uniforms[k] = U[k]; const c = parseInt(col.slice(1), 16); b.material.uniforms.uBCol.value.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255); b.scale.set(w, h, w); b.renderOrder = 6; this.scene.add(b); l.b = b; },
-  dropP(x, y, z, vill) {
-    const g = nyttPlagg(nyId(this.s), vill), a = rnd() * 6.28, l = { k: 'plagg', g, m: this.mesh(propGeo.paket(g.c[0], g.c[1]), x, y, z), x, y, z, vx: Math.cos(a) * 3, vy: 8, vz: Math.sin(a) * 3, t: 0 }; this.stralar(l, g.c[0], 2.2, 1.2); this.loot.push(l); play('rare'); this.fx(0, x, y - .5, z, 3.4, g.c[0], .7);
+  dropP(x, y, z, vill, typ) {
+    const g = nyttPlagg(nyId(this.s), vill, typ), a = rnd() * 6.28, l = { k: 'plagg', g, m: this.mesh(propGeo.paket(g.c[0], g.c[1]), x, y, z), x, y, z, vx: Math.cos(a) * 3, vy: 8, vz: Math.sin(a) * 3, t: 0 }; this.stralar(l, g.c[0], 2.2, 1.2); this.loot.push(l); play('rare'); this.fx(0, x, y - .5, z, 3.4, g.c[0], .7);
   },
   gotP(g) { const s = this.s; g.ny = 1; s.kl.push(g); play('level'); this.hud.gotX(g.n, s.sett.klader ? 'Nytt plagg i garderoben' : 'Plagg provar du under Kläder i väskan', g.c[0], 'troja'); s.sett.klader = 1; this.persist(); },
   klaPa(g) { const s = this.s, p = platsAv(g.t); s.klp[p] = s.klp[p] === g.id ? 0 : g.id; delete g.ny; this.redress(); this.persist(); if (this.nat) this.natInfo(); },

@@ -128,6 +128,7 @@ export function animate(a, s, dt) {
     if (s.glide) { p.armR.rotation.set(-3, 0, -.35); p.armL.rotation.set(-3, 0, .35); p.torso.rotation.x = .42; p.legR.rotation.x = .5 + br * .08; p.legL.rotation.x = .35 - br * .08; p.head.rotation.x = -.35; }
     if (s.wind) { const q = s.wind; if (a.heavy) { p.armR.rotation.set(-3 * q, 0, -.2); p.armL.rotation.set(-3 * q, 0, .2); p.torso.rotation.x = -.22 * q; } else { p.armR.rotation.set(-2.6 * q, 0, -.3); p.armL.rotation.set(s.wind2 ? -2.6 * q : -.4 * q, 0, .3); p.torso.rotation.x = -.2 * q; } }
     if (s.hit) { const q = s.hit; if (a.heavy) { p.armR.rotation.set(lerp(-3, -.75, Math.min(1, q * 4)), 0, 0); p.armL.rotation.set(lerp(-3, -.75, Math.min(1, q * 4)), 0, 0); p.torso.rotation.x = lerp(-.22, .42, Math.min(1, q * 4)); } else { p.armR.rotation.set(lerp(-2.6, -.6, Math.min(1, q * 4)), 0, 0); p.torso.rotation.x = lerp(-.2, .35, Math.min(1, q * 4)); } }
+    if (s.fisk !== undefined) { const q = s.fisk; p.armR.rotation.set(-1.05 + q * .55, -.12, .1); p.armL.rotation.set(-1.1 + q * .5, .55, 0); p.torso.rotation.x = -.05 + q * .1; } else if (s.jubel) { p.armR.rotation.set(-2.85, 0, -.25); p.armL.rotation.set(-2.85, 0, .25); }
     if (s.atk) {
       const t = s.atk.t, k = s.atk.k;
       if (k === 'shot') { const q = t < .45 ? t / .45 : Math.max(0, 1 - (t - .45) * 6); p.torso.rotation.y = -.9; p.head.rotation.y = .8; p.armL.rotation.set(-1.5, .9, 0); p.off.rotation.set(a.wk === 'slunga' ? 1.7 : 1.55, 0, 0); p.armR.rotation.set(-1.45, .35 - q * .7, -.3 * q); }

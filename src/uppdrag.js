@@ -83,7 +83,7 @@ export const Uppdrag = {
     const S = this.s.upp; if (!S) return; const alla = Object.keys(S).filter(k => UPP[k] && S[k].st === 1); if (this.sagaNu() && this.uppM(SAGA)) alla.push(SAGA);
     for (const k of alla) {
       const M = this.uppM(k), q = this.uppQ(k); if (t === 'dod' && M.t === 'dod') { if (M.m.includes(v.type)) { if (q.n + 1 >= M.n) this.uppFram(k); else { q.n++; if (this.s.folj === k) this.hud.quest(this); } } }
-      else if (t === 'dod' && M.t === 'spar') { if (v.plats === `u${k}:${this.uppNyckel(k)}:h`) this.uppFram(k); } else if (t === 'grotta' && M.t === 'grotta' && M.id === v) this.uppFram(k);
+      else if (t === 'dod' && M.t === 'spar') { if (v.plats === `u${k}:${this.uppNyckel(k)}:h`) this.uppFram(k); } else if (t === 'grotta' && M.t === 'grotta' && M.id === v) this.uppFram(k); else if (t === 'fisk' && M.t === 'fisk' && v >= M.r || t === M.t && (t === 'dyk' || t === 'parla')) this.uppFram(k);
     }
   },
   uppLamna(k) { // samtalet när allt är klart
@@ -216,6 +216,8 @@ export const Uppdrag = {
     switch (M.t) {
       case 'dod': { const e = this.en.filter(e => !e.dead && M.m.includes(e.type)).sort((a, b) => this.dTo(a) - this.dTo(b))[0]; return { t: rak, sub: namn, ...(e ? { x: e.x, z: e.z, y: e.y + e.h + 1 } : {}) }; }
       case 'sak': case 'fanga': case 'tand': { const P = this.uppAt(k, M, b, E || (this.uppC = this.uppC && this.uppC.k === k + this.uppNyckel(k) ? this.uppC : { k: k + this.uppNyckel(k) })); let bd = 1e9, m = null; P.forEach(([x, z], i) => { if (q.tag.includes(i)) return; const o = E && E.l[i] && E.l[i].pr, X = o ? o.x : x, Z = o ? o.z : z, d = Math.hypot(X - p.x, Z - p.z); if (d < bd) { bd = d; m = o ? { x: X, z: Z, y: o.y + (M.t === 'tand' ? 3.2 : 1.8) } : pt(X, Z, 1.8); } }); return { t: rak, sub: namn, ...m }; }
+      case 'fisk': return { t: rak, sub: 'Stå stilla vid vattnet och fiska' };
+      case 'dyk': case 'parla': { const h = this.djupNara(M.t === 'parla'); return h ? { t: rak, sub: h.lang ? namn : 'Dyk vid bojen', x: h.x, z: h.z, y: SEA + 3 } : { t: rak, sub: namn }; }
       case 'till': return { t: `Brev till ${uppInfo(M.steg[q.n]).n}`, sub: `${U.n}, ${uppInfo(M.steg[q.n]).by}`, ...npc(M.steg[q.n]) };
       case 'prata': return { t: M.txt, sub: `${namn}, ${uppInfo(M.med).by}`, ...npc(M.med) };
       case 'grotta': { const g = GROTTOR.find(g => g.id === M.id), st = this.t.world.fixed.find(f => f.id === M.id); if (this.G && this.G.s.id === M.id) return { t: `Hitta och besegra ${MINI[g.b].name}`, sub: this.G.k & 2 ? 'Dörren är öppen' : this.G.k & 1 ? 'Du har nyckeln' : 'Leta efter nyckeln' }; return { t: M.txt, sub: `Bäst från nivå ${g.L}`, x: g.x + plan(st).inx, z: g.z + 50, y: st.y + 8 }; }

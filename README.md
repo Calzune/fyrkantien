@@ -22,6 +22,8 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/rival.js`, `src/jattekraft.js` | Rivaler, tappade mynt, gemensam jättekraft |
 | `src/efterlyst.js`, `src/efterplatser.js`, `src/eftermodeller.js` | De efterlysta jättarna: attacker, platser, figurer |
 | `src/djurniva.js` | Följeslagarens nivåer och konster |
+| `src/djuphal.js`, `src/dyk.js` | Djuphål i vattnet (platser och vrak) och dykningen: luft, maneter, pärlor |
+| `src/fiske.js` | Fiskarna, spöet, dragkampen och fiskeboken |
 | `src/kompis.js`, `src/nat.js`, `src/vanner.js` | Kompisspelet: världen, nätet, skärmen |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 

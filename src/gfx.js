@@ -8,11 +8,11 @@ export const U = {
   uSun: { value: new T.Vector3(...SUN_DIR) }, uSunCol: { value: new T.Vector3(1, .95, .8) },
   uSky: { value: new T.Vector3() }, uGnd: { value: new T.Vector3() },
   uFogCol: { value: new T.Vector3() }, uFog: { value: new T.Vector2(120, 420) },
-  uTime: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 0, 0) }, uNight: { value: 0 }, uDetail: { value: 1 }, uTorch: { value: new T.Vector3(1.15, .74, .4) },
+  uTime: { value: 0 }, uLamp: { value: new T.Vector4(0, 0, 0, 0) }, uNight: { value: 0 }, uDetail: { value: 1 }, uTorch: { value: new T.Vector3(1.15, .74, .4) }, uDyk: { value: 0 },
 };
 const COMMON = /* glsl */`
 precision highp float;
-uniform vec3 uSun,uSunCol,uSky,uGnd,uFogCol; uniform vec2 uFog; uniform float uTime,uNight,uDetail; uniform vec4 uLamp; uniform vec3 uTorch;
+uniform vec3 uSun,uSunCol,uSky,uGnd,uFogCol; uniform vec2 uFog; uniform float uTime,uNight,uDetail,uDyk; uniform vec4 uLamp; uniform vec3 uTorch;
 const vec3 NS[8]=vec3[8](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0),vec3(0,1,0));
 vec3 lit(vec3 n,float ao,float sky,float sun,vec3 wp){
   vec3 amb=mix(uGnd,uSky,n.y*.5+.5)*(.32+.68*sky)*ao;
@@ -35,7 +35,7 @@ void main(){
   vec4 wp=modelMatrix*vec4(p,1.); vec4 mv=viewMatrix*wp;
   vCol=aCol.rgb;
   float grott=step(sky,.01); vL=n>5.5?vec3(1.15+.12*sin(uTime*2.+wp.y*2.)):lit(N,.42+.58*ao,sky,sun*(1.-grott),wp.xyz)+uTorch*(grott*sun*(.45+.55*ao)*(.94+.06*sin(uTime*7.+wp.x*.7+wp.z)));
-  float deep=${SEA}.72-wp.y; if(deep>0.){ float q=clamp(deep/6.,0.,1.); vCol=mix(vCol,vec3(.16,.42,.62),.35+.6*q); vSide=0.; }
+  float deep=${SEA}.72-wp.y; if(deep>0.){ float q=clamp(deep/6.,0.,1.); vCol=mix(vCol,vec3(.16,.42,.62),(.35+.6*q)*(1.-.68*uDyk)); vCol*=1.-.62*(1.-uDyk)*smoothstep(4.6,11.,deep); vL*=1.+uDyk*(.16*sin(wp.x*1.3+uTime*1.4)*sin(wp.z*1.1-uTime*1.1)); vSide*=step(.5,uDyk); }
   vF=fogAt(length(mv.xyz));
   gl_Position=projectionMatrix*mv;
   ${far ? 'if(mod(floor(uMask/exp2(aExt)),2.)>.5) gl_Position=vec4(2.,2.,2.,0.);' : ''}
@@ -69,10 +69,10 @@ export const decorMat = mk({
 });
 
 export const waterMat = mk({
-  transparent: true, depthWrite: false,
+  transparent: true, depthWrite: false, side: T.DoubleSide,
   vs: /* glsl */`${COMMON} out vec3 vW; void main(){ vec4 wp=modelMatrix*vec4(position,1.); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
   fs: /* glsl */`${COMMON} in vec3 vW; out vec4 o;
-  void main(){ float d=distance(vW,cameraPosition); vec2 c=floor(vW.xz*2.); vec3 V=normalize(cameraPosition-vW);
+  void main(){ float d=distance(vW,cameraPosition); vec2 c=floor(vW.xz*2.); vec3 V=normalize(cameraPosition-vW); if(V.y<0.){ float w=sin(c.x*.55+uTime*1.1)+sin(c.y*.62-uTime*.9)+sin((c.x+c.y)*.31+uTime*.7); vec3 k=mix(uFogCol*1.5,vec3(.62,.9,1.)*(uSky*.5+uSunCol*.45),clamp(w*.16+.42,0.,1.)); o=vec4(mix(k,uFogCol,fogAt(d)),.82); return; }
     float a=sin(c.x*.55+uTime*1.1)+sin(c.y*.62-uTime*.9)+sin((c.x+c.y)*.31+uTime*.7);
     float s=h31(vec3(c,floor(uTime*1.6+h31(vec3(c,1.))*4.)));
     vec3 day=uSky*.55+uSunCol*.35; vec3 col=mix(vec3(.2,.56,.83),vec3(.34,.7,.9),clamp(a*.2+.45,0.,1.))*day;

@@ -80,7 +80,7 @@ export const Kompis = {
     if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) { this.svBort(y); this.scene.remove(y.root); } a.root.visible = false; g.elk = ELF[i.o.weapon.look] || '#ffffff'; this.scene.add(a.root); g.a = a; }
     if (g.petK !== i.pet + (i.pl >= DTAK ? '+' : '')) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet + (i.pl >= DTAK ? '+' : ''); if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); kronDjur(g.pa, i.pl, DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } { const hk = JSON.stringify(i.hast); if (g.hastK !== hk) { if (g.hm) this.scene.remove(g.hm.root); g.hm = null; g.hast = i.hast; g.hastK = hk; } } this.hud.natRita();
   },
-  vanStad(g) { if (g.a) this.svBort(g.a); this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar, g.fa]) if (m) this.scene.remove(m.root || m); },
+  vanStad(g) { if (g.a) { this.fiGast(g, 0); this.svBort(g.a); } this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar, g.fa]) if (m) this.scene.remove(m.root || m); },
   vanBort(pid) {
     const g = this.vanner.get(pid); if (!g) return; this.vanStad(g); this.vanner.delete(pid); this.hud.toast(`${g.namn} gick hem.`);
     for (const e of this.en) { if (e.mal === g) e.mal = null; if (e.fj !== pid || e.dead) continue; let b = null; for (const q of this.allaP()) if (dist(q, e) < 95 && (!b || this.fore(q.pid, b.pid))) b = q; if (b === this.jag) this.taOver(e); else if (b) { e.fj = b.pid; e.tyst = 0; } } this.hud.natRita();
@@ -95,10 +95,10 @@ export const Kompis = {
     for (const g of this.vanner.values()) {
       if (!g.sett) continue; const t = T - g.at, A = g.as; if (t < .3) { g.nx += g.nvx * dt; g.nz += g.nvz * dt; g.ny += g.nvy * dt; } const q = Math.hypot(g.nx - g.x, g.ny - g.y, g.nz - g.z); if (q > 9) { g.x = g.nx; g.y = g.ny; g.z = g.nz; } else { g.x += (g.nx - g.x) * k; g.y += (g.ny - g.y) * k; g.z += (g.nz - g.z) * k; } g.vx = g.nvx; g.vz = g.nvz; g.yaw += angD(g.yaw, g.nyaw) * (1 - Math.exp(-dt * 15)); g.d = dist(g, j); g.kall = 0;
       const F = g.f, sp = t < .4 ? Math.hypot(g.nvx, g.nvz) : 0, rid = F & 16, r = g.a.root; g.syns = g.d < 92 && this.t.ready(fl(g.x), fl(g.z)); r.visible = g.syns; if (g.dead) g.dead += dt; if (g.rollT > 0) g.rollT -= dt;
-      if (!g.syns) { for (const m of [g.pa, g.hm, g.kar, g.fa]) if (m) (m.root || m).visible = false; continue; }
-      A.speed = F & 6 ? 0 : sp; A.air = !(F & 1) && !(F & 14); A.swim = !!(F & 8) && !rid; A.climb = F & 4 ? sp + Math.abs(g.nvy) > .6 ? 2 : 1 : 0; A.glide = !!(F & 2); A.lean = 0; A.dead = g.dead || undefined; A.roll = g.rollT > 0 ? 1 - g.rollT / .44 : -1; if (g.atkT !== undefined) { g.atkT += dt / g.atkD; A.atk = g.atkT < 1 ? { k: g.atkK, t: g.atkT } : null; if (g.atkT >= 1) g.atkT = undefined; }
+      if (!g.syns) { this.fiGast(g, 0); for (const m of [g.pa, g.hm, g.kar, g.fa]) if (m) (m.root || m).visible = false; continue; }
+      A.speed = F & 6 ? 0 : sp; A.air = !(F & 1) && !(F & 14); A.swim = !!(F & 8) && !rid; A.climb = F & 4 ? sp + Math.abs(g.nvy) > .6 ? 2 : 1 : 0; A.glide = !!(F & 2); A.fisk = F & 4096 ? F & 8192 ? -.1 : .3 : undefined; A.lean = 0; A.dead = g.dead || undefined; A.roll = g.rollT > 0 ? 1 - g.rollT / .44 : -1; if (g.atkT !== undefined) { g.atkT += dt / g.atkD; A.atk = g.atkT < 1 ? { k: g.atkK, t: g.atkT } : null; if (g.atkT >= 1) g.atkT = undefined; }
       A.ride = rid ? !(F & 512) && g.hm && g.hm.std || 1 : 0; const s = this.vanRid(g, dt, sp); r.position.set(g.x, g.y + s, g.z); r.rotation.y = g.yaw; r.scale.setScalar(g.sc || 1); g.a.p.glider.visible = !!(F & 2); g.a.flash = Math.max(0, (g.a.flash || 0) - dt * 6); g.sh = (g.sh || 0) - dt; if (g.sh <= 0) { g.sh = .3; g.shT = this.t.shade(g.x, g.y, g.z); } g.a.shade += ((g.shT ?? 1) - g.a.shade) * Math.min(1, dt * 8);
-      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.sving(g.a, A, dt, g.elk || '#ffffff', 3); this.skepVan(g, A, dt); this.vanDjur(g, dt); this.vanTrupp(g, dt);
+      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.sving(g.a, A, dt, g.elk || '#ffffff', 3); this.skepVan(g, A, dt); this.vanDjur(g, dt); this.vanTrupp(g, dt); this.fiGast(g, F & 8192 ? 2 : F & 4096 ? 1 : 0);
     }
   },
   vanRid(g, dt, sp) { // riddjuret eller badkaret under en kompis
@@ -137,7 +137,7 @@ export const Kompis = {
   // ---- ut på nätet ----
   utFx(m) { if (this.utX.length < 44) this.utX.push(m.map(v => typeof v === 'number' ? Math.abs(v) > 2e4 ? Math.round(v) : r2(v) : v)); },
   utLage() {
-    const j = this.jag, st = this.st, X = this.utX; this.utX = []; const F = (j.ground ? 1 : 0) | (j.glide ? 2 : 0) | (j.climb ? 4 : 0) | (j.wet ? 8 : 0) | (this.riding ? 16 : 0) | (j.roll > 0 ? 32 : 0) | (j.dead ? 64 : 0) | (j.hide > 0 ? 128 : 0) | (this.paused ? 256 : 0) | (this.riding && j.wet ? 512 : 0) | (j.sten > 0 ? 1024 : 0) | (j.vrede > 0 ? 2048 : 0);
+    const j = this.jag, st = this.st, X = this.utX; this.utX = []; const F = (j.ground ? 1 : 0) | (j.glide ? 2 : 0) | (j.climb ? 4 : 0) | (j.wet ? 8 : 0) | (this.riding ? 16 : 0) | (j.roll > 0 ? 32 : 0) | (j.dead ? 64 : 0) | (j.hide > 0 ? 128 : 0) | (this.paused ? 256 : 0) | (this.riding && j.wet ? 512 : 0) | (j.sten > 0 ? 1024 : 0) | (j.vrede > 0 ? 2048 : 0) | (this.fi ? this.fi.st === 'dra' ? 12288 : 4096 : 0);
     const p = ['p', r2(j.x), r2(j.y - j.lift), r2(j.z), r2(j.yaw), r2(j.vx), r2(j.vy), r2(j.vz), r2(j.hp / st.hp), F, this.atkN, this.atkK[0], r2(this.atkK[1]), j.sc || 1, Math.round(this.tod * 1e4) / 1e4, skepI(j.form) + (j.form && j.formX > 1 ? 8 : 0)]; this.fjN = (this.fjN || 0) + 1; for (const g of this.vanner.values()) { if (g.borta || (!g.sett || g.d > 140) && this.fjN % 7) continue; this.nat.snabb(g.pid, X.length && g.d < 60 ? [p, ['x', X]] : [p]); }
   },
   utFiender() {

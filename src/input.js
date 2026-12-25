@@ -22,12 +22,12 @@ export function setup(canvas, ui) {
   canvas.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('pointerlockchange', () => { input.locked = document.pointerLockElement === canvas; if (!input.locked) { input.attack = false; if (input.on) press('menu'); } });
   for (const b of ui.buttons) {
     const k = b.dataset.k; b.addEventListener('contextmenu', e => e.preventDefault());
-    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType !== 'mouse') input.touch = true; b.classList.add('ned'); try { b.setPointerCapture(e.pointerId); } catch (_) {} look.set(e.pointerId, [e.clientX, e.clientY]); if (k === 'attack') input.attack = true; press(k); if (k === 'jump') input.jumpHeld = true; });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType !== 'mouse') input.touch = true; b.classList.add('ned'); try { b.setPointerCapture(e.pointerId); } catch (_) {} look.set(e.pointerId, [e.clientX, e.clientY]); if (k === 'attack') input.attack = true; press(k); if (k === 'jump') input.jumpHeld = true; if (k === 'use') input.useHeld = true; });
     b.addEventListener('pointermove', e => drag(e.pointerId, e.clientX, e.clientY)); // dra från en knapp vrider kameran
-    const u = e => { b.classList.remove('ned'); look.delete(e.pointerId); if (k === 'attack') input.attack = false; if (k === 'jump') input.jumpHeld = false; }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u);
+    const u = e => { b.classList.remove('ned'); look.delete(e.pointerId); if (k === 'attack') input.attack = false; if (k === 'jump') input.jumpHeld = false; if (k === 'use') input.useHeld = false; }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u);
   }
-  addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (MAP[e.code]) { if (input.on || e.code !== 'Tab') e.preventDefault(); if (!e.repeat) press(MAP[e.code]); if (e.code === 'Space') input.jumpHeld = true; } keys.add(e.code); axes(); });
-  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') input.jumpHeld = false; axes(); });
-  addEventListener('blur', () => { keys.clear(); axes(); input.attack = false; });
+  addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (MAP[e.code]) { if (input.on || e.code !== 'Tab') e.preventDefault(); if (!e.repeat) press(MAP[e.code]); if (e.code === 'Space') input.jumpHeld = true; if (MAP[e.code] === 'use') input.useHeld = true; } keys.add(e.code); axes(); });
+  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') input.jumpHeld = false; if (MAP[e.code] === 'use') input.useHeld = false; axes(); });
+  addEventListener('blur', () => { keys.clear(); axes(); input.attack = input.useHeld = false; });
   const axes = () => { if (sid !== null) return; let x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), y = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, y) || 1; input.mx = x / l; input.my = y / l; };
 }
