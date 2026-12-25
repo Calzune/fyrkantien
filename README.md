@@ -20,6 +20,8 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/kraft.js`, `src/boss.js`, `src/halor.js`, `src/faror.js` | Strid, jättar, grottor, monster |
 | `src/varldar.js`, `src/superjattar.js` | Hårdare världar, jättarnas starkare former, superjättar |
 | `src/rival.js`, `src/jattekraft.js` | Rivaler, tappade mynt, gemensam jättekraft |
+| `src/efterlyst.js`, `src/efterplatser.js`, `src/eftermodeller.js` | De efterlysta jättarna: attacker, platser, figurer |
+| `src/djurniva.js` | Följeslagarens nivåer och konster |
 | `src/kompis.js`, `src/nat.js`, `src/vanner.js` | Kompisspelet: världen, nätet, skärmen |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 

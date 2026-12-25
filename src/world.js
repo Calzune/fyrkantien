@@ -3,6 +3,7 @@
 import { GROTTOR, hugg, plan, setRas } from './grottor.js';
 import { BYAR, bygg } from './byar.js';
 import { LAGER, byggLager } from './lagerplats.js';
+import { EFTP, byggEft } from './efterplatser.js';
 export const CH = 32, H = 96, SEA = 18;
 
 export const B = {
@@ -103,8 +104,9 @@ export class World {
       ...BYAR.map(b => ({ kind: 'by', fix: true, ...b })),
       ...LAGER.map(l => ({ kind: 'lager', fix: true, r: 17, id: l.id, x: l.x, z: l.z, b: l.b, n: l.n, L: l.L })),
       ...SUPER.map(a => ({ kind: 'arena', x: a.x, z: a.z, r: 58, fix: true, id: a.id, boss: a.boss, b: a.b, sup: 1 })),
+      ...EFTP.map(e => ({ ...e })),
     ];
-    for (const s of this.fixed) { s.y = s.kind === 'bridge' ? SEA + 3 : s.kind === 'camp' ? SEA + 3 : s.kind === 'village' ? SEA + 5 : s.luft ? s.luft : clamp(Math.round(this.raw(s.x, s.z)), SEA + (s.kind === 'lager' ? 2 : 5), 60); s.id = s.id || s.kind; s.seed = s.kind === 'grotta' ? 77 + s.b * 991 : 11; }
+    for (const s of this.fixed) { s.y = s.kind === 'bridge' ? SEA + 3 : s.kind === 'camp' ? SEA + 3 : s.kind === 'village' ? SEA + 5 : s.luft ? s.luft : s.damm ? SEA : clamp(Math.round(this.raw(s.x, s.z)), SEA + (s.kind === 'lager' ? 2 : 5), 60); s.id = s.id || s.kind; s.seed = s.kind === 'grotta' ? 77 + s.b * 991 : 11; }
   }
 
   // Grottor har rasat om. Träden kring ingången kan flytta sig, så de räknas om
@@ -187,7 +189,7 @@ export class World {
       const x = Math.round((cx + .5 + mid * (hash2(cx, cz, this.seed + 2) - .5)) * STAMP_CELL), z = Math.round((cz + .5 + mid * (hash2(cx, cz, this.seed + 3) - .5)) * STAMP_CELL);
       const y = Math.round(this.raw(x, z)), d = Math.hypot(x, z);
       let ok = y > SEA + 2 && d > (gro ? 230 : 95) && (!gro || y < 58);
-      for (const f of this.fixed) if (f.kind !== 'lager' && Math.hypot(x - f.x, z - f.z) < Math.max(f.r, f.luft ? 24 : 0) + (gro ? 74 : 34)) ok = false; // lägren kom till senare och får inte flytta på något
+      for (const f of this.fixed) if (f.kind !== 'lager' && f.kind !== 'eft' && Math.hypot(x - f.x, z - f.z) < Math.max(f.r, f.luft ? 24 : 0) + (gro ? 74 : 34)) ok = false; // lägren kom till senare och får inte flytta på något
       if (ok) {
         const b = this.domBiome(x, z), seed = (hash2(cx, cz, this.seed + 5) * 1e9) | 0, id = 's' + key;
         const lya = !ny && k > .55 && k < .74 && d > 620;
@@ -222,6 +224,7 @@ export class World {
       const s = l[i]; if (!s.r) continue;
       const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.r * 1.55;
       if (d2 < R * R) h = lerp(s.y + .5, h, smooth(s.r * .8, R, Math.sqrt(d2)));
+      if (s.damm && d2 < s.damm * s.damm) h = lerp(SEA - 4, h, smooth(s.damm - 4, s.damm, Math.sqrt(d2)));
       if (s.kind === 'grotta' && d2 < 3481) { const d = Math.sqrt(d2) + 2.4 * this.n2(x / 9, z / 9); h = Math.max(h, s.y + .5 + (18 + 2.5 * this.n2(x / 21, z / 21)) * (1 - smooth(41.5, 57, d))); }
     }
     return h;
@@ -390,7 +393,7 @@ export class World {
 
   buildStamp(s, set, far) {
     const { x, z } = s, y = s.y + 1, r = rngFrom(s.seed);
-    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; }
+    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; } if (s.kind === 'eft') { byggEft(s, set, y); return; }
     const box = (a, b, c, w, h, d, t) => { for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) set(x + a + i, y + b + j, z + c + k, t); };
     const disc = (R, dy, t, f) => { for (let k = -R; k <= R; k++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, k); if (d <= R + .3 && (!f || f(i, k, d))) set(x + i, y + dy, z + k, t); } };
     // Ett hus med halmtak. (a,c) = hörn, dörr mot +z eller -z

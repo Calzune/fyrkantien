@@ -12,6 +12,7 @@ import { NAT } from './vapen.js';
 import { CLASS, KIND, kanVapen, SLOTS, AFF, FORM, FIXA, xpNeed } from './items.js';
 import { UNIK, SETS, KLOSS, KTAK, MOD, STEN, HALMAX, KRAFT } from './unika.js';
 import { DJUR } from './resor.js';
+import { DTAK, kronDjur } from './djurniva.js';
 import { SEGEL } from './folk.js';
 import { rumI } from './grottor.js';
 import { MITT } from './halor.js';
@@ -46,7 +47,7 @@ export function rensaSak(q) {
 const klUt = l => { let r = null; if (Array.isArray(l)) for (const q of l.slice(0, 5)) { const g = packaUpp(q); if (g) (r = r || {})[platsAv(g.t)] = g; } return r; };
 function rensaInfo(p) { // hur en kompis ser ut
   const cls = har(CLASS, p.cls) ? p.cls : 'krigare', u = p.u && typeof p.u === 'object' ? p.u : {}, pl = o => o && har(LOOK, o.look) ? { look: o.look, kind: HJ.includes(o.kind) ? o.kind : 'hjalm' } : null, w = u.w && typeof u.w === 'object' ? u.w : {};
-  return { namn: ren(p.namn, 14) || CLASS[cls].name, L: H(p.L, 1, 300, 1), cls, ord: N(p.ord, 0, 1e9, 1e9), vw: H(p.vw, 1, 99, 1), borta: !!p.borta, va: typeof p.va === 'string' && /^[a-z]{2,10}$/.test(p.va) ? p.va : null, vb: H(p.vb, 0, 9), vh: Array.isArray(p.vh) && p.vh.length === 4 ? [H(p.vh[0], 0, VIRR.length - 1), H(p.vh[1], -VX, VX - 1), H(p.vh[2], 0, VZ - 1), H(p.vh[3], 1, 400, 1)] : null, pet: har(DJUR, p.pet) ? p.pet : null, hast: packaUppHin(p.hast),
+  return { namn: ren(p.namn, 14) || CLASS[cls].name, L: H(p.L, 1, 300, 1), cls, ord: N(p.ord, 0, 1e9, 1e9), vw: H(p.vw, 1, 99, 1), borta: !!p.borta, va: typeof p.va === 'string' && /^[a-z]{2,10}$/.test(p.va) ? p.va : null, vb: H(p.vb, 0, 9), vh: Array.isArray(p.vh) && p.vh.length === 4 ? [H(p.vh[0], 0, VIRR.length - 1), H(p.vh[1], -VX, VX - 1), H(p.vh[2], 0, VZ - 1), H(p.vh[3], 1, 400, 1)] : null, pet: har(DJUR, p.pet) ? p.pet : null, pl: H(p.pl, 1, 20, 1), hast: packaUppHin(p.hast),
     o: { cls, skin: H(u.skin, 0, LOOKS.skin - 1), hair: H(u.hair, 0, LOOKS.hair - 1), style: H(u.style, 0, LOOKS.style - 1), segel: har(SEGEL, u.seg) ? SEGEL[u.seg].col : undefined, kl: klUt(u.kl), helm: pl(u.he), chest: pl(u.ch), gloves: pl(u.gl), boots: pl(u.bo), weapon: { kind: kanVapen(cls, w.kind) ? w.kind : KIND[cls], gl: H(w.gl, 0, 6), look: /^[a-z]{1,12}$/.test(w.look) ? w.look : 'rost', v: H(w.v, 0, 5), u: har(UNIK, w.u) ? w.u : undefined, bygg: typeof w.bygg === 'string' && BYGG.test(w.bygg) ? w.bygg : undefined } } };
 }
 
@@ -62,7 +63,7 @@ export const Kompis = {
     if (!this.nat) return; const r = this.nat; this.lamna(); this.nat = null; eko.fn = null; r.stang(); for (const g of this.vanner.values()) this.vanStad(g); this.vanner.clear(); for (const e of [...this.en]) if (e.fj) this.taBort(e); this.natAntal = 0; this.natNara = false; this.natRef = 0; this.rad = null; for (const it of this.gavor.values()) this.s.bag.push(it.it); this.gavor.clear(); if (this.st) this.recalc(); this.hud.natRita();
   },
   natInfo() { // hur jag ser ut. Skickas bara när något har ändrats
-    const s = this.s, e = s.eq, f = i => i ? { look: i.look, kind: i.kind } : 0, w = e.vapen, v = this.vader, p = { namn: this.mittNamn, L: s.level, cls: s.cls, pet: s.fox ? s.pet || 'rav' : 0, hast: this.hinNu() ? packaHin(this.hinNu()) : 0, vw: s.vnu || 1, borta: document.hidden ? 1 : 0, va: v && v.vill || 0, vb: this.t.world.domBiome(this.jag.x, this.jag.z), vh: this.vh || 0, u: { ...s.look, seg: s.segelNu, kl: Object.values(paAv(s) || {}).map(packa), he: f(e.hjalm), ch: f(e.rustning), gl: f(e.handskar), bo: f(e.skor), w: w ? { kind: w.kind, gl: this.st ? this.st.glans : 0, look: w.look, v: w.v, u: w.u, bygg: w.bygg } : 0 } }, k = JSON.stringify(p); if (k === this.infoS) return; this.infoS = k; this.nat.visa(p);
+    const s = this.s, e = s.eq, f = i => i ? { look: i.look, kind: i.kind } : 0, w = e.vapen, v = this.vader, p = { namn: this.mittNamn, L: s.level, cls: s.cls, pet: s.fox ? s.pet || 'rav' : 0, pl: this.djN(), hast: this.hinNu() ? packaHin(this.hinNu()) : 0, vw: s.vnu || 1, borta: document.hidden ? 1 : 0, va: v && v.vill || 0, vb: this.t.world.domBiome(this.jag.x, this.jag.z), vh: this.vh || 0, u: { ...s.look, seg: s.segelNu, kl: Object.values(paAv(s) || {}).map(packa), he: f(e.hjalm), ch: f(e.rustning), gl: f(e.handskar), bo: f(e.skor), w: w ? { kind: w.kind, gl: this.st ? this.st.glans : 0, look: w.look, v: w.v, u: w.u, bygg: w.bygg } : 0 } }, k = JSON.stringify(p); if (k === this.infoS) return; this.infoS = k; this.nat.visa(p);
   },
   natUt(m) { if (this.nat && this.vanner.size) this.nat.send([m]); },
   natTill(pid, m) { if (this.nat) this.nat.till(pid, [m]); },
@@ -77,7 +78,7 @@ export const Kompis = {
   vanKla(pid, v) {
     const g = this.vanner.get(pid); if (!g) return; const i = rensaInfo(v.p), k = JSON.stringify(i.o), L0 = g.L; Object.assign(g, { namn: i.namn, L: i.L, cls: i.cls, ord: i.ord, vw: i.vw, borta: i.borta, va: i.va, vb: i.vb, vh: i.vh }); if (L0 && i.L > L0 && g.d < 60) { this.hud.toast(`${g.namn} gick upp till nivå ${i.L}!`); this.fx(0, g.x, g.y + .15, g.z, 5, '#ffe27a', .8); }
     if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) { this.svBort(y); this.scene.remove(y.root); } a.root.visible = false; g.elk = ELF[i.o.weapon.look] || '#ffffff'; this.scene.add(a.root); g.a = a; }
-    if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } { const hk = JSON.stringify(i.hast); if (g.hastK !== hk) { if (g.hm) this.scene.remove(g.hm.root); g.hm = null; g.hast = i.hast; g.hastK = hk; } } this.hud.natRita();
+    if (g.petK !== i.pet + (i.pl >= DTAK ? '+' : '')) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet + (i.pl >= DTAK ? '+' : ''); if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); kronDjur(g.pa, i.pl, DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } { const hk = JSON.stringify(i.hast); if (g.hastK !== hk) { if (g.hm) this.scene.remove(g.hm.root); g.hm = null; g.hast = i.hast; g.hastK = hk; } } this.hud.natRita();
   },
   vanStad(g) { if (g.a) this.svBort(g.a); this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar, g.fa]) if (m) this.scene.remove(m.root || m); },
   vanBort(pid) {
@@ -184,7 +185,7 @@ export const Kompis = {
     const L = H(L0, 1, 400, 1), M = N(max, 1, 1e9, 1), hf = N(hp, 0, 1, 1); let e;
     if (o.bo) {
       const sid = String(o.sid).slice(0, 40); if (this.boss) { if (!this.boss.sleep && !this.boss.dead && dist(this.boss, this.jag) < 90) return; this.taBort(this.boss); }
-      if (o.mi) { const G = (this.hal || []).find(G => G.s.id === sid); if (!G) return; this.miniKom(G, L, o.rk === 'M' && G.rum.M ? 'M' : 'B'); } else { const s = this.t.world.stampsNear(X, Z).find(s => s.id === sid && s.kind === 'arena'); if (!s) return; this.wakeBoss(s, L, H(o.vw, 1, 99, 1)); } e = this.boss; if (!e) return; e.ph = H(o.ph, 0, 2); e.n = H(o.n, 0, 1e6); if (!o.sl) { e.sleep = 0; e.st = 'walk'; e.t = 0; if (e.mini && !e.G.bom) this.stang(e.G, e.rk || 'B'); }
+      if (o.mi) { const G = (this.hal || []).find(G => G.s.id === sid); if (!G) return; this.miniKom(G, L, o.rk === 'M' && G.rum.M ? 'M' : 'B'); } else { const s = this.t.world.stampsNear(X, Z).find(s => s.id === sid && (s.kind === 'arena' || s.kind === 'eft')); if (!s) return; this.wakeBoss(s, L, H(o.vw, 1, 99, 1)); } e = this.boss; if (!e) return; e.ph = H(o.ph, 0, 2); e.n = H(o.n, 0, 1e6); if (!o.sl) { e.sleep = 0; e.st = 'walk'; e.t = 0; if (e.mini && !e.G.bom) this.stang(e.G, e.rk || 'B'); }
     } else {
       if (!har(TYPES, type)) return; e = this.spawn(type, X, Z, L, { b: H(o.b, 0, 9), y: Y, sc: N(o.s, .3, 4, 1), fj: pid, noDe: o.nd ? 1 : 0, hx: N(o.hx, -W, W, X), hz: N(o.hz, -W, W, Z), rum: typeof o.ru === 'string' ? o.ru.slice(0, 60) : undefined, add: o.ad ? 1 : undefined, del: o.dl ? 1 : undefined, rest: o.re ? 1 : undefined, plats: pl }); e.r = N(o.r, .1, 4, e.r); e.h = N(o.h, .2, 9, e.h); if (o.rv) this.pokal(e); if (o.dk) e.dmk = N(o.dk, .2, 2, 1); if (o.sk) e.spk = N(o.sk, .5, 2, 1);
       if (o.ma && Array.isArray(o.m)) { e.mods = o.m.filter(k => har(MOD, k)).slice(0, 3); if (e.mods.length) { e.mast = H(o.ma, 1, 2, 1); e.namn = ren(o.na, 30); } }

@@ -87,7 +87,8 @@ export function animate(a, s, dt) {
   const p = a.p, spd = s.speed || 0, w = Math.min(1, spd / 3); a.ph += dt * (a.heavy ? 2.2 + spd * .8 : 3 + spd * 1.55) * (w > .05 ? 1 : 0); a.it = (a.it || Math.random() * 9) + dt;
   a.w = lerp(a.w || 0, w, 1 - Math.exp(-dt * 12)); const W = a.w, sn = Math.sin(a.ph), cs = Math.cos(a.ph), br = Math.sin(a.it * 2.1), B = a.body;
   B.rotation.set(0, 0, 0); B.position.set(0, 0, 0); const run = Math.min(1, spd / 9);
-  if (a.kind === 'quad') {
+  if (a.kind === 'egen') a.ror(a, s, { B, W, br, sn, cs, spd, dt });
+  else if (a.kind === 'quad') {
     const A = .75 * W; p.fr.rotation.x = sn * A; p.bl.rotation.x = sn * A; p.fl.rotation.x = -sn * A; p.br.rotation.x = -sn * A; B.position.y = Math.abs(cs) * .05 * W; p.torso.rotation.x = 0;
     p.head.rotation.set(s.eat ? .9 : br * .05 + (s.bite ? -.6 + s.bite * 1.2 : 0), Math.sin(a.it * .5) * .25 * (1 - W), 0); if (p.tail) p.tail.rotation.set(.35 + br * .08 - W * .25, Math.sin(a.it * 5) * .35, 0); if (p.wL) { const f = Math.sin(a.it * (W > .2 || s.air ? 16 : 4)) * (W > .2 || s.air ? .7 : .2) + .25; p.wR.rotation.z = f; p.wL.rotation.set(0, Math.PI, f); }
     if (s.air) { p.fr.rotation.x = p.fl.rotation.x = -.9; p.br.rotation.x = p.bl.rotation.x = .9; }
