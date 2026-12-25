@@ -63,7 +63,7 @@ export const Kompis = {
 
   // ---- kompisarna ----
   vanNy(pid, v) {
-    const g = { pid, van: 1, x: 0, y: -60, z: 0, nx: 0, ny: -60, nz: 0, nvx: 0, nvy: 0, nvz: 0, vx: 0, vy: 0, vz: 0, r: .34, h: 1.75, yaw: 0, nyaw: 0, hp: 1, dead: 0, hide: 0, combat: 0, kall: 0, as: {}, atkN: 0, d: 999, at: 0, farg: VFARG[[0, 1, 2].find(i => ![...this.vanner.values()].some(q => q.farg === VFARG[i])) || 0] }; this.vanner.set(pid, g); this.vanKla(pid, v); this.hud.toast(`${g.namn} är med!`); play('level'); this.hud.natRita(); if (this.hal) for (const G of this.hal) this.natTill(pid, ['hal?', G.s.id]);
+    const g = { pid, van: 1, x: 0, y: -60, z: 0, nx: 0, ny: -60, nz: 0, nvx: 0, nvy: 0, nvz: 0, vx: 0, vy: 0, vz: 0, r: .34, h: 1.75, yaw: 0, nyaw: 0, hp: 1, dead: 0, hide: 0, combat: 0, kall: 0, as: {}, atkN: 0, d: 999, at: 0, farg: VFARG[[0, 1, 2].find(i => ![...this.vanner.values()].some(q => q.farg === VFARG[i])) || 0] }; this.vanner.set(pid, g); this.vanKla(pid, v); this.hud.toast(`${g.namn} är med!`); play('level'); this.hud.natRita(); if (this.hal) for (const G of this.hal) this.natTill(pid, ['hal?', G.s.id]); this.handTillNy(pid);
   },
   vanKla(pid, v) {
     const g = this.vanner.get(pid); if (!g) return; const i = rensaInfo(v.p), k = JSON.stringify(i.o), L0 = g.L; Object.assign(g, { namn: i.namn, L: i.L, cls: i.cls, ord: i.ord, borta: i.borta, va: i.va, vb: i.vb, vh: i.vh }); if (L0 && i.L > L0 && g.d < 60) { this.hud.toast(`${g.namn} gick upp till nivå ${i.L}!`); this.fx(0, g.x, g.y + .15, g.z, 5, '#ffe27a', .8); }
@@ -112,7 +112,7 @@ export const Kompis = {
     const j = this.jag; let n = 0, nara = false, hog = 0, chef = null; for (const g of this.vanner.values()) { if (!g.sett || g.borta) continue; if (g.d < 80) n++; if (g.d < 52) nara = true; if (g.d < 120) hog = Math.max(hog, g.L); if (g.d < 150 && this.fore(g.pid, mig) && (!chef || this.fore(g.pid, chef.pid))) chef = g; g.rum = null; if (this.hal) for (const G of this.hal) if (g.y < G.Y + 11 && g.y > G.Y - 2.5) { const r = rumI(G.s, g.x, g.z); if (r) g.rum = G.rum[r.k].id; } }
     this.natAntal = n; this.natNara = nara;
     // Kompiskraft: den som är på lägre nivå får slåss nästan som den starkaste, men bara så starkt som trakten kräver
-    const har0 = this.natRef, trakt = Math.max(this.t.world.regionLevel(j.x, j.z), this.G ? this.G.L : 0, this.bossNu() ? this.boss.L : 0) + 1, L = Math.min(hog, trakt); this.natRef = L > this.s.level + 1 ? L : 0; if (this.natRef !== har0) { this.recalc(); if (this.natRef && !har0) this.hud.toast(`Kompiskraft! Du slåss som på nivå ${this.natRef}.`); }
+    const har0 = this.natRef, trakt = Math.max(this.t.world.regionLevel(j.x, j.z), this.G ? this.G.L : 0, this.bossNu() ? this.boss.L : 0, this.ha && this.ha.st && this.handD() < 90 ? this.ha.L : 0) + 1, L = Math.min(hog, trakt); this.natRef = L > this.s.level + 1 ? L : 0; if (this.natRef !== har0) { this.recalc(); if (this.natRef && !har0) this.hud.toast(`Kompiskraft! Du slåss som på nivå ${this.natRef}.`); }
     if (chef) { let d = ((chef.tod ?? this.tod) - this.tod) % 1; if (d > .5) d -= 1; if (d < -.5) d += 1; if (Math.abs(d) > .003) this.tod = (this.tod + (Math.abs(d) > .04 ? d : d * .3) + 1) % 1; const v = this.vader; if (v && chef.vb === this.t.world.domBiome(j.x, j.z) && v.vill !== chef.va) { v.vill = chef.va; v.t = 90; } }
     for (const e of this.en) if (!e.fj && !e.dead && e.nid) { const a = dist(e, j); if (a < 60) continue; const g = this.narmast(e); if (g && (g.d0 < 45 || a > 92 && g.d0 < a - 15) && (!e.boss || e.st === 'walk' || e.sleep)) this.geOver(e, g.pid); }
     for (const [k, e] of this.nid) if (!this.en.includes(e)) this.nid.delete(k); const T = nu(); for (const M of [this.dodN, this.fragat]) for (const [k, t] of M) if (T - t > 20) M.delete(k); for (const [k, t] of this.platsD) if (T - t > 150) this.platsD.delete(k); for (const [k, q] of this.gavor) if (T - q.t > 8) { this.gavor.delete(k); this.s.bag.push(q.it); this.hud.toast(`${q.it.name} kom tillbaka. Nätet tappade den.`); }
@@ -226,6 +226,7 @@ export const Kompis = {
 };
 
 const IN = {
+  lag(g, m) { const l = this.lagNara(70); if (l && l.id === m[1]) this.lagBefria(l.id); }, ha(g, m) { this.handIn(g, m); }, ha1(g, m) { this.handNat(g, m); }, hag(g, m) { this.handNat(g, m); }, hst(g, m) { this.handNat(g, m); }, hsl(g, m) { this.handNat(g, m); },
   tr(g, m) { this.vanTruppIn(g, m[1]); }, sang(g, m) { this.sangIn(g, m[1], m[2]); },
   p(g, m) { this.inLage(g.pid, m); }, e(g, m) { this.inFiender(g.pid, m[1]); }, x(g, m) { this.inFx(g.pid, m[1]); }, sp(g, m) { this.nyDocka(g.pid, m); },
   vem(g, m) { const e = this.nid.get(m[1]); if (e && !e.fj && !e.dead && this.en.includes(e)) this.natTill(g.pid, this.beskriv(e)); else this.natTill(g.pid, ['bort', m[1]]); },

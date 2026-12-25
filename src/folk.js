@@ -3,6 +3,7 @@ import { MODELS, propGeo, hero } from './models.js';
 import './saker.js';
 import { Vox, cached } from './vox.js';
 import { BYAR } from './byar.js';
+import { LAGER } from './lagerplats.js';
 import { VILLAGE, SEA } from './world.js';
 import { GROTTOR, plan } from './grottor.js';
 import { animate } from './anim.js';
@@ -19,7 +20,7 @@ export const REST2 = [{ id: 'by1', x: by(0).x + 4, z: by(0).z + 11, n: 'elden i 
 // Färger på skärmen. rot = vad den heter i sparningen
 export const SEGEL = {
   std: { n: 'Vanliga skärmen', col: null, hur: 'Har du från början' }, rot: { n: 'Rotskärmen', col: '#6fae4c', hur: 'Töm Rotkällaren' }, post: { n: 'Postskärmen', col: '#e8b023', hur: 'Bär ut all post' }, moln: { n: 'Molnskärmen', col: '#8fd0f4', hur: 'Vinn ringflygningen i Molnköping' },
-  prov: { n: 'Professorsskärmen', col: '#a04ac0', hur: 'Klara provet i Svampsala' }, skatt: { n: 'Skattskärmen', col: '#e8404a', hur: 'Gräv upp tre skatter' }, natt: { n: 'Vätteskärmen', col: '#2f3a6a', hur: 'Hitta åtta vättar' },
+  prov: { n: 'Professorsskärmen', col: '#a04ac0', hur: 'Klara provet i Svampsala' }, skatt: { n: 'Skattskärmen', col: '#e8404a', hur: 'Gräv upp tre skatter' }, natt: { n: 'Vätteskärmen', col: '#2f3a6a', hur: 'Hitta åtta vättar' }, lager: { n: 'Lägerskärmen', col: '#4aa8e8', hur: 'Befria sex monsterläger' },
 };
 
 const HATT = {
@@ -91,7 +92,7 @@ export const Folk = {
     const f = { ...d, st: {}, bx: d.x, bz: d.z }; const b = P0[d.by]; if (b) { f.x = b.x + .5 + d.x; f.z = b.z + .5 + d.z; const s = this.t.world.fixed.find(s => s.id === d.by); f.y = s.y + 1 + (d.dy || 0); }
     f.pr = { kind: 'folk', f, x: f.x, z: f.z, y: f.y, r: 2.9, label: 'Prata' }; this.props.push(f.pr); return f;
   },
-  iBy() { const p = this.p; return BYAR.find(b => Math.hypot(b.x - p.x, b.z - p.z) < 36 && (!b.luft || p.y > b.luft - 3)) || (Math.hypot(VILLAGE.x - p.x, VILLAGE.z - p.z) < 26 ? { id: 'village', n: 'Halmbo' } : null); },
+  iBy() { const p = this.p; return BYAR.find(b => Math.hypot(b.x - p.x, b.z - p.z) < 36 && (!b.luft || p.y > b.luft - 3)) || (Math.hypot(VILLAGE.x - p.x, VILLAGE.z - p.z) < 26 ? { id: 'village', n: 'Halmbo' } : null) || LAGER.find(l => Math.hypot(l.x - p.x, l.z - p.z) < 17 && this.lagFri(l.id)) || null; },
   folkAlla() { return FOLK.map(d => this.folkNy(d)); },
   folkRensa() { for (const k in this.uppD || {}) this.uppBort(k); for (const f of this.folk || []) { if (f.a) this.scene.remove(f.a.root); if (f.m) this.scene.remove(f.m); } this.folk = null; this.bodar = null; this.krx = null; this.vat = null; if (this.varm) { for (const t of this.varm) this.scene.remove(t.m); this.varm = null; } },
   folkKropp(f) { const a = hero({ weapon: { kind: 'dolk', look: 'tra', v: 0 }, ...f.o }); a.swap('weapon', null); a.swap('off', null); a.p.glider.visible = false; if (f.hatt) a.add('hatt', hatt(f.hatt), 0, 8 * .078, .3 * .078, 'head'); a.root.scale.setScalar(f.sc || 1); a.kind = 'biped'; a.top = 2; f.a = a; this.scene.add(a.root); },

@@ -23,6 +23,8 @@ import { GROTTOR, plan } from './grottor.js';
 import { Smabossar } from './smabossar.js';
 import { Virr } from './virr.js';
 import { Klasser } from './klasser.js';
+import { Lager, LAGER, REST3 } from './lager.js';
+import { Handelse } from './handelse.js';
 import { Hemligt } from './hemligt.js';
 import { Kompis } from './kompis.js';
 
@@ -36,6 +38,7 @@ export const TYPES = {
   kottjon: { name: 'Kottjon', hp: .85, dmg: .85, sp: 3.9, r: .5, h: 1.7, range: 13, keep: 6.5, wind: .7, rec: 1.5, xp: 1.1, poise: 1, ranged: 1 },
   hornbagge: { name: 'Hornbagge', hp: 1.5, dmg: 1.35, sp: 4.5, r: .65, h: 1.15, range: 8, wind: .85, rec: 1.35, xp: 1.4, poise: 2, charge: 1 },
   guldgris: { name: 'Guldgris', hp: 5.5, dmg: 0, sp: 8.4, r: .55, h: 1.2, range: 0, wind: 1, rec: 1, xp: 5, poise: 2, flee: 1 },
+  guldvagn: { name: 'Guldvagnen', hp: 13, dmg: 0, sp: 8.2, r: .7, h: 1.7, range: 0, wind: 1, rec: 1, xp: 9, poise: 99, flee: 1, vagn: 1 },
   stenbuse: { name: 'Stenbuse', hp: 4.3, dmg: 1.9, sp: 2.7, r: .95, h: 2.9, range: 3, wind: 1.1, rec: 1.7, xp: 4.5, poise: 6, slam: 3.5, elite: 1 },
   ...FAROR,
 };
@@ -43,12 +46,12 @@ const BIOT = [['skivling', 'skivling', 'skivling', 'hornbagge', 'hornbagge', 'ko
 // Styrkan följer vad en spelare på samma nivå brukar ha på sig, så att det håller i en värld utan slut
 const eHp = L => 2.9 * (5.5 + 4.5 * L) * (.96 + .04 * L) * (1 + Math.max(0, Math.min(40, L - 31)) * .007), /* från 32 har man mästarkrafter */ eDmg = L => 3.2 + 4.6 * L, eXp = L => 8 * (1 + .28 * (L - 1));
 const ELD = ARENOR.map(a => ({ id: a.id, x: a.x + 2, z: a.z + 54, n: 'elden vid ' + a.n, N: a.n }));
-const REST = [{ id: 'camp', x: CAMP.x + 3, z: CAMP.z + 7, n: 'lägret', N: 'Lägret' }, { id: 'village', x: VILLAGE.x - 2, z: VILLAGE.z + 4, n: 'byn', N: 'Halmbo' }, ...ELD.slice(0, 4), ...REST2, ...ELD.slice(4)]; // sparningar minns numret, så nytt läggs sist
+const REST = [{ id: 'camp', x: CAMP.x + 3, z: CAMP.z + 7, n: 'lägret', N: 'Lägret' }, { id: 'village', x: VILLAGE.x - 2, z: VILLAGE.z + 4, n: 'byn', N: 'Halmbo' }, ...ELD.slice(0, 4), ...REST2, ...ELD.slice(4), ...REST3]; // sparningar minns numret, så nytt läggs sist
 
 export class Game {
   constructor(scene, cam, terrain, hud) {
     this.scene = scene; this.cam = cam; this.t = terrain; this.hud = hud; this.en = []; this.shots = []; this.loot = []; this.props = []; this.tells = []; this.traps = []; this.time = 0; this.slow = 0; this.stop = 0; this.shake = 0; this.spawnT = 0; this.tod = .4; this.paused = true;
-    this.eHp = eHp; this.eDmg = eDmg; this.eXp = eXp; this.rest = REST; this.pigT = 150; this.yaw = PI * .86; this.pitch = .3; this.dist = 7.4; this.camPos = new T.Vector3(); this.free = 0; this.placed = new Set();
+    this.eHp = eHp; this.eDmg = eDmg; this.eXp = eXp; this.rest = REST; this.pigT = 150; this.haT = 200; this.ha = null; this.yaw = PI * .86; this.pitch = .3; this.dist = 7.4; this.camPos = new T.Vector3(); this.free = 0; this.placed = new Set();
     this.p = { x: 3, y: 30, z: 7, vx: 0, vy: 0, vz: 0, r: .34, h: 1.75, lift: 0, ground: false, yaw: PI, st: 100, mp: 30, inv: 0, hp: 60, roll: 0, climb: 0, glide: false, noClimb: 0, coy: 0, combat: 0, combo: 0, comboT: 0, push: 0, cn: 0, cnT: 0, gp: 0, gt: 0, gs: 0, hide: 0, wx: 0, wz: 0, dead: 0, act: null };
     this.jag = this.p; this.nat = null; this.vanner = new Map(); this.natAntal = 0; this.egen = 0; // jag är alltid du. p kan för en stund vara den som ett monster siktar på
     this.fxSetup(); this.fxStart(); this.buildStatic();
@@ -103,6 +106,7 @@ export class Game {
       else if (s.kind === 'arena') this.wakeBoss(s);
       else if (s.kind === 'camp' || s.kind === 'village' || s.kind === 'bridge' || s.kind === 'by') continue;
       else if (s.kind === 'grotta') this.halPlats(s);
+      else if (s.kind === 'lager') this.lagerPlats(s);
       else if (BYAR.S[s.kind]) this.hemPlats(s, L, Y);
       else if (s.kind === 'crag') { let y = H - 2; const x = s.x + 2, z = s.z + 2; y = this.t.floor(x, y, z); this.chest(s.id, x + .5, y, z + .5, s.fix ? 1 : 2, { L: L + 1 }); }
       else if (s.kind === 'shrine') this.chest(s.id, s.x + .5, Y + 2, s.z + .5, 1, { L });
@@ -335,7 +339,7 @@ export class Game {
 
   // ---- monster ---------------------------------------------------------------------------
   spawn(type, x, z, L, o = {}) {
-    const T0 = TYPES[type]; if (type === 'guldgris') o.sc = 1; const b = o.b ?? this.t.world.domBiome(x, z), y = o.y ?? this.t.floor(x, this.t.world.colH(fl(x), fl(z)) + 4, z), a = MODELS[type](type === 'kottjon' ? undefined : b); this.scene.add(a.root);
+    const T0 = TYPES[type]; if (type === 'guldgris' || type === 'guldvagn') o.sc = 1; const b = o.b ?? this.t.world.domBiome(x, z), y = o.y ?? this.t.floor(x, this.t.world.colH(fl(x), fl(z)) + 4, z), a = MODELS[type](type === 'kottjon' ? undefined : b); this.scene.add(a.root);
     const m = eHp(L) * T0.hp * (this.nat && !o.fj ? this.natHp(x, z, .7) : 1); const e = { type, T: T0, L, hp: m, max: m, x, y, z, hx: x, hz: z, vx: 0, vy: 0, vz: 0, r: T0.r, h: T0.h, lift: 0, yaw: rnd() * 6, a, st: 'idle', t: rnd() * 2, sd: rnd() < .5 ? 1 : -1, as: {}, kx: 0, kz: 0, col: T0.col || { skivling: '#e8d8b8', kottjon: '#a8743f', hornbagge: '#7a4030', stenbuse: '#9a9ea8', guldgris: '#ffd34d' }[type], ...o }; a.root.scale.setScalar(o.sc || (.94 + rnd() * .12)); this.en.push(e); return e;
   }
   spawner(dt) {
@@ -348,7 +352,7 @@ export class Game {
       const chef = L > 1 && s.level > 1 && rnd() < .1 + .07 * this.natAntal && !this.en.some(e => e.mast && !e.noDe && !e.dead); for (let i = 0; i < c; i++) { const e = this.spawn(ty, x + i * 1.6, z + (i % 2) * 1.6, L, { b }); if (chef && !i) this.mast(e, L > 4 && rnd() < .2 + .1 * this.natAntal ? 2 : 1); } break;
     }
   }
-  safe(x, z) { return Math.hypot(x, z) < 26 || Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 32 || ARENOR.some(a => Math.hypot(x - a.x, z - a.z) < 58) || Math.hypot(x - TOWER.x, z - TOWER.z) < 12 || BYAR.some(b => Math.hypot(x - b.x, z - b.z) < 38) || GROTTOR.some(g => Math.hypot(x - g.x, z - g.z) < 60) || !!(this.hal && this.hal.some(G => Math.hypot(x - G.s.x, z - G.s.z) < 60)); }
+  safe(x, z) { return Math.hypot(x, z) < 26 || Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 32 || ARENOR.some(a => Math.hypot(x - a.x, z - a.z) < 58) || Math.hypot(x - TOWER.x, z - TOWER.z) < 12 || BYAR.some(b => Math.hypot(x - b.x, z - b.z) < 38) || LAGER.some(l => Math.hypot(x - l.x, z - l.z) < 27) || GROTTOR.some(g => Math.hypot(x - g.x, z - g.z) < 60) || !!(this.hal && this.hal.some(G => Math.hypot(x - G.s.x, z - G.s.z) < 60)); }
   foes(dt) { try { this.foes0(dt); } finally { this.p = this.jag; } }
   lugna() { for (const e of this.en) if (!e.boss && !e.fj && (!e.mal || e.mal === this.jag)) { e.st = 'idle'; e.agro = 0; } } // monstren som jagade dig ger upp
   foes0(dt) {
@@ -362,15 +366,15 @@ export class Game {
       if (e.hog > 0) { this.hogTick(e, dt); continue; } if (this.sjuk(e, dt)) continue; if (e.mast) this.modTick(e, dt);
       if (e.boss) { this.bossTick(e, dt, d, dx, dz); if (e.sleep && d > 140) { this.scene.remove(e.a.root); this.en.splice(i, 1); this.boss = null; continue; } this.pose(e, dt); continue; }
       const sp = e.T.sp * (e.chill > 0 ? .5 : 1) * (e.spk || 1); let mx = 0, mz = 0; const see = d < (e.agro ? 26 : e.T.gom ? 5.5 : 12.5) && Math.abs(p.y - e.y) < (e.rum ? 4 : 9) && !hid && (!e.rum || (p === j ? this.rumNu : p.rum) === e.rum || e.agro && d < 14); A.wind = 0; A.hit = 0; A.stun = e.stun > .4;
-      if (e.T.flee) { e.pt = (e.pt || 0) + dt; if (e.agro || d < 13) { e.agro = 1; e.lt = (e.lt ?? 24) - dt; e.pw = (e.pw || 0) - dt; if (e.pw <= 0 || e.wx || e.wz) { e.pw = .5 + rnd() * .7; e.py = Math.atan2(-dx, -dz) + (rnd() - .5) * (e.wx || e.wz ? 3 : 1.5); } const v = sp * (e.stun > 0 ? .25 : d < 16 ? 1 : .55); mx = Math.sin(e.py) * v; mz = Math.cos(e.py) * v; if (rnd() < dt * 9) this.burst(e.x, e.y + .4, e.z, 1, '#ffd34d', 2, { e: 1 }); if (e.lt < 0) { this.burst(e.x, e.y + .6, e.z, 40, '#ffd34d', 7, { e: 1 }); this.fx(1, e.x, e.y + .2, e.z, 2, '#ffd34d', .8); this.hud.toast('Guldgrisen kom undan. Den här gången.'); this.scene.remove(e.a.root); this.en.splice(i, 1); continue; } } }
-      else if (e.stun > 0) { /* yr */ } else if (e.st === 'idle') { if (see && !this.safeP()) { e.st = 'chase'; e.t = 0; e.agro = 1; this.hud.num(e.x, e.y + e.h + .6, e.z, '!', 'alert'); } else { if (e.t > (e.wt || 2)) { e.t = 0; e.wt = 1.5 + rnd() * 3; e.go = rnd() < .55; const hx = e.hx - e.x, hz = e.hz - e.z; e.wy = Math.hypot(hx, hz) > 9 ? Math.atan2(hx, hz) : rnd() * 6.28; } if (e.go && !e.T.gom) { mx = Math.sin(e.wy) * sp * .3; mz = Math.cos(e.wy) * sp * .3; } } }
+      if (e.T.flee) { e.pt = (e.pt || 0) + dt; if (e.agro || d < 13) { e.agro = 1; e.lt = (e.lt ?? 24) - dt; e.pw = (e.pw || 0) - dt; if (e.pw <= 0 || e.wx || e.wz) { e.pw = .5 + rnd() * .7; e.py = Math.atan2(-dx, -dz) + (rnd() - .5) * (e.wx || e.wz ? 3 : 1.5); } const v = sp * (e.stun > 0 ? .25 : d < 16 ? 1 : .55); mx = Math.sin(e.py) * v; mz = Math.cos(e.py) * v; if (rnd() < dt * 9) this.burst(e.x, e.y + .4, e.z, 1, '#ffd34d', 2, { e: 1 }); if (e.lt < 0) { this.burst(e.x, e.y + .6, e.z, 40, '#ffd34d', 7, { e: 1 }); this.fx(1, e.x, e.y + .2, e.z, 2, '#ffd34d', .8); this.hud.toast(e.T.vagn ? 'Guldvagnen försvann över kullen. Den här gången.' : 'Guldgrisen kom undan. Den här gången.'); this.scene.remove(e.a.root); this.en.splice(i, 1); continue; } } }
+      else if (e.stun > 0) { /* yr */ } else if (e.st === 'idle') { if (see && !this.safeP()) { e.st = 'chase'; e.t = 0; e.agro = 1; this.hud.num(e.x, e.y + e.h + .6, e.z, '!', 'alert'); } else { if (e.t > (e.wt || 2)) { e.t = 0; e.wt = 1.5 + rnd() * 3; e.go = rnd() < .55; const hx = e.hx - e.x, hz = e.hz - e.z; e.wy = Math.hypot(hx, hz) > 9 ? Math.atan2(hx, hz) : rnd() * 6.28; } if (e.mot && Math.hypot(e.hx - e.x, e.hz - e.z) > 6) { const hx = e.hx - e.x, hz = e.hz - e.z, q = Math.hypot(hx, hz); mx = hx / q * sp * .8; mz = hz / q * sp * .8; if ((e.wx || e.wz) && (e.ground || e.T.fly)) e.vy = 9.2; } else if (e.go && !e.T.gom) { mx = Math.sin(e.wy) * sp * .3; mz = Math.cos(e.wy) * sp * .3; } } }
       else if (e.st === 'chase') {
         if (!see && d > 27 || hid || Math.hypot(e.x - e.hx, e.z - e.hz) > 70) { e.st = 'home'; e.agro = 0; }
         else { p.combat = Math.max(p.combat, 1.2); const a = Math.atan2(dx, dz), ready = e.t > (e.cd || .25), can = act < 3 + fler;
           if (e.T.ranged) { if (d < e.T.keep) { mx = -dx / d * sp * .8; mz = -dz / d * sp * .8; } else if (d > e.T.range - 1) { mx = dx / d * sp; mz = dz / d * sp; } else { mx = Math.cos(a) * sp * .35 * e.sd; mz = -Math.sin(a) * sp * .35 * e.sd; } if (ready && can && d < e.T.range) this.wind(e, act++); }
           else if (e.T.charge) { if (ready && can && d < e.T.range && d > 1.2) this.wind(e, act++); else if (d > 5 || !ready || d < 2.2) { const q = d > 5.5 ? 1 : d < 2.2 ? -.8 : -.4; mx = dx / d * sp * q + Math.cos(a) * sp * .5 * e.sd; mz = dz / d * sp * q - Math.sin(a) * sp * .5 * e.sd; } else { mx = dx / d * sp; mz = dz / d * sp; } }
           else { if (d - e.r - p.r > (can || !ready ? e.T.range * .62 : 3.4)) { mx = dx / d * sp; mz = dz / d * sp; } else if (!can) { mx = Math.cos(a) * sp * .4 * e.sd; mz = -Math.sin(a) * sp * .4 * e.sd; } if (ready && can && d - e.r < e.T.range && Math.abs(p.y - e.y) < 2.6) this.wind(e, act++); } } }
-      else if (e.st === 'home') { const hx = e.hx - e.x, hz = e.hz - e.z, q = Math.hypot(hx, hz); e.hp = Math.min(e.max, e.hp + e.max * .3 * dt); if (q < 2 || e.t > 12) { e.st = 'idle'; e.t = 0; } else { mx = hx / q * sp; mz = hz / q * sp; } if (see && d < 9 && q < 40) { e.st = 'chase'; e.t = 0; } }
+      else if (e.st === 'home') { const hx = e.hx - e.x, hz = e.hz - e.z, q = Math.hypot(hx, hz); if (!e.mot) e.hp = Math.min(e.max, e.hp + e.max * .3 * dt); else if ((e.wx || e.wz) && e.ground) e.vy = 9.2; if (q < 2 || e.t > 12) { e.st = 'idle'; e.t = 0; } else { mx = hx / q * sp; mz = hz / q * sp; } if (see && d < 9 && q < 40) { e.st = 'chase'; e.t = 0; } }
       else if (e.st === 'wind') { const u = e.t / e.T.wind * (e.spk > 1 ? 1.2 : 1); A.wind = clamp(u * 1.4, 0, 1); A.wind2 = e.T.ranged ? 0 : 1; if (u < .6 && !e.T.slam) e.yaw += angD(e.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-dt * 9)); if (u >= 1) this.strike(e, d, dx, dz); }
       else if (e.st === 'strike') { const D = e.T.charge ? .62 : .5; A.hit = clamp(e.t / D, .01, 1); if (e.T.charge) { mx = Math.sin(e.yaw) * 14.5; mz = Math.cos(e.yaw) * 14.5; this.ramma(e); if (e.wx || e.wz) { e.stun = 1.5; e.st = 'chase'; e.t = 0; e.cd = 1; this.burst(e.x, e.y + .6, e.z, 10, '#b9bcc4', 5); play('slam', .2); } } if (e.t > D) { e.st = 'chase'; e.t = 0; e.cd = e.T.rec * (.8 + rnd() * .6); } }
       if (e.sd === undefined || rnd() < dt * .25) e.sd = rnd() < .5 ? -1 : 1;
@@ -415,7 +419,7 @@ export class Game {
   use(o) {
     const s = this.s; if (!o) return; if (o.kind === 'van') { this.hjalpTill(o.g); return; } if (o.kind === 'klam') { this.klamIn(o); return; }
     if (o.kind === 'bar') { o.full = 0; o.m.scale.setScalar(.72); o.back = this.time + 90; s.berries++; play('loot'); this.burst(o.x, o.y + .5, o.z, 8, '#d23c58', 3); if (s.quest === 1) { this.hud.toast(`Bär: ${Math.min(3, s.berries)} av 3`); if (s.berries >= 3) this.hud.quest(this); } else { this.heal(Math.round(this.st.hp * .1)); } }
-    else if (o.kind === 'kista') { o.open = 1; s.open.push(o.id); play('chest'); o.anim = 0; this.burst(o.x, o.y + .8, o.z, 20, RARC[o.rar], 4, { e: 1 }); const L = this.natL(Math.max(o.L || 1, s.level)); setTimeout(() => { if (o.rar || !o.id.startsWith('W')) this.drop(makeItem(L, s.cls, { r: o.rar, slot: o.id === 'tower' ? 'skor' : o.id === 'portal' ? 'vapen' : undefined }), o.x, o.y + .9, o.z); if (o.rar > 1) this.drop(makeItem(L, s.cls, { s, luck: 2.4 }), o.x, o.y + .9, o.z); if (rnd() < (o.rar > 1 ? .8 : .4)) this.dropB(o.x, o.y + .9, o.z); if (o.id === 'portal') { this.dropB(o.x, o.y + .9, o.z); this.later(4, () => this.giveRide('far')); } for (let i = 0; i < 5; i++) this.dropC('mynt', o.x, o.y + .9, o.z, 4 + L * 2); if (rnd() < .5) this.dropC('dryck', o.x, o.y + .9, o.z); }, 350); if (o.id === 'portal' && s.quest === 4) this.setQuest(5); if (o.id === 'tower' && s.quest === 5) this.setQuest(6); }
+    else if (o.kind === 'kista') { o.open = 1; if (!o.id.startsWith('h_')) s.open.push(o.id); play('chest'); o.anim = 0; this.burst(o.x, o.y + .8, o.z, 20, RARC[o.rar], 4, { e: 1 }); const L = this.natL(Math.max(o.L || 1, s.level)); setTimeout(() => { if (o.rar || !o.id.startsWith('W')) this.drop(makeItem(L, s.cls, { r: o.rar, slot: o.id === 'tower' ? 'skor' : o.id === 'portal' ? 'vapen' : undefined }), o.x, o.y + .9, o.z); if (o.rar > 1) this.drop(makeItem(L, s.cls, { s, luck: 2.4 }), o.x, o.y + .9, o.z); if (rnd() < (o.rar > 1 ? .8 : .4)) this.dropB(o.x, o.y + .9, o.z); if (o.id === 'portal') { this.dropB(o.x, o.y + .9, o.z); this.later(4, () => this.giveRide('far')); } for (let i = 0; i < 5; i++) this.dropC('mynt', o.x, o.y + .9, o.z, 4 + L * 2); if (rnd() < .5) this.dropC('dryck', o.x, o.y + .9, o.z); }, 350); if (o.id === 'portal' && s.quest === 4) this.setQuest(5); if (o.id === 'tower' && s.quest === 5) this.setQuest(6); }
     else if (o.kind === 'fox') { s.berries -= 3; s.fox = true; this.pet.on = true; o.off = 1; play('yip'); this.burst(this.pet.x, this.pet.y + 1.2, this.pet.z, 14, '#ff7a9a', 3, { g: -2, e: 1 }); this.hud.banner('Räven Glöd följer dig!', 'Den biter det du slåss mot'); if (s.quest === 1) this.setQuest(2); this.persist(); }
     else if (o.kind === 'npc') this.hud.talk(this, o.npc);
     else if (o.kind === 'folk') this.folkPrat(o.f);
@@ -426,7 +430,7 @@ export class Game {
   }
   setQuest(n) { const s = this.s; if (n <= s.quest) return; if (s.quest > 0) this.xp(n <= SAGA0 ? Math.round(10 + n * 7) : Math.round(xpNeed(s.level) * [.25, .1, .4, .5][(n - SAGA0) % 4])); if (n === SAGA0) this.later(9, () => this.hud.toast('Något känns lite … runt. Moster Tröskel i lägret vill prata.')); if (n === 3 && Object.keys(s.eq).length > 1) n = 4; if (n === 8) this.later(6, () => this.hud.toast('En jätte mindre. Moster Tröskel i lägret vill veta allt.')); s.quest = n; s.qn = 0; this.hud.quest(this, 1); this.persist(); }
   goal() {
-    if (this.G && this.G.s.virr) return this.virrMal(); const s = this.s, f = this.stY; if (s.folj === '!skatt') { if (s.skatt) return { t: 'Gräv vid krysset', x: s.skatt.x + .5, z: s.skatt.z + .5, y: this.t.world.colH(s.skatt.x, s.skatt.z) + 2.6, sub: 'Skattkartan är tydlig på den punkten' }; s.folj = null; } else if (s.folj) { const m = this.uppMal(s.folj); if (m) return m; } const bar = this.props.filter(o => o.kind === 'bar' && o.full).sort((a, b) => Math.hypot(a.x - this.p.x, a.z - this.p.z) - Math.hypot(b.x - this.p.x, b.z - this.p.z))[0];
+    if (this.G && this.G.s.virr) return this.virrMal(); if (!this.G && !this.bossNu()) { const m = this.lagMal() || this.handMal(); if (m) return m; } const s = this.s, f = this.stY; if (s.folj === '!skatt') { if (s.skatt) return { t: 'Gräv vid krysset', x: s.skatt.x + .5, z: s.skatt.z + .5, y: this.t.world.colH(s.skatt.x, s.skatt.z) + 2.6, sub: 'Skattkartan är tydlig på den punkten' }; s.folj = null; } else if (s.folj) { const m = this.uppMal(s.folj); if (m) return m; } const bar = this.props.filter(o => o.kind === 'bar' && o.full).sort((a, b) => Math.hypot(a.x - this.p.x, a.z - this.p.z) - Math.hypot(b.x - this.p.x, b.z - this.p.z))[0];
     switch (s.quest) {
       case 0: return { t: 'Prata med Moster Tröskel', x: this.npc.x, z: this.npc.z, y: this.npc.y + 2.6 };
       case 1: return s.berries >= 3 ? { t: 'Ge bären till räven', x: this.pet.x, z: this.pet.z, y: this.pet.y + 1.8 } : { t: `Plocka bär till räven (${s.berries} av 3)`, x: bar?.x, z: bar?.z, y: bar?.y + 1.6 };
@@ -447,12 +451,12 @@ export class Game {
     let dt = Math.min(real, .05); this.time += dt; if (this.nat) { if (this.paused) input.q = {}; this.natTick(dt); } if (this.stop > 0) { this.stop -= dt; dt *= .06; } if (this.slow > 0) { this.slow -= dt; dt *= .32; }
     this.tod = (this.tod + dt / 1100) % 1; if (this.tod > .84 || this.tod < .2) this.tod = (this.tod + dt / 1100) % 1; // natten går fortare
     const p = this.p, s = this.s; s.play = (s.play || 0) + dt;
-    const eg = this.nat ? 1 : 0; this.egen = eg; this.player(dt); this.egen = 0; this.halTick(dt); this.virrTick(dt); this.rideTick(dt); this.egen = eg; this.powTick(dt); this.truppTick(dt); this.shotTick(dt); this.egen = eg; this.trapTick(dt); this.egen = 0; this.spawner(dt); this.foes(dt); this.fxTick(dt); this.critters(dt); if (this.nat) this.vanTick(dt); this.folkTick(dt); this.vattTick(dt); this.fyrTick(dt); this.lootTick(dt); this.tellTick(dt); this.rootsTick(dt); this.parts(dt);
+    const eg = this.nat ? 1 : 0; this.egen = eg; this.player(dt); this.egen = 0; this.halTick(dt); this.virrTick(dt); this.rideTick(dt); this.egen = eg; this.powTick(dt); this.truppTick(dt); this.shotTick(dt); this.egen = eg; this.trapTick(dt); this.egen = 0; this.spawner(dt); this.foes(dt); this.fxTick(dt); this.critters(dt); if (this.nat) this.vanTick(dt); this.folkTick(dt); this.vattTick(dt); this.fyrTick(dt); this.lagerTick(dt); this.handTick(dt); this.lootTick(dt); this.tellTick(dt); this.rootsTick(dt); this.parts(dt);
     const o = this.nearO = this.near(); if (take('use') && o) this.use(o); this.hud.prompt(o);
     for (const o of this.props) { if (o.snurr && o.m) { o.m.rotation.y = this.time * 1.8; o.m.position.y = o.y + .25 + Math.sin(this.time * 2.6 + o.x) * .12; } if (o.anim !== undefined && o.anim < 1) { o.anim = Math.min(1, o.anim + dt * 3); o.lid.rotation.x = -1.9 * (1 - (1 - o.anim) ** 3); } if (o.back && this.time > o.back) { o.full = 1; o.back = 0; o.m.scale.setScalar(1); } if (o.m) o.m.visible = Math.hypot(o.x - p.x, o.z - p.z) < 110; if (o.lid) o.lid.visible = o.m.visible; }
     if (s.quest === 6 && Math.hypot(p.x - ARENA.x, p.z - ARENA.z) < 50) this.setQuest(7);
     if (s.quest >= SAGASLUT && !s.sett.slut2 && s.klar.includes('runde') && !this.boss && !p.dead && !this.paused) { s.sett.slut2 = 1; this.persist(); this.hud.slut(); }
-    REST.forEach((r, i) => { if (Math.hypot(p.x - r.x, p.z - r.z) < 7 && !(r.y && Math.abs(p.y - r.y) > 5)) { if (!s.sett['r_' + r.id]) { s.sett['r_' + r.id] = 1; if (i) this.hud.toast(`${r.N}: hit kan du resa från kartan.`); } if (s.rest !== i) { s.rest = i; this.hud.toast('Du vaknar här om du svimmar.'); } if (s.pot < 3) { s.pot = 3; this.hud.toast('Dryckerna är påfyllda.'); play('heal'); } } });
+    REST.forEach((r, i) => { if (r.lag && !this.lagFri(r.id)) return; if (Math.hypot(p.x - r.x, p.z - r.z) < 7 && !(r.y && Math.abs(p.y - r.y) > 5)) { if (!s.sett['r_' + r.id]) { s.sett['r_' + r.id] = 1; if (i) this.hud.toast(`${r.N}: hit kan du resa från kartan.`); } if (s.rest !== i) { s.rest = i; this.hud.toast('Du vaknar här om du svimmar.'); } if (s.pot < 3) { s.pot = 3; this.hud.toast('Dryckerna är påfyllda.'); play('heal'); } } });
     this.svT = (this.svT || 0) + dt; if (this.svT > 12) { this.svT = 0; this.persist(); }
     // figuren
     const r = this.a.root; r.position.set(p.x, p.y - p.lift + (this.riding ? this.sits || 0 : 0), p.z); r.rotation.y = p.yaw; this.a.flash = Math.max(0, this.a.flash - dt * 6); this.shT0 = (this.shT0 || 0) - dt; if (this.shT0 <= 0) { this.shT0 = .16; this.shV = this.t.shade(p.x, p.y, p.z); } this.a.shade = damp(this.a.shade, this.shV, 8, dt); if (p.sten > 0) this.a.tint.set(.72, .74, .8, .85); else if (p.vrede > 0) this.a.tint.set(1, .3, .22, .4 + Math.sin(this.time * 14) * .12); else if (p.kall > 0) this.a.tint.set(.6, .88, 1, .5); else if (p.etter) this.a.tint.set(.55, .85, .3, .35); else if (p.guldT > 0) this.a.tint.set(1, .85, .35, .4); else if (p.alls > 0) this.a.tint.set(1, .7, .85, .3); else this.a.tint.set(.5, .55, .7, p.hide > 0 ? .7 : 0); animate(this.a, this.as, dt);
@@ -480,4 +484,4 @@ export class Game {
     this.a.root.visible = this.cd > 1.9;
   }
 }
-{ const own = Object.getOwnPropertyNames(Game.prototype), m = { ...Kraft, ...Boss, ...Resor, ...Faror, ...Halor, ...Folk, ...Hemligt, ...Kompis, ...Saga, ...Smabossar, ...Virr, ...Klasser }, dub = own.filter(k => Object.hasOwn(m, k)); if (dub.length) console.warn('dubbla', dub.join(' ')); Object.assign(Game.prototype, m); }
+{ const own = Object.getOwnPropertyNames(Game.prototype), m = { ...Kraft, ...Boss, ...Resor, ...Faror, ...Halor, ...Folk, ...Hemligt, ...Kompis, ...Saga, ...Smabossar, ...Virr, ...Klasser, ...Lager, ...Handelse }, dub = own.filter(k => Object.hasOwn(m, k)); if (dub.length) console.warn('dubbla', dub.join(' ')); Object.assign(Game.prototype, m); }

@@ -178,7 +178,7 @@ export const Kraft = {
   // ---- byten ----
   lootFrom(e) {
     const s = this.s, st = this.st, L = this.natL(e.L), x = e.x, y = e.y + .8, z = e.z, gm = 1 + (st.guld + (st.k.magnet !== undefined ? 25 : 0)) / 100, coins = (n, v) => { for (let i = 0; i < n; i++) this.dropC('mynt', x, y, z, Math.ceil(v * (.6 + rnd() * .8) * gm)); };
-    if (e.T.flee) { coins(16, (4 + L) * 2.2); const it = makeItem(L, s.cls, { s, luck: 7 }); this.drop(it, x, y, z); this.dropB(x, y, z); this.hud.banner('Grisen sprack!', 'Alla mynt du kan bära'); return; }
+    if (e.T.flee) { coins(16, (4 + L) * 2.2); const it = makeItem(L, s.cls, { s, luck: 7 }); this.drop(it, x, y, z); this.dropB(x, y, z); if (!e.T.vagn) this.hud.banner('Grisen sprack!', 'Alla mynt du kan bära'); return; }
     if (e.T.elite || e.mast) coins(3 + (rnd() * 3 | 0), 2 + L); else if (rnd() < .5) coins(1 + (rnd() * 2 | 0), (2 + L) * 2);
     // Byten ska kännas: vanliga monster lämnar sällan något, men då är det oftare värt att plocka upp
     if (rnd() < .08) this.dropC('hjarta', x, y, z); if (rnd() < .05 && s.pot < 5) this.dropC('dryck', x, y, z);

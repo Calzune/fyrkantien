@@ -99,5 +99,5 @@ export function stats(s) {
 export function migrate(s) {
   const fix = it => { if (!it) return; it.aff = it.aff.map(([k, v]) => k === 'studs' ? ['blixt', 4] : (k === 'eld' || k === 'is') && v === 1 ? [k, 4] : [k, v]).filter(a => AFF[a[0]]); };
   if (!s.tr) { for (const k in s.eq) fix(s.eq[k]); s.bag.forEach(fix); if (s.shop) s.shop = null; }
-  const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, folj: null, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0 }; for (const k in d) if (s[k] === undefined) s[k] = d[k]; return s;
+  const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, folj: null, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k]; return s;
 }

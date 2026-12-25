@@ -2,6 +2,7 @@
 // så samma frö ger alltid exakt samma värld.
 import { GROTTOR, hugg, plan } from './grottor.js';
 import { BYAR, bygg } from './byar.js';
+import { LAGER, byggLager } from './lagerplats.js';
 export const CH = 32, H = 96, SEA = 18;
 
 export const B = {
@@ -96,8 +97,9 @@ export class World {
       { kind: 'bridge', x: BRIDGE.x, z: BRIDGE.z, r: 0, fix: true },
       ...GROTTOR.map(g => ({ kind: 'grotta', r: 40, fix: true, ...g })),
       ...BYAR.map(b => ({ kind: 'by', fix: true, ...b })),
+      ...LAGER.map(l => ({ kind: 'lager', fix: true, r: 17, id: l.id, x: l.x, z: l.z, b: l.b, n: l.n, L: l.L })),
     ];
-    for (const s of this.fixed) { s.y = s.kind === 'bridge' ? SEA + 3 : s.kind === 'camp' ? SEA + 3 : s.kind === 'village' ? SEA + 5 : s.luft ? s.luft : clamp(Math.round(this.raw(s.x, s.z)), SEA + 5, 60); s.id = s.id || s.kind; s.seed = s.kind === 'grotta' ? 77 + s.b * 991 : 11; }
+    for (const s of this.fixed) { s.y = s.kind === 'bridge' ? SEA + 3 : s.kind === 'camp' ? SEA + 3 : s.kind === 'village' ? SEA + 5 : s.luft ? s.luft : clamp(Math.round(this.raw(s.x, s.z)), SEA + (s.kind === 'lager' ? 2 : 5), 60); s.id = s.id || s.kind; s.seed = s.kind === 'grotta' ? 77 + s.b * 991 : 11; }
   }
 
   n2(x, y) {
@@ -177,7 +179,7 @@ export class World {
       const x = Math.round((cx + .5 + mid * (hash2(cx, cz, this.seed + 2) - .5)) * STAMP_CELL), z = Math.round((cz + .5 + mid * (hash2(cx, cz, this.seed + 3) - .5)) * STAMP_CELL);
       const y = Math.round(this.raw(x, z)), d = Math.hypot(x, z);
       let ok = y > SEA + 2 && d > (gro ? 230 : 95) && (!gro || y < 58);
-      for (const f of this.fixed) if (Math.hypot(x - f.x, z - f.z) < Math.max(f.r, f.luft ? 24 : 0) + (gro ? 74 : 34)) ok = false;
+      for (const f of this.fixed) if (f.kind !== 'lager' && Math.hypot(x - f.x, z - f.z) < Math.max(f.r, f.luft ? 24 : 0) + (gro ? 74 : 34)) ok = false; // lägren kom till senare och får inte flytta på något
       if (ok) {
         const b = this.domBiome(x, z), seed = (hash2(cx, cz, this.seed + 5) * 1e9) | 0, id = 's' + key;
         const lya = !ny && k > .55 && k < .74 && d > 620;
@@ -380,7 +382,7 @@ export class World {
 
   buildStamp(s, set, far) {
     const { x, z } = s, y = s.y + 1, r = rngFrom(s.seed);
-    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; }
+    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; }
     const box = (a, b, c, w, h, d, t) => { for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) set(x + a + i, y + b + j, z + c + k, t); };
     const disc = (R, dy, t, f) => { for (let k = -R; k <= R; k++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, k); if (d <= R + .3 && (!f || f(i, k, d))) set(x + i, y + dy, z + k, t); } };
     // Ett hus med halmtak. (a,c) = hörn, dörr mot +z eller -z
