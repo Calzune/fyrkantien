@@ -19,7 +19,7 @@ import { nySal, salNamn } from './sallskap.js';
 import { ren } from './kompis.js';
 import { RESTID } from './ihop.js';
 import { LAST, HEM } from './vanner.js';
-import { VERSION, NYTT } from './version.js';
+import { VERSION, NYHETER } from './version.js';
 import { hamta, lamna, nyIn, glom, bast, forNiva, forsprang, nastaJatte, FORNIVA } from './nyfigur.js';
 import { BOSSAR } from './boss.js';
 import { SEA } from './world.js';
@@ -68,7 +68,9 @@ let nytt = false; if ('serviceWorker' in navigator && !LAST && (location.protoco
 function visaNy() { $('nyver').hidden = false; play('loot'); }
 $('b-uppd').onclick = () => { if (!game.title) game.persist(); const k = game.nat && game.nat.kod; if (k) history.replaceState(null, '', '#' + k); location.reload(); }; $('b-sen').onclick = () => { $('nyver').hidden = true; setTimeout(visaNy, 1200000); };
 for (const e of document.querySelectorAll('.ver')) e.textContent = VERSION;
-const visaNytt = () => { opt.sedd = VERSION; store.set(OPT, opt); hud.kort(`Nytt i version ${VERSION}`, `<ul class="nytt">${NYTT.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul>`, [['Okej', () => hud.kortBort(), 'bra']]); }; $('verrad').onclick = $('b-nytt').onclick = visaNytt;
+const olasta = () => { const i = NYHETER.findIndex(n => n[0] === opt.sedd); return !opt.sedd ? 0 : i < 0 ? NYHETER.length : i; }; // så många versioner har kommit sedan man sist tittade
+function visaOlasta(har) { if (!opt.sedd && !har) { opt.sedd = VERSION; store.set(OPT, opt); } const n = olasta(); $('nyant').textContent = n > 1 ? `${n} nya uppdateringar` : n ? 'Ny uppdatering' : opt.sedd ? '' : 'Se nyheterna'; }
+const visaNytt = () => { const n = olasta(); opt.sedd = VERSION; store.set(OPT, opt); visaOlasta(true); hud.kort('Nyheter', `<div class="nyheter">${NYHETER.map(([v, t, I], i) => `<details${i ? '' : ' open'}><summary><b>${v}</b><span>${t}</span>${i < n ? '<em>Nytt för dig</em>' : ''}</summary><ul class="nytt">${I.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul></details>`).join('')}</div>`, [['Stäng', () => hud.kortBort(), 'bra']]).querySelectorAll('details').forEach(d => { d.ontoggle = () => { const L = d.parentNode, a = d.getBoundingClientRect(), b = L.getBoundingClientRect(); if (d.open && a.bottom > b.bottom - 28) L.scrollTo({ top: L.scrollTop + a.top - b.top, behavior: 'smooth' }); }; }); }; $('verrad').onclick = $('b-nytt').onclick = visaNytt;
 let look = { skin: 0, hair: 0, style: 0 }, cls = 'krigare', save = store.get(KEY); if (save && save.v !== 1) save = null;
 game.onSave = s => { if (game.title) return; const w = s.sal ? null : lamna(store, s); store.set(KEY, s); if (w) w(); };
 function preview() { const s = game.newSave(cls, look); game.load(s); game.p.x = 3.5; game.p.z = 7.5; game.p.y = terrain.floor(3.5, 30, 7.5); game.p.yaw = Math.PI * .2; }
@@ -78,7 +80,7 @@ $('b-look').onclick = () => { play('ui'); const r = n => Math.random() * n | 0; 
 function showTitle() {
   if (nytt) { location.reload(); return; } hud.salBort(); if (game.nat) hud.gaHem();
   game.title = true; game.paused = true; input.on = false; $('spel').hidden = true; $('titel').hidden = false; save = store.get(KEY) && store.get(KEY).v === 1 ? store.get(KEY) : null; const has = !!save; $('fortsatt').hidden = !has; $('valj').hidden = has; $('b-ater').hidden = true; $('b-hamta').hidden = false; $('b-byt').hidden = !hylla().length; if (!has && hylla().length) { const h = hylla(); store.set(KEY, h.shift()); store.set(HYL, h); showTitle(); return; }
-  $('salrad').hidden = !(has && save.sal); if (has) { if (save.sal) $('salrad').textContent = save.sal.n || 'Ditt sällskap'; else hamta(store, solo(), save); cls = save.cls; look = save.look; game.load(JSON.parse(JSON.stringify(save))); game.p.x = 3.5; game.p.z = 7.5; game.p.y = terrain.floor(3.5, 30, 7.5); game.p.yaw = Math.PI * .2; $('b-cont').textContent = `Fortsätt, nivå ${save.level}`; } else pick(cls);
+  visaOlasta(has); $('salrad').hidden = !(has && save.sal); if (has) { if (save.sal) $('salrad').textContent = save.sal.n || 'Ditt sällskap'; else hamta(store, solo(), save); cls = save.cls; look = save.look; game.load(JSON.parse(JSON.stringify(save))); game.p.x = 3.5; game.p.z = 7.5; game.p.y = terrain.floor(3.5, 30, 7.5); game.p.yaw = Math.PI * .2; $('b-cont').textContent = `Fortsätt, nivå ${save.level}`; } else pick(cls);
 }
 // ---- flera figurer: den som spelas ligger på sin vanliga plats, de andra väntar på hyllan ----
 const hylla = () => { const h = store.get(HYL); return Array.isArray(h) ? h.filter(s => s && s.v === 1 && CLASS[s.cls]) : []; };

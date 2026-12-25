@@ -1,9 +1,117 @@
-// Versionen visas på startsidan och i menyn. NYTT visas en gång efter en uppdatering
-export const VERSION = '7.3';
-export const NYTT = [
-  ['Skepp för alla.', 'Kapten Sillgren vid ån i Halmbo har ett skepp och ingen besättning. Från nivå 8 lägger ni ut mot ett eget hav med öar, vrak och fyrar.'],
-  ['En styr, resten skjuter.', 'En tar ratten och seglen, de andra tar varsin kanon. Kanonerna siktar själva och har tre egna skott. Är du ensam skjuter du från ratten.'],
-  ['Åtta sjöodjur.', 'Hajar, minfiskar, jättemusslor och krabbpirater på vägen. Längst bort i varje farvatten väntar något mycket större, och ett av dem tar tag i hela skeppet.'],
-  ['Håll er flytande.', 'Röda ringar i vattnet visar var det smäller. Laga hål, kasta av dem som kliver ombord. Sjunker ni kommer ni hem utan att förlora något.'],
-  ['Bygg ut skeppet.', 'Plankor flyter omkring och ligger i odjuren. Sillgren gör skrov, segel och kanoner bättre. Ombord gäller det bästa någon av er har byggt.'],
+// Alla nyheter, nyast först. Lägg nästa version överst, då byter spelet nummer av sig självt
+export const NYHETER = [
+  ['7.3.1', 'Alla nyheter i en lista', [
+    ['Har du missat något?', 'Här finns allt nytt sedan 5.2. Det som har kommit sedan du sist tittade är märkt med Nytt för dig.'],
+  ]],
+  ['7.3', 'Skepp för alla', [
+    ['Skepp för alla.', 'Kapten Sillgren vid ån i Halmbo har ett skepp och ingen besättning. Från nivå 8 lägger ni ut mot ett eget hav med öar, vrak och fyrar.'],
+    ['En styr, resten skjuter.', 'En tar ratten och seglen, de andra tar varsin kanon. Kanonerna siktar själva och har tre egna skott. Är du ensam skjuter du från ratten.'],
+    ['Åtta sjöodjur.', 'Hajar, minfiskar, jättemusslor och krabbpirater på vägen. Längst bort i varje farvatten väntar något mycket större, och ett av dem tar tag i hela skeppet.'],
+    ['Håll er flytande.', 'Röda ringar i vattnet visar var det smäller. Laga hål, kasta av dem som kliver ombord. Sjunker ni kommer ni hem utan att förlora något.'],
+    ['Bygg ut skeppet.', 'Plankor flyter omkring och ligger i odjuren. Sillgren gör skrov, segel och kanoner bättre. Ombord gäller det bästa någon av er har byggt.'],
+  ]],
+  ['7.2', 'Legendjakt', [
+    ['Legendjakt.', 'Från nivå 8 väljer du själv vilket legendariskt vapen du vill ha. Öppna Samling, tryck på ett vapen för din klass och välj Jaga det här vapnet.'],
+    ['Sex ledtrådar.', 'Känn efter en nedgrävd runsten, spring ikapp ett spöke, håll tre eldar vid liv, gräv i rätt hög. Ordningen och platserna är nya i varje jakt.'],
+    ['Den första ägaren.', 'Sist väntar den som bar vapnet först, och vill ha det kvar. Den slåss med just det vapen du jagar.'],
+    ['Röd belöning.', 'Vapnet blir ditt i den bästa sorten, med en inskription om vem du tog det från och vilka som var med.'],
+    ['Jaga ihop.', 'När någon börjar får kompisarna frågan om de vill hänga med. Alla följer samma spår men får varsitt vapen. Sägen-Sigrid i Halmbo berättar mer.'],
+  ]],
+  ['7.1', 'Tvillinggrottor', [
+    ['Tvillinggrottor.', 'Sex nya grottor som bara går att klara ihop, två räcker. Ni tar varsin gång på var sin sida av en vägg och måste hjälpa varandra framåt.'],
+    ['Hitta dit.', 'De är orange på kartan och har en orange ljuspelare. Stå vid porten båda två och välj Hoppa in ihop. Den första ligger i Lummerskogen, nivå 6.'],
+    ['Sex sorters rum.', 'Någon håller en port öppen, någon läser kartan åt den andra, klockor ska ringa samtidigt och tvillingar ska falla på samma gång. Ordningen är ny varje gång.'],
+    ['Portvakten.', 'Längst in står en port med armar, ben och åsikter. Den går bara att skada när någon håller den öppen. Och den tappar tre egna saker.'],
+    ['Blir du ensam?', 'Då öppnas en nödutgång bredvid dig. Och kommer en kompis senare kan den hoppa in till er.'],
+  ]],
+  ['7.0', 'Sällskap', [
+    ['Sällskap.', 'Välj Ny figur och sedan Sällskap. Figuren spelas bara ihop med de andra, alla börjar från noll och går upp i nivå samtidigt. Den som har missat en kväll lyfts till fem nivåer efter och hinner ikapp.'],
+    ['Era gamla figurer är solo.', 'De fungerar precis som förut, med kompisar också. Ingenting är borta.'],
+    ['Peka på kartan.', 'Håll in på kartan, så får alla en flagga och en ljuspelare att gå mot.'],
+    ['Dela uppdrag.', 'Tryck på Dela i uppdragslistan. Då kan kompisen hänga med, även fram till samma ställe i berättelsen.'],
+    ['Vem gjorde vad?', 'När en jätte faller får ni se vem som slog mest, räddade flest och svimmade oftast.'],
+    ['Resor tar tid.', 'Du står still en stund innan du reser, och sedan dröjer det tio minuter till nästa resa. Till en kompis tre minuter. Ta riddjuret!'],
+  ]],
+  ['6.8', 'Tuffare ihop', [
+    ['Tuffare ihop.', 'Ju fler ni är, desto mer tål monstren och desto hårdare slår de. De kommer i större flockar, och de går inte längre att hålla yra hela tiden.'],
+    ['Jättarna vilar mindre.', 'Med kompisar slår de tätare och hårdare. Kommer någon sent växer jätten, men skadan ni redan har gjort räknas.'],
+    ['Hårdare slag längre bort.', 'Från nivå 5 och uppåt biter monstren mer, också när du är ensam.'],
+    ['Nya kompisar hänger med.', 'Den som är ny får kraft efter den starkaste i trakten. Gå tillsammans till ett område som passar den som är på högst nivå.'],
+  ]],
+  ['6.7', 'Fiske och dykning', [
+    ['Fiske.', 'Stå stilla vid vattnet och tryck på Fiska. Ryck när flötet dyker, håll inne för att dra och släpp när fisken rusar. 26 sorter att fånga, och en som ingen har fått upp.'],
+    ['Dykning.', 'Mörka hål med en boj över finns i sjöar och hav. Simma dit och tryck på Dyk. Längst ner finns kistor och musslor med pärlor. Håll koll på luften.'],
+    ['Fiskeboken.', 'Finns under Samling. Där säljer du fångsten eller ger den till din följeslagare, som går upp i nivå av fisk.'],
+  ]],
+  ['6.6', 'Efterlysta jättar', [
+    ['Efterlysta.', 'Åtta nya jättar vandrar, flyger, simmar och gömmer sig. Läs anslagstavlorna i byarna, eller titta under Uppdrag. Den första dyker upp när du har kommit en bit i äventyret.'],
+    ['Hemligheter.', 'Två av dem finns inte på kartan. Den ena kör bara på natten. Den andra kommer om du stör fel hönsgård.'],
+    ['Djurnivåer.', 'Din följeslagare lär sig av varje monster ni slår ihop. På nivå 5 hämtar den mynt, på 10 storbiter den, på 15 räddar den dig, och på 20 får den en krona.'],
+  ]],
+  ['6.5', 'Rivaler och jättekraft', [
+    ['Rivaler.', 'Ett monster som slår dig får ett namn och en pokal. Det blir starkare, minns dig och letar upp dig. Slå det, så får du ett riktigt fynd.'],
+    ['Mynt på spel.', 'När du svimmar ramlar en tiondel av mynten ur fickan. Hämta påsen där du föll. Prylarna har du alltid kvar.'],
+    ['Jättekraft.', 'Spelar ni ihop fyller ni en gemensam mätare. När den är full trycker ni samtidigt. Vad som händer beror på vilka klasser ni är.'],
+  ]],
+  ['6.4', 'Hårdare världar och superjättar', [
+    ['Hårdare världar.', 'När berättelsen är slut öppnas Grannvärlden, och sedan fler. Samma karta, starkare monster, bättre byten. Byt värld på kartan. Är ni flera väljer värden.'],
+    ['Jättarna har lärt sig nya saker.', 'I hårdare världar har alla tio nya namn, nya färger och nya knep.'],
+    ['Tre superjättar.', 'En ko, en dammsugare och en väckarklocka, stora som hus. Tänkta för flera, men är du ensam kommer Riddar Kloss och hjälper till.'],
+    ['Nya riddjur.', 'Superjättarna kan släppa en kalv, en robotdammsugare eller en springklocka.'],
+  ]],
+  ['6.3', 'Paladin och warlock', [
+    ['Ny klass: paladin.', 'Hammare eller sköld som kastas. Läker och skyddar er med ljus, och kan resa en kompis som har fallit.'],
+    ['Ny klass: warlock.', 'Frambesvärjer demoner, lägger förbannelser och låter det regna eld. Kan bli en demon själv.'],
+    ['Börja med försprång.', 'En ny figur kan starta på halva din högsta nivå med ett eget hjältevapen, eller från nivå 1. Du väljer.'],
+    ['Allt följer med.', 'Riddjur, kläder, följeslagare och segel delas nu av alla dina figurer.'],
+    ['Räven.', 'Försvann ur listan under Djur för nya figurer. Den är tillbaka.'],
+  ]],
+  ['6.2', 'Druid och munk', [
+    ['Ny klass: druid.', 'Blir varg, björn eller örn på riktigt, med djurets egna slag. Slåss annars med en levande gren eller en slangbella.'],
+    ['Ny klass: munk.', 'Snabba nävar, sparkar och kraftvågor. Kan också använda bostav.'],
+    ['Tre grenar var.', 'Druiden väljer björn, varg eller örn. Munken väljer näve, vatten eller vind. Båda har fem förmågor med varianter.'],
+    ['35 nya unika vapen.', 'Flugsvampen, Tuggummislungan, Kattassarna och Torra spagettin är några av dem.'],
+    ['Fullt rum.', 'När en femte försökte komma in i ett fullt rum kunde någon av er åka ut. Det händer inte längre.'],
+  ]],
+  ['6.1', 'Nya uppdrag och grottor', [
+    ['Grottorna ser olika ut.', 'Varje grotta har sin egen planlösning med nya sorters rum. När du har besegrat härskaren och gått därifrån rasar den om, och nästa gång är allt nytt.'],
+    ['Uppdragen är omgjorda.', '16 nya uppdrag i flera steg: följ någon hem, vakta, följ fotspår, tänd lyktor, bär soppa innan den kallnar. Ibland bestämmer du hur det slutar.'],
+    ['Välj din belöning.', 'Du får se vad ett uppdrag ger innan du säger ja, och väljer själv ett av tre fynd.'],
+    ['Vakterna i lägren vill ha hjälp.', 'Alla tolv har något på hjärtat. Under Uppdrag ser du vem som vill prata, och på kartan står ett utropstecken.'],
+    ['Berättelsen är mer varierad.', 'De sex sista kapitlen har var sin egen uppgift i stället för samma sak varje gång.'],
+    ['Uppdrag tillsammans.', 'Tar du ett uppdrag nära en kompis får ni det båda, och ni hjälps åt med allt i det.'],
+  ]],
+  ['6.0', 'Tredje grenen, nya vapen, kläder och riddjur', [
+    ['Trädet har fått en tredje gren.', 'Tre nya krafter per klass, två varianter av varje kraft och rader där du bara får välja en sak. Alla dina poäng är tillbaka, gratis.'],
+    ['Nya vapen.', 'Varje klass har en vapensort till. Vapen växer när du slåss, tar ädelstenar, ingår i set och två legendariska kan smidas ihop.'],
+    ['Element som möts.', 'Eld mot is, blixt mot gift: de reagerar med varandra, och starkast när du och en kompis har olika. Vädret spelar också in.'],
+    ['Kläder att hitta.', 'Mantlar, hattar, masker, rockar och saker på ryggen. Bara för syns skull, i slumpade färger och mönster. Byt i ryggsäcken.'],
+    ['Riddjur som ingen annan har.', 'Art, färg, storlek, namn och förmåga slumpas. Några kan flyga en stund, andra simmar. En del är soffor.'],
+    ['Svingen följer bladet.', 'Spåret efter vapnet hamnar där vapnet faktiskt är.'],
+  ]],
+  ['5.5', 'Flyt i stora strider', [
+    ['Flyter bättre i stora strider.', 'Monster, siffror och gnistor ritas på ett nytt sätt som är mycket lättare för telefonen.'],
+    ['Inga hugg när nya monster dyker upp.', 'De byggs klart i förväg medan det är lugnt.'],
+    ['Tuffare ihop.', 'När ni är två tål monster och jättar mer, slår hårdare och jättarna är snabbare. Det är också lite svårare ensam.'],
+  ]],
+  ['5.4', 'Monsterläger och händelser', [
+    ['Monsterläger.', 'Tolv läger med varsin hövding. Befria ett så går det att resa dit, och en köpman flyttar in.'],
+    ['Händelser i världen.', 'Meteorregn, byar som anfalls, en guldvagn på rymmen och kakregn. Leta efter ljuset.'],
+    ['Ny resekarta.', 'Tryck på en eld direkt på kartan, eller välj i listan som är uppdelad i byar, läger och jättar.'],
+  ]],
+  ['5.3', 'Tre nya klasser', [
+    ['Nekromantikern.', 'Väcker skelett som slåss åt dig, skördar själar med lien och reser en jätte av ben.'],
+    ['Uppfinnaren.', 'Skjuter bultar, bygger kanontorn, startar en robotvakt och flyger iväg med en smäll.'],
+    ['Skalden.', 'Spelar så att du och kompisarna slår hårdare. Vaggvisan söver monster och läker er.'],
+    ['48 nya legendariska vapen.', 'Liar, bössor och stränginstrument. Varje jätte har ett eget till varje klass.'],
+    ['Så provar du.', 'Tryck på Ny figur på startsidan. Den du har nu ställs på hyllan och går att byta tillbaka till.'],
+  ]],
+  ['5.2', 'Virrhål och mästarkrafter', [
+    ['Virrhål.', 'Tolv portaler ute i världen. Hålan är ny varje gång, med fällor, småbossar och kistor.'],
+    ['Mästarkrafter.', 'Kraftträdet har tre nya rader i varje inriktning. Den sista rutan tar aldrig slut.'],
+    ['Städad ryggsäck.', 'Tryck på en plats för att se bara den sorten. Rensa, lås och skrota sämre fynd direkt.'],
+    ['Mindre på skärmen.', 'Uppdragsrutan krymper av sig själv. Under Meny väljer du storlek på mätare och knappar.'],
+    ['Riddjuren lyder.', 'Hästskon fungerar även när du springer. Tryck på ett riddjur under Djur för att rida direkt.'],
+  ]],
 ];
+export const VERSION = NYHETER[0][0];

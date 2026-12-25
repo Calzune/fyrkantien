@@ -38,7 +38,7 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 
 Telefonerna pratar direkt med varandra (WebRTC). PeerJS gratisserver används bara för att de ska hitta varandra.
 
-Före varje uppladdning: `node tools/version.js`. Då får sparade telefoner den nya versionen. Ändras nätspråket i `src/nat.js` eller `src/kompis.js` ska `VER` i `src/nat.js` höjas.
+Ny version: lägg den överst i `src/version.js`, så byter spelet nummer och listan Nyheter får en rad till. Före varje uppladdning: `node tools/version.js`. Då får sparade telefoner den nya versionen. Ändras nätspråket i `src/nat.js` eller `src/kompis.js` ska `VER` i `src/nat.js` höjas.
 
 ## Tack till
 
