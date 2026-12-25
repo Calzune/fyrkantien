@@ -29,6 +29,7 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/ihop.js` | Peka ut på kartan, dela uppdrag, resultat efter jätten, väntetid på resor |
 | `src/grottor.js`, `src/virr.js` | Ritningar till grottorna och virrhålen med nya regler varje gång |
 | `src/tvaplan.js`, `src/tva.js`, `src/portvakt.js` | Tvillinggrottorna för två eller fler: ritning, rummen där man hjälper varandra, Portvakten |
+| `src/jakt.js` | Legendjakten: ledtrådarna, spåret man delar med kompisar, vapnens första ägare |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 
 Telefonerna pratar direkt med varandra (WebRTC). PeerJS gratisserver används bara för att de ska hitta varandra.

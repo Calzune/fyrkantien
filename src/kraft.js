@@ -175,7 +175,7 @@ export const Kraft = {
     if (e.boss) { if (!e.mini) this.matSlut(e); this.djurXp(e); this.bossDead(e); this.egen = eg0; return; }
     if (min) this.vaxPo(e.mast ? 5 + e.mast * 2 : e.T.elite ? 3 : 1);
     if (min) { this.egen = this.nat ? 1 : 0; this.dodKraft(e, st, K, p); this.egen = 0; }
-    if (e.rum && this.G && this.G.regel === 'smal') this.virrSmall(e); if (e.mods) this.modDead(e); this.lootFrom(e); if (e.riv) this.rivalDod(e, o.av); s.kills = (s.kills || 0) + 1; this.djurXp(e); this.uppHand('dod', e);
+    if (e.rum && this.G && this.G.regel === 'smal') this.virrSmall(e); if (e.mods) this.modDead(e); this.lootFrom(e); if (e.riv) this.rivalDod(e, o.av); s.kills = (s.kills || 0) + 1; this.djurXp(e); this.uppHand('dod', e); this.jaktDod(e);
     if (s.quest === 2) { s.qn++; if (s.qn >= 5) this.setQuest(3); else this.hud.quest(this); } else if (s.quest > 14) this.sagaDod(e); this.egen = eg0;
   },
   dodKraft(e, st, K, p) { // krafter som vaknar när just du fäller något
