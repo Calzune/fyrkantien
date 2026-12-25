@@ -7,15 +7,18 @@ export const RAR = ['Vanlig', 'Ovanlig', 'Sällsynt', 'Episk', 'Legendarisk', 'U
 export const RARC = ['#e9edf2', '#7fd45a', '#5aa9f2', '#c07af0', '#ffb13c', '#ff5f6a'];
 export const colOf = it => it.set ? SETC : RARC[it.r], rarName = it => it.set ? 'Uppsättning' : RAR[it.r];
 const MUL = [1, 1.16, 1.36, 1.62, 1.98, 2.35];
-export const KIND = { krigare: 'svard', jagare: 'bage', magiker: 'stav', skurk: 'dolk' };
+export const KIND = { krigare: 'svard', jagare: 'bage', magiker: 'stav', skurk: 'dolk', nekro: 'lie', uppfinnare: 'bossa', skald: 'luta' };
 export const CLASS = {
   krigare: { name: 'Krigare', desc: 'Tål mest. Slår i breda svep och hoppar rakt in i bråket.', hp: 1.3, s1: 'Virvel', s2: 'Jättehopp', cd: 7, m: 30 },
   jagare: { name: 'Jägare', desc: 'Skjuter på håll. Lägger fällor och håller avståndet.', hp: 1, s1: 'Pilregn', s2: 'Fälla', cd: 8, m: 30 },
   magiker: { name: 'Magiker', desc: 'Kastar eld och läker med vatten. Skör men farlig.', hp: .9, s1: 'Meteor', s2: 'Källsprång', cd: 10, m: 35 },
   skurk: { name: 'Skurk', desc: 'Snabbast. Dyker upp bakom ryggen och försvinner i rök.', hp: 1, s1: 'Skuggsteg', s2: 'Rökbomb', cd: 10, m: 25 },
+  nekro: { name: 'Nekromantiker', desc: 'Väcker skelett som slåss åt dig och skördar själar med lien.', hp: 1, s1: 'Väck skelett', s2: 'Själaskörd', cd: 9, m: 35 },
+  uppfinnare: { name: 'Uppfinnare', desc: 'Skjuter bultar, bygger kanontorn och flyger iväg med en smäll.', hp: 1.05, s1: 'Kanontorn', s2: 'Raketskutt', cd: 8, m: 35 },
+  skald: { name: 'Skald', desc: 'Spelar så att monstren blir yra och kompisarna slår hårdare.', hp: 1.05, s1: 'Kampsång', s2: 'Vaggvisa', cd: 10, m: 35 },
 };
 // Vapnens grundformer, samma ordning som i vapen.js
-export const FORM = { svard: ['svärd', 'långsvärd', 'sågsvärd', 'bredsvärd', 'yxa', 'slägga'], bage: ['kortbåge', 'båge', 'jaktbåge', 'hornbåge', 'långbåge', 'vingbåge'], stav: ['stav', 'vandringsstav', 'gaffelstav', 'månstav', 'lyktstav', 'kristallstav'], dolk: ['knivar', 'dolkar', 'krokknivar', 'klor', 'sicklar', 'sågknivar'] };
+export const FORM = { svard: ['svärd', 'långsvärd', 'sågsvärd', 'bredsvärd', 'yxa', 'slägga'], bage: ['kortbåge', 'båge', 'jaktbåge', 'hornbåge', 'långbåge', 'vingbåge'], stav: ['stav', 'vandringsstav', 'gaffelstav', 'månstav', 'lyktstav', 'kristallstav'], dolk: ['knivar', 'dolkar', 'krokknivar', 'klor', 'sicklar', 'sågknivar'], lie: ['lie', 'slåtterlie', 'månlie', 'bredlie', 'dubbellie', 'taggig lie'], bossa: ['bultbössa', 'långbössa', 'dubbelbössa', 'trattbössa', 'ångbössa', 'kugghjulsbössa'], luta: ['ukulele', 'luta', 'banjo', 'mandolin', 'elgitarr', 'stjärngitarr'] };
 const AN = {
   hjalm: ['grytlock', 'huva', 'vakthuva', 'riddarhuva', 'kungalock', 'urhjälm'], rustning: ['lapptäcksväst', 'lädertunika', 'ringbrynja', 'paradrustning', 'runskrud', 'urskal'],
   handskar: ['grytlappar', 'ridhandskar', 'järnnävar', 'guldgrepp', 'runhänder', 'urnävar'], skor: ['tofflor', 'vandrarkängor', 'järnskor', 'dansskor', 'runstövlar', 'urstövlar'], amulett: ['kapsyl på snöre', 'lyckosten', 'månbricka', 'solbricka', 'drakögon', 'urstenar'],
@@ -43,7 +46,7 @@ function affix(it, L, r, n, ban = []) {
   const pool = Object.keys(AFF).filter(k => (!AFF[k][2] || AFF[k][2].includes(it.slot)) && !ban.includes(k) && !it.aff.some(a => a[0] === k));
   for (let i = 0; i < n && pool.length; i++) { const k = pool.splice(rnd(pool.length), 1)[0]; if (EL.includes(k) && it.aff.some(a => EL.includes(a[0]))) { i--; continue; } it.aff.push([k, AFF[k][1](L, r)]); }
 }
-const helmK = cls => ({ krigare: 'gryta', jagare: 'luva', magiker: 'hatt', skurk: 'luva' }[cls]);
+const helmK = cls => ({ krigare: 'gryta', jagare: 'luva', magiker: 'hatt', skurk: 'luva', nekro: 'luva', uppfinnare: 'gryta', skald: 'hatt' }[cls]);
 const base = (it, L, m) => { const s = it.slot; if (s === 'vapen') it.atk = Math.round((5 + 2.3 * L) * m); else if (s === 'amulett') it.hp = Math.round((8 + 5 * L) * m); else { it.def = Math.round((2.5 + 1.3 * L) * m * (s === 'rustning' ? 1.7 : 1)); it.hp = Math.round((2 + 1.6 * L) * m); } return it; };
 export function makeUnik(id, L, r = 4) { const u = UNIK[id], it = base({ id: ++uid, slot: u.slot, r, L, up: 0, aff: [], u: id, k: u.k, look: u.look, name: u.name }, L, MUL[r] * (.98 + Math.random() * .1)); if (u.kind) it.kind = u.kind; affix(it, L, r, r > 4 ? 4 : 3, u.k === 'regn' ? EL : []); return it; }
 export function makeSet(k, slot, L) { const t = SETS[k], it = base({ id: ++uid, slot, r: 4, L, up: 0, aff: [], set: k, look: t.look, name: `${t.name} ${t.n[slot]}` }, L, 1.85 * (.98 + Math.random() * .1)); if (slot === 'hjalm') it.kind = t.helm; affix(it, L, 3, 2); return it; }
@@ -62,7 +65,7 @@ export function makeItem(L, cls, o = {}) {
   const b = slot === 'vapen' ? FORM[it.kind][it.v] : AN[slot][r], [a1, a2] = it.aff; it.name = !a1 ? `${DULL[rnd(DULL.length)]} ${b}` : a2 && r > 1 ? `${AFF[a1[0]][3]} ${b} med ${AFF[a2[0]][4]}` : `${AFF[a1[0]][3]} ${b}`; return it;
 }
 export function starter(cls) {
-  return { id: ++uid, slot: 'vapen', r: 0, L: 1, up: 0, aff: [], kind: KIND[cls], atk: 3, v: 0, look: cls === 'krigare' || cls === 'skurk' ? 'rost' : 'tra', name: { krigare: 'Böjd brödkniv', jagare: 'Gren med snöre', magiker: 'Fuktig pinne', skurk: 'Två smörknivar' }[cls], start: 1 };
+  return { id: ++uid, slot: 'vapen', r: 0, L: 1, up: 0, aff: [], kind: KIND[cls], atk: 3, v: 0, look: ['jagare', 'magiker', 'skald'].includes(cls) ? 'tra' : cls === 'nekro' ? 'jarn' : 'rost', name: { krigare: 'Böjd brödkniv', jagare: 'Gren med snöre', magiker: 'Fuktig pinne', skurk: 'Två smörknivar', nekro: 'Farmors gräslie', uppfinnare: 'Läckande vattenrör', skald: 'Låda med gummiband' }[cls], start: 1 };
 }
 export const HJARTA = {
   gammelrot: L => ({ look: 'rot', hp: 34 + L * 6, name: 'Gammelrots hjärta', aff: [['livstjuv', 5], ['taggar', 40], ['rav', 60]] }),

@@ -1,4 +1,5 @@
 // Flytta ett äventyr mellan webbläsare: sparfilen packas till en kod som går att klistra in eller ha i en länk
+import { CLASS } from './items.js';
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const fran = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 const MAX = 4e6;
@@ -13,5 +14,5 @@ let kvar = 0; function tvatta(v, d) {
 export async function packaUpp(t) { // kod eller hel länk in, sparfil ut. Kastar fel om den är trasig
   t = String(t).trim().replace(/^.*#spar=/s, '').replace(/\s+/g, ''); if (!/^F[01][\w-]{40,}$/.test(t) || t.length > MAX) throw Error('kod'); let u = fran(t.slice(2));
   if (t[1] === '1') { const r = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), D = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > MAX) throw Error('stor'); D.push(value); } u = new Uint8Array(n); n = 0; for (const d of D) { u.set(d, n); n += d.length; } }
-  kvar = 60000; const s = tvatta(JSON.parse(new TextDecoder().decode(u)), 0); if (!s || s.v !== 1 || !['krigare', 'jagare', 'magiker', 'skurk'].includes(s.cls) || !(s.level >= 1) || !s.eq || !Array.isArray(s.bag)) throw Error('spar'); return s;
+  kvar = 60000; const s = tvatta(JSON.parse(new TextDecoder().decode(u)), 0); if (!s || s.v !== 1 || !Object.hasOwn(CLASS, String(s.cls)) || !(s.level >= 1) || !s.eq || !Array.isArray(s.bag)) throw Error('spar'); return s;
 }

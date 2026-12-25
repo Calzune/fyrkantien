@@ -15,7 +15,7 @@ import { play } from './audio.js';
 import { FT } from './mesher.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S1 = { krigare: 'spin', jagare: 'arrows', magiker: 'fire', skurk: 'step' }, S2 = { krigare: 'leap', jagare: 'trap', magiker: 'water', skurk: 'smoke' };
+const S1 = { krigare: 'spin', jagare: 'arrows', magiker: 'fire', skurk: 'step', nekro: 'ben', uppfinnare: 'torn', skald: 'not' }, S2 = { krigare: 'leap', jagare: 'trap', magiker: 'water', skurk: 'smoke', nekro: 'sjal', uppfinnare: 'raket', skald: 'sov' };
 
 export class Hud {
   constructor() {
@@ -38,7 +38,7 @@ export class Hud {
   }
   uppStor(on, ms = 7000) { const e = $('uppdrag'); e.classList.toggle('stor', on); clearTimeout(this.ut); if (on) this.ut = setTimeout(() => this.uppStor(false), ms); }
   bind(g) { this.g = g; this.vanSetup(); }
-  start() { const g = this.g, c = g.s.cls; $('b-s1').style.setProperty('--i', `url(${icon(S1[c])})`); $('b-s2').style.setProperty('--i', `url(${icon(S2[c])})`); $('b-attack').style.setProperty('--i', `url(${icon({ krigare: 'sword', jagare: 'bage', magiker: 'stav', skurk: 'dolk' }[c], '#d3dde8', '#93a3b6')})`); this.last = {}; this.quest(g); const u = g.st.t.ult; $('b-s3').hidden = u === undefined; if (u !== undefined) $('b-s3').style.setProperty('--i', `url(${icon(ULTI[c + u][1])})`); }
+  start() { const g = this.g, c = g.s.cls; $('b-s1').style.setProperty('--i', `url(${icon(S1[c])})`); $('b-s2').style.setProperty('--i', `url(${icon(S2[c])})`); $('b-attack').style.setProperty('--i', `url(${icon(c === 'krigare' ? 'sword' : KIND[c], '#d3dde8', '#93a3b6')})`); this.last = {}; this.quest(g); const u = g.st.t.ult; $('b-s3').hidden = u === undefined; if (u !== undefined) $('b-s3').style.setProperty('--i', `url(${icon(ULTI[c + u][1])})`); }
   set(k, v, f) { if (this.last[k] !== v) { this.last[k] = v; f(v); } }
 
   num(x, y, z, t, cls) { let n = this.nums[0]; for (const q of this.nums) if (q.t > n.t) n = q; n.t = 0; n.x = x + (Math.random() - .5) * 1.2; n.y = y + Math.random() * .35; n.z = z + (Math.random() - .5) * 1.2; n.e.textContent = t; n.e.className = 'num ' + (cls || ''); n.d = cls === 'crit' || cls === 'perf' ? .95 : .7; }
@@ -125,7 +125,7 @@ export class Hud {
   }
 
   resval() { const g = this.g, K = $('kartval'), R = g.rest.map((r, i) => [r, i]).filter(([r]) => r.id === 'camp' || g.s.sett['r_' + r.id]); K.replaceChildren(); if (R.length < 2) return; const t = document.createElement('b'); t.textContent = 'Res till'; K.append(t, ...R.map(([r, i]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.N; b.onclick = () => { this.close(1); g.travel(i); }; return b; })); }
-  slut() { const g = this.g, s = g.s, e = document.createElement('div'), h = Math.floor(s.play / 3600), m = Math.floor(s.play / 60) % 60, sam = Object.keys(s.sam).length; e.id = 'slut'; e.innerHTML = `<h2>Världen är kantig igen</h2><p>Tio jättar föll, och ${esc({ krigare: 'krigaren', jagare: 'jägaren', magiker: 'magikern', skurk: 'skurken' }[s.cls])} gick hem och åt en smörgås. Kakan blev fyrkantig igen lagom till kaffet. Den Runde fick jobb som badboll och trivs, säger han. Moster Tröskel säger att hon visste det hela tiden. Det gjorde hon inte.</p><dl><dt>Speltid</dt><dd>${h ? h + ' h ' : ''}${m} min</dd><dt>Nivå</dt><dd>${s.level}</dd><dt>Besegrade monster</dt><dd>${s.kills || 0}</dd><dt>Särskilda fynd</dt><dd>${sam}</dd><dt>Gånger du svimmade</dt><dd>${s.dods || 0}</dd></dl><p>Men världen tar inte slut. Långt ute sover vilda jättar, starkare ju längre bort du går.</p><button type="button" class="stor bra">Fortsätt utforska</button>`; document.body.append(e); g.paused = true; input.on = false; if (document.pointerLockElement) document.exitPointerLock(); play('legend'); e.querySelector('button').onclick = () => { e.remove(); g.paused = false; input.on = true; input.q = {}; }; }
+  slut() { const g = this.g, s = g.s, e = document.createElement('div'), h = Math.floor(s.play / 3600), m = Math.floor(s.play / 60) % 60, sam = Object.keys(s.sam).length; e.id = 'slut'; e.innerHTML = `<h2>Världen är kantig igen</h2><p>Tio jättar föll, och ${esc({ krigare: 'krigaren', jagare: 'jägaren', magiker: 'magikern', skurk: 'skurken', nekro: 'nekromantikern', uppfinnare: 'uppfinnaren', skald: 'skalden' }[s.cls])} gick hem och åt en smörgås. Kakan blev fyrkantig igen lagom till kaffet. Den Runde fick jobb som badboll och trivs, säger han. Moster Tröskel säger att hon visste det hela tiden. Det gjorde hon inte.</p><dl><dt>Speltid</dt><dd>${h ? h + ' h ' : ''}${m} min</dd><dt>Nivå</dt><dd>${s.level}</dd><dt>Besegrade monster</dt><dd>${s.kills || 0}</dd><dt>Särskilda fynd</dt><dd>${sam}</dd><dt>Gånger du svimmade</dt><dd>${s.dods || 0}</dd></dl><p>Men världen tar inte slut. Långt ute sover vilda jättar, starkare ju längre bort du går.</p><button type="button" class="stor bra">Fortsätt utforska</button>`; document.body.append(e); g.paused = true; input.on = false; if (document.pointerLockElement) document.exitPointerLock(); play('legend'); e.querySelector('button').onclick = () => { e.remove(); g.paused = false; input.on = true; input.q = {}; }; }
 
   // ---- samtal ----
   talk(g, who) {

@@ -56,7 +56,7 @@ function headGeo(o) {
 const shieldGeo = look => cached('sk' + look, () => { const [a, b] = LOOK[look] || LOOK.skinn, v = new Vox(11, 13, 3); v.ball(5.5, 6.5, 1, 5.6, 6.6, 1.4, b); v.ball(5.5, 6.5, 1.4, 4.4, 5.3, 1.2, a, .08); v.box(4, 5, 2, 3, 3, 1, b); return v.geo(S, 5.5, 6.5, 0); });
 export const gliderGeo = c => cached('gl' + c, () => { const v = new Vox(41, 5, 15); for (let i = 0; i < 41; i++) { const q = Math.abs(i - 20), z0 = Math.round(q * .28), y = 4 - Math.round(q * q * .009); v.box(i, y, z0, 1, 1, 13 - Math.round(q * .42), (i >> 2) % 3 === 0 ? '#f4ead2' : c, .05); } v.box(20, 0, 3, 1, 4, 1, '#6d4526'); v.box(20, 0, 9, 1, 4, 1, '#6d4526'); return v.geo(S * 1.25, 20.5, 0, 7); });
 
-export const CLASS_COL = { krigare: '#3f7fc0', jagare: '#4f9450', magiker: '#7a55b8', skurk: '#3c3f52' };
+export const CLASS_COL = { krigare: '#3f7fc0', jagare: '#4f9450', magiker: '#7a55b8', skurk: '#3c3f52', nekro: '#4a3a5e', uppfinnare: '#c8702c', skald: '#c04a78' };
 export function hero(o) {
   const col = CLASS_COL[o.cls], ch = o.chest ? LOOK[o.chest.look] : [col, shadeC(col, .78)], gl = o.gloves ? LOOK[o.gloves.look][0] : null, bo = o.boots ? LOOK[o.boots.look] : ['#6f4326', '#58341d'], sk = SKIN[o.skin];
   const tors = cached('t' + ch + (o.chest ? o.chest.look : ''), () => { const v = new Vox(12, 12, 12); v.box(2, 0, 4, 8, 10, 5, ch[0], .06); v.box(2, 0, 4, 8, 2, 5, ch[1], .06); v.box(2, 2, 4, 8, 1, 5, '#5b3a22'); v.box(5, 2, 9, 2, 1, 1, '#e8b648'); v.box(2, 9, 4, 8, 1, 5, ch[1]); v.box(3, 3, 9, 1, 7, 1, '#7a5029'); v.box(8, 3, 9, 1, 7, 1, '#7a5029'); if (o.chest && o.chest.look !== 'lappar') { v.box(1, 8, 4, 2, 2, 5, ch[1]); v.box(9, 8, 4, 2, 2, 5, ch[1]); v.box(4, 5, 9, 4, 4, 1, ch[1]); }
@@ -74,8 +74,8 @@ export function dress(a, o) {
   const w = o.weapon || { kind: 'svard', look: 'rost', v: 0 }; const left = w.kind === 'bage';
   a.swap('weapon', left ? null : weaponGeo(w)); a.swap('off', left ? weaponGeo(w) : w.kind === 'dolk' ? weaponGeo(w) : w.kind === 'svard' ? shieldGeo(o.chest ? o.chest.look : 'skinn') : null);
   a.wk = w.kind; const W = a.p.weapon, O = a.p.off;
-  W.rotation.set(w.kind === 'stav' ? 0 : 1.25, 0, 0); O.rotation.set(0, 0, 0);
-  if (left) { O.rotation.set(.1, 0, 0); } else if (w.kind === 'dolk') O.rotation.set(1.25, 0, 0); else if (w.kind === 'svard') { O.rotation.set(0, 1.3, 0); O.position.set(2.4 * S, -5 * S, 1 * S); }
+  W.rotation.set(w.kind === 'stav' || w.kind === 'lie' ? 0 : 1.25, 0, 0); O.rotation.set(0, 0, 0);
+  if (left) { O.rotation.set(.1, 0, 0); } else if (w.kind === 'dolk') O.rotation.set(1.25, 0, 0); else if (w.kind === 'svard') { O.rotation.set(0, 1.3, 0); O.position.set(2.4 * S, -5 * S, 1 * S); } else if (w.kind === 'luta') a.p.torso.add(W); // instrumentet hänger i en rem framför magen
 }
 
 // Monster, djur och folk ----------------------------------------------------

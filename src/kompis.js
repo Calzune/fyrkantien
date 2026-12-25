@@ -1,5 +1,6 @@
 // Kompisspelet i världen. Varje spelare räknar ut monstren som dök upp hos den själv, de andra ser dockor av dem.
 // Var och en kan bara själv ta skada, av det som syns på den egna skärmen. Därför känns slag och undanmanövrar rätt också på segt nät.
+import './klasser.js'; // figurerna måste finnas innan skotten får namn
 import { rum, mig, MAXV } from './nat.js';
 import { TYPES } from './game.js';
 import { hero, MODELS, LOOK, LOOKS, propGeo } from './models.js';
@@ -21,7 +22,7 @@ const N = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a,
 export const ren = (s, n = 26) => String(s ?? '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 export const FRASER = ['Hit!', 'Hjälp!', 'Jätte här!', 'Tack!', 'Haha!', 'Vänta!'], VFARG = ['#ffd34d', '#ff8ad0', '#8df07a'];
 const ST = ['idle', 'chase', 'home', 'wind', 'strike', 'sleep', 'roar', 'walk', 'atk'], HORS = new Set(['swing', 'hit', 'crit', 'shot', 'cast', 'boom', 'slam', 'zap', 'roll', 'jump', 'frys', 'kross', 'splash', 'fyrv', 'heal', 'glide', 'level', 'legend', 'bite', 'surr', 'hona']);
-const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
+const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
 for (const k of GEO) if (propGeo[k]) { const f = propGeo[k]; propGeo[k] = (...a) => { const g = f(...a); if (!g.nm) g.nm = [k, ...a]; return g; }; } // så att en kompis kan rita samma pil
 
 // Saker från en annan telefon litar vi inte på: allt okänt stryks och siffrorna får rimliga tak
@@ -69,7 +70,7 @@ export const Kompis = {
     if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) this.scene.remove(y.root); a.root.visible = false; this.scene.add(a.root); g.a = a; }
     if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet](); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } if (g.hast !== i.hast) { if (g.hm) this.scene.remove(g.hm.root || g.hm); g.hm = null; g.hast = i.hast; } this.hud.natRita();
   },
-  vanStad(g) { for (const m of [g.a, g.pa, g.hm, g.kar]) if (m) this.scene.remove(m.root || m); },
+  vanStad(g) { this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar]) if (m) this.scene.remove(m.root || m); },
   vanBort(pid) {
     const g = this.vanner.get(pid); if (!g) return; this.vanStad(g); this.vanner.delete(pid); this.hud.toast(`${g.namn} gick hem.`);
     for (const e of this.en) { if (e.mal === g) e.mal = null; if (e.fj !== pid || e.dead) continue; let b = null; for (const q of this.allaP()) if (dist(q, e) < 95 && (!b || this.fore(q.pid, b.pid))) b = q; if (b === this.jag) this.taOver(e); else if (b) { e.fj = b.pid; e.tyst = 0; } } this.hud.natRita();
@@ -87,7 +88,7 @@ export const Kompis = {
       if (!g.syns) { for (const m of [g.pa, g.hm, g.kar]) if (m) (m.root || m).visible = false; continue; }
       A.speed = F & 6 ? 0 : sp; A.air = !(F & 1) && !(F & 14); A.swim = !!(F & 8) && !rid; A.climb = F & 4 ? sp + Math.abs(g.nvy) > .6 ? 2 : 1 : 0; A.glide = !!(F & 2); A.lean = 0; A.dead = g.dead || undefined; A.roll = g.rollT > 0 ? 1 - g.rollT / .44 : -1; if (g.atkT !== undefined) { g.atkT += dt / g.atkD; A.atk = g.atkT < 1 ? { k: g.atkK, t: g.atkT } : null; if (g.atkT >= 1) g.atkT = undefined; }
       A.ride = rid ? !(F & 512) && RID[g.hast]?.std || 1 : 0; const s = this.vanRid(g, dt, sp); r.position.set(g.x, g.y + s, g.z); r.rotation.y = g.yaw; r.scale.setScalar(g.sc || 1); g.a.p.glider.visible = !!(F & 2); g.a.flash = Math.max(0, (g.a.flash || 0) - dt * 6); g.sh = (g.sh || 0) - dt; if (g.sh <= 0) { g.sh = .3; g.shT = this.t.shade(g.x, g.y, g.z); } g.a.shade += ((g.shT ?? 1) - g.a.shade) * Math.min(1, dt * 8);
-      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.vanDjur(g, dt);
+      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.vanDjur(g, dt); this.vanTrupp(g, dt);
     }
   },
   vanRid(g, dt, sp) { // riddjuret eller badkaret under en kompis
@@ -164,7 +165,7 @@ export const Kompis = {
   docka(e, dt) { // ett monster som en kompis telefon styr
     const A = e.as, j = this.jag, T = nu(), t = T - (e.senast || T); if (!e.senast) e.senast = T; if (t > 4) { this.taBort(e); return; } const dj = dist(e, j); if (t < .3) { e.nx += e.nvx * dt; e.ny += e.nvy * dt; e.nz += e.nvz * dt; }
     if (!(e.boss && e.st === 'atk' && e.fart && !e.natPos)) { const q = Math.hypot(e.nx - e.x, e.nz - e.z), k = q > 9 ? 1 : 1 - Math.exp(-dt * 12); e.x += (e.nx - e.x) * k; e.y += (e.ny - e.y) * k; e.z += (e.nz - e.z) * k; } e.lift = 0; e.vx = e.nvx; e.vz = e.nvz; e.nf = t < .4 ? Math.hypot(e.nvx, e.nvz) : 0;
-    e.a.root.visible = dj < 90 && !(e.hen > 0) || !!e.boss; if (e.hog > 0) { this.hogTick(e, dt); return; } if (this.sjuk(e, dt)) return; if (e.mast) this.modTick(e, dt); const p = e.mal && (e.mal === j || this.vanner.has(e.mal.pid)) ? e.mal : j, dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
+    e.a.root.visible = dj < 90 && !(e.hen > 0) || !!e.boss; if (e.hog > 0) { this.hogTick(e, dt); return; } if (this.sjuk(e, dt)) return; if (e.mast) this.modTick(e, dt); const p = e.mal && (e.mal === j || this.vanner.has(e.mal.pid) || e.mal.trupp && !e.mal.dead) ? e.mal : j, dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
     if (e.boss) { this.p = p; this.bossTick(e, dt, d, dx, dz); this.p = j; this.pose(e, dt); return; } if (e.agro && p === j && dj < 30) j.combat = Math.max(j.combat, 1.2);
     A.wind = 0; A.hit = 0; A.stun = e.stun > .4; A.speed = e.nf; if (e.st === 'wind') { const u = e.t / e.T.wind * (e.spk > 1 ? 1.2 : 1); A.wind = clamp(u * 1.4, 0, 1); A.wind2 = e.T.ranged ? 0 : 1; if (e.stun > 0 || e.frys > 0) { e.st = 'chase'; e.t = 0; } else if (u >= 1) { this.p = p; this.strike(e, d, dx, dz); this.p = j; } } else if (e.st === 'strike') { const D = e.T.charge ? .62 : .5; A.hit = clamp(e.t / D, .01, 1); if (e.T.charge) { this.ramma(e); this.p = j; } if (e.t > D) { e.st = 'chase'; e.t = 0; } }
     e.yaw += angD(e.yaw, e.nyaw) * (1 - Math.exp(-dt * 12)); this.pose(e, dt);
@@ -192,7 +193,7 @@ export const Kompis = {
       if (!e.fj) { if (T - (e.tagen || 0) < 1.5 || !this.fore(pid, mig)) continue; e.fj = pid; } else if (e.fj !== pid) { if (T - e.senast < .5 && !this.fore(pid, e.fj)) continue; e.fj = pid; }
       const x = N(m[1], -W, W, e.x), y = N(m[2], -40, 500, e.y), z = N(m[3], -W, W, e.z), dt = T - (e.senast || 0); if (dt > .03 && dt < .5 && e.px !== undefined) { const k = 1 / dt; e.nvx = clamp((x - e.px) * k, -32, 32); e.nvy = clamp((y - e.py0) * k, -32, 32); e.nvz = clamp((z - e.pz0) * k, -32, 32); } if (dt > .03) { e.px = x; e.py0 = y; e.pz0 = z; } e.senast = T; e.nx = x; e.ny = y; e.nz = z; e.nyaw = N(m[4], -1e5, 1e5);
       let hp = N(m[5], 0, 1, 1) * e.max; if (e.vantar) { e.vantar = e.vantar.filter(q => T - q[0] < .35); for (const q of e.vantar) hp -= q[1]; } const o = this.skB.get(e); if (o) hp -= o.d; if (hp < e.hp - e.max * .002) { e.barT = Math.max(e.barT || 0, 3); e.flash = Math.max(e.flash || 0, .5); } e.hp = Math.max(1, hp);
-      const f = H(m[7], 0, 65535), st = ST[H(m[6], 0, 8)]; if (f & 1) e.brinN = .4; if (f & 2) e.giftV = .4; if (f & 4) e.chill = Math.max(e.chill || 0, .3); if (f & 8) e.frys = Math.max(e.frys || 0, .22); if (f & 16) e.stun = Math.max(e.stun || 0, .22); if (f & 64) e.weak = Math.max(e.weak || 0, .3); e.agro = f & 128 ? 1 : 0; if (f & 32) { if (!(e.hen > 0)) this.henit(e, .6, 1); else e.hen = Math.max(e.hen, .4); } if (f & 256) e.mal = this.jag; else if (e.mal === this.jag) e.mal = null; if (f & 512 && !(e.hog > 0)) e.hog = 1;
+      const f = H(m[7], 0, 65535), st = ST[H(m[6], 0, 8)]; if (f & 1) e.brinN = .4; if (f & 2) e.giftV = .4; if (f & 4) e.chill = Math.max(e.chill || 0, .3); if (f & 8) e.frys = Math.max(e.frys || 0, .22); if (f & 16) e.stun = Math.max(e.stun || 0, .22); if (f & 64) e.weak = Math.max(e.weak || 0, .3); e.agro = f & 128 ? 1 : 0; if (f & 32) { if (!(e.hen > 0)) this.henit(e, .6, 1); else e.hen = Math.max(e.hen, .4); } if (e.mal && e.mal.trupp && (e.st === 'wind' || e.st === 'strike')) ; else if (f & 256) e.mal = this.jag; else if (e.mal === this.jag) e.mal = null; if (f & 512 && !(e.hog > 0)) e.hog = 1;
       if (e.boss) { if (st === 'walk' && e.st === 'atk' && e.t > .5 && (e.natPos || e.t > e.w + .4)) { e.st = 'walk'; e.t = 0; e.fart = null; e.as.roll = -1; } if (st === 'walk' || st === 'sleep') e.natPos = 0; if (st !== 'sleep' && e.sleep) { e.sleep = 0; e.st = 'walk'; } } else if (st !== 'wind' && st !== 'strike') { if (e.st !== 'wind' && e.st !== 'strike') e.st = st; else if (e.t > .45 && e.st === 'wind') e.st = st; }
     }
   },
@@ -225,6 +226,7 @@ export const Kompis = {
 };
 
 const IN = {
+  tr(g, m) { this.vanTruppIn(g, m[1]); }, sang(g, m) { this.sangIn(g, m[1], m[2]); },
   p(g, m) { this.inLage(g.pid, m); }, e(g, m) { this.inFiender(g.pid, m[1]); }, x(g, m) { this.inFx(g.pid, m[1]); }, sp(g, m) { this.nyDocka(g.pid, m); },
   vem(g, m) { const e = this.nid.get(m[1]); if (e && !e.fj && !e.dead && this.en.includes(e)) this.natTill(g.pid, this.beskriv(e)); else this.natTill(g.pid, ['bort', m[1]]); },
   bort(g, m) { const e = this.nid.get(m[1]); if (e && e.fj === g.pid && !e.dead) this.taBort(e); },
@@ -235,7 +237,7 @@ const IN = {
     if (!e.boss) { const kx = N(m[3], -22, 22), kz = N(m[4], -22, 22); if (kx || kz) { e.kx = kx; e.kz = kz; } if (stun) { e.stun = Math.max(e.stun || 0, stun); if (e.st !== 'strike') { e.st = 'chase'; e.t = 0; } } if (frys) { e.frys = Math.max(e.frys || 0, frys); e.st = 'chase'; e.t = 0; } if (hen && !(e.hen > 0)) this.henit(e, hen); } if (m[6]) e.chill = 2.6; if (m[8]) e.weak = Math.max(e.weak || 0, N(m[8], 0, 3)); if (m[10]) e.brinN = .7; if (m[11]) e.giftV = .7; if (e.hp <= 0) this.kill(e, { av: g.pid });
   },
   hog(g, m) { const e = this.nid.get(m[1]); if (!e || !e.fj || e.dead) return; e.rest = 1; e.hog = 2.6; e.hp = 1; e.st = 'chase'; e.t = 0; play('kross'); this.burst(e.x, e.y + .8, e.z, 14, '#e8dec4', 5); this.hud.num(e.x, e.y + e.h, e.z, 'Skrammel!', 'perf'); },
-  w(g, m) { const e = this.nid.get(m[1]); if (!e || !e.fj || e.dead || e.boss) return; e.mal = m[2] === mig ? this.jag : this.vanner.get(m[2]) || this.jag; this.p = e.mal; try { this.wind(e); } finally { this.p = this.jag; } },
+  w(g, m) { const e = this.nid.get(m[1]); if (!e || !e.fj || e.dead || e.boss) return; e.mal = m[2] === mig ? m[3] && (this.trupp || []).find(q => q.id === m[3]) || this.jag : this.vanner.get(m[2]) || this.jag; this.p = e.mal; try { this.wind(e); } finally { this.p = this.jag; } },
   mk(g, m) { const e = this.nid.get(m[1]); if (e && e.fj && !e.dead) this.modKnep(e, m[2] === 'eld' ? 'eld' : 'gift', N(m[3], -W, W), N(m[4], -40, 500), N(m[5], -W, W)); },
   tl(g, m) { if (g.d < 160) this.tell(H(m[1], 0, 3), N(m[2], -W, W), N(m[3], -40, 500), N(m[4], -W, W), N(m[5], .1, 14, 1), N(m[6], .1, 30, 1), N(m[7], -1e4, 1e4), N(m[8], .1, 4, .5), null); },
   a(g, m) { // jätten slår till

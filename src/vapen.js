@@ -5,6 +5,7 @@ import { KLOSS } from './unika.js';
 const PI2 = Math.PI / 2, S = .078, hx = c => parseInt(c.slice(1), 16);
 export const NAT = { // bredd, höjd, djup, fäste, åt vilket håll ytan ligger i bygget
   svard: { w: 13, h: 36, d: 5, p: [6.5, 2.5, 2.5], u: 'x' }, dolk: { w: 9, h: 20, d: 5, p: [4.5, 1.5, 2.5], u: 'x' }, stav: { w: 13, h: 38, d: 9, p: [6.5, 11, 4.5], u: 'x' }, bage: { w: 5, h: 31, d: 15, p: [2.5, 15.5, 10], u: 'z' },
+  lie: { w: 5, h: 38, d: 19, p: [2.5, 13, 6.5], u: 'z' }, bossa: { w: 9, h: 27, d: 9, p: [4.5, 5, 4.5], u: 'x' }, luta: { w: 13, h: 28, d: 5, p: [6.5, 8, 2.5], u: 'x' },
 };
 export const PAL = {
   rost: ['#a8774f', '#7e5236'], tra: ['#a5733f', '#7a5029'], koppar: ['#d68a5a', '#9c5636'], jarn: ['#d3dde8', '#93a3b6'], bla: ['#9fc0ea', '#5878b0'], guld: ['#ffd96a', '#d79a2c'], ros: ['#ff9ab8', '#c84f78'], natt: ['#5b4a8a', '#2a2148'],
@@ -38,7 +39,27 @@ const bage = (v, f, a, b) => {
   const H = [25, 27, 27, 27, 31, 29][f], y0 = (31 - H) >> 1, m = (H - 1) / 2, D = f === 4 ? 7 : 6;
   for (let j = 0; j < H; j++) { let q = 1 - ((j - m) / (m + .5)) ** 2; if (f === 3) q = Math.abs(Math.sin((j - m) / m * 2.3)) * .75 + .1; const z = 4 + Math.round(q * D), g = Math.abs(j - m) < 3; v.box(2, y0 + j, z, 1, 1, 2, g ? W : j % 6 < 2 ? b : a); if (f && (j === 3 || j === H - 4)) v.box(1, y0 + j, z, 3, 1, 3, b); if (f === 5 && Math.abs(j - m) > 3 && Math.abs(j - m) < 11) v.box(2, y0 + j, z + 2, 1, 1, Math.round(3 - Math.abs(Math.abs(j - m) - 6) * .5), a); if (f === 2 && j % 5 === 2) v.box(2, y0 + j, z + 2, 1, 1, 1, b); if (j > 0 && j < H - 1) v.set(2, y0 + j, 3, '#efe6cf'); }
 };
-const BASE = { svard, dolk, stav, bage };
+const lie = (v, f, a, b) => { // långt skaft, bladet pekar framåt
+  const Z = 6, R = [10, 12, 12, 12, 9, 12][f], H = [3, 3, 3, 5, 3, 4][f], F = [5, 6, 11, 7, 5, 8][f]; for (let j = 0; j < 34; j++) v.box(2, j, Z + (f === 5 ? Math.round(Math.sin(j * .22)) : 0), 1, 1, 1, W, .12); v.box(2, 0, Z, 1, 1, 1, b); v.box(1, 14, Z - 1, 3, 1, 3, b); v.box(2, 21, Z - 3, 1, 1, 3, W);
+  const blad = (y0, s, R) => { for (let i = 0; i < R; i++) { const y = y0 - Math.round((i / R) ** 2 * F), h = Math.max(1, Math.round(H * (1 - i / R * .8))); for (let q = 0; q < h; q++) v.set(2, y - q, Z + s * (1 + i), q === h - 1 ? b : a); if (f === 5 && i % 3 === 1) v.set(2, y - h, Z + s * (1 + i), b); if (f === 3) v.set(2, y + 1, Z + s * (1 + i), b); } };
+  blad(33, 1, R); if (f === 4) blad(31, -1, 6); if (f === 1) { v.box(2, 32, Z - 3, 1, 2, 3, b); v.set(2, 33, Z - 4, a); } v.box(1, 31, Z - 1, 3, 4, 3, b); if (f === 2) v.box(2, 35, Z, 1, 2, 1, a);
+};
+const bossa = (v, f, a, b) => { // kolv nederst, pipan uppåt i rutnätet
+  v.box(3, 0, 3, 3, 6, 4, W, .1); v.box(4, 4, 6, 1, 2, 3, W); v.box(3, 6, 2, 3, 4, 5, b); const L = [12, 16, 13, 10, 12, 12][f];
+  if (f === 2) { for (const x of [1, 5]) { v.box(x, 9, 3, 3, L, 3, a); v.box(x, 9 + L, 3, 3, 1, 3, b); v.box(x + 1, 9 + L, 4, 1, 1, 1, K); } v.box(4, 9, 3, 1, L - 3, 3, b); }
+  else if (f === 5) { for (const [x, z] of [[3, 2], [5, 2], [2, 4], [6, 4], [3, 6], [5, 6]]) { v.box(x, 9, z, 1, L + 1, 1, a); v.set(x, 10 + L, z, K); } v.box(4, 9, 3, 1, L, 3, b); for (const y of [11, 18]) v.box(2, y, 2, 5, 1, 5, b); }
+  else { v.box(3, 9, 3, 3, L, 3, a); if (f === 1) for (const y of [12, 16, 20]) v.box(2, y, 2, 5, 1, 5, b); const m = f === 3 ? 3 : 2; for (let i = 0; i < m + 1; i++) { const r = f === 3 ? 1 + i : 2 - (i < 1 ? 1 : 0); v.box(4 - r, 8 + L + i, 4 - r, r * 2 + 1, 1, r * 2 + 1, i % 2 ? a : b); } v.box(3, 8 + L + m, 3, 3, 1, 3, K); }
+  if (f === 4) { v.box(1, 10, 3, 2, 7, 3, b); v.box(1, 17, 4, 1, 3, 1, a); v.box(6, 11, 3, 2, 3, 3, '#e8b648'); } v.box(7, 6, 3, 1, 3, 3, '#e8b648'); v.set(8, 7, 4, '#e8b648');
+};
+const luta = (v, f, a, b) => { // klanglåda, hals och stämskruvar
+  const kr = (cx, cy, rx, ry, c, z = 1, d = 3) => { for (let i = 0; i < 13; i++) for (let j = 0; j < 17; j++) { const q = ((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2; if (q < 1) { v.box(i, j, z, 1, 1, d, c); if (q > .68) v.set(i, j, z + d - 1, b); } } };
+  if (f === 5) for (let i = 0; i < 13; i++) for (let j = 0; j < 14; j++) { const x = i - 6, y = j - 7, r = Math.hypot(x, y), an = Math.atan2(x, y); if (r < 3.2 + 3.6 * Math.abs(Math.cos(an * 2.5)) ** 2) v.box(i, j, 1, 1, 1, 3, r > 4.6 ? b : a); }
+  else if (f === 4) { kr(6, 5, 5.6, 5, a); v.box(1, 9, 1, 3, 6, 3, a); v.box(9, 9, 1, 3, 4, 3, a); v.box(1, 14, 1, 2, 1, 3, b); v.box(4, 3, 4, 5, 1, 1, '#ffffff'); v.box(4, 7, 4, 5, 1, 1, K); }
+  else if (f === 2) { kr(6, 6, 6, 6, '#f6efe0'); v.box(4, 3, 4, 5, 1, 1, W); } else { kr(6, 5, [4.6, 5.8, 6, 5.4][f], [5, 5.6, 6, 6.6][f], a); if (f !== 2) kr(6, 10, 3.4, 3.4, a); }
+  if (f !== 2 && f !== 4) { v.box(5, 7, 3, 3, 3, 1, K); v.box(4, 3, 4, 5, 1, 1, W); } const N = f === 0 ? 7 : 10; v.box(5, 12, 1, 3, N, 2, W); for (let i = 0; i < N; i += 2) v.box(5, 13 + i, 2, 3, 1, 1, b); v.box(5, 12 + N, 1, 3, 4, 2, b); for (const y of [0, 2]) { v.set(4, 13 + N + y, 1, '#e8b648'); v.set(8, 13 + N + y, 1, '#e8b648'); } for (let j = 4; j < 11; j++) for (const x of [5, 7]) v.set(x, j, 4, '#fff6dc');
+};
+const BASE = { svard, dolk, stav, bage, lie, bossa, luta };
+const UF = { vika: 2, mansk: 2, grask: 3, svdag: 4, solnl: 1, sjukl: 5, rot5: 5, bag5: 1, sno5: 3, hor5: 0, kla5: 1, klo5: 2, slu5: 5, gel5: 2, sma5: 3, run5: 2, getk: 2, rakk: 3, honsk: 3, tilda: 4, palit: 1, kikar: 1, rot6: 3, bag6: 2, sno6: 3, hor6: 0, kla6: 3, klo6: 0, slu6: 3, gel6: 4, sma6: 4, run6: 5, diskl: 4, svan: 1, askg: 4, frida: 2, regns: 3, luftg: 5, rot7: 1, bag7: 4, sno7: 3, hor7: 5, kla7: 2, klo7: 3, slu7: 1, gel7: 0, sma7: 4, run7: 2 };
 // Unika vapen: egna former ovanpå eller i stället för grundformen
 const SP = {
   solk: v => { svard(v, 3, '#ffd96a', '#ff8a2c'); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; v.set(6 + Math.round(Math.cos(a) * 5), 14 + Math.round(Math.sin(a) * 5), 2, '#fff3a0'); } v.ball(6.5, 14.5, 2.5, 2.6, 2.6, 2.2, '#fff3a0'); v.glow('#ffd96a', '#ff8a2c', '#fff3a0'); },
@@ -50,6 +71,16 @@ const SP = {
   bag1: v => { v.box(6, 0, 2, 1, 6, 1, W); v.box(3, 5, 1, 7, 2, 3, '#5a3020'); for (let j = 0; j < 26; j++) { const o = Math.round((j / 26) ** 2 * 5), r = Math.max(0, 2 - (j / 11 | 0)); v.box(5 - r + o, 7 + j, 1, r * 2 + 1, 1, 3, j % 4 ? '#e8b648' : '#b07c26'); } v.box(3, 9, 2, 1, 7, 1, '#e8b648'); v.set(2, 16, 2, '#fff0b0'); v.glow('#fff0b0'); },
   sno1: v => { v.box(6, 0, 2, 1, 22, 1, '#a5733f'); v.box(4, 0, 2, 5, 1, 1, '#e8404a'); v.box(2, 21, 2, 9, 12, 1, '#9fd8ff'); v.box(2, 21, 1, 1, 12, 3, '#5fb4e8'); v.box(10, 21, 1, 1, 12, 3, '#5fb4e8'); v.box(2, 21, 1, 9, 1, 3, '#5fb4e8'); v.box(3, 26, 1, 7, 7, 1, '#ffffff'); v.box(4, 28, 3, 4, 4, 1, '#ffffff'); v.box(3, 33, 2, 7, 1, 1, '#d3dde8'); },
   hor1: v => { v.box(6, 0, 2, 1, 6, 1, '#33284f'); v.box(4, 5, 1, 5, 2, 3, '#7a5ae0'); for (let j = 0; j < 6; j++) { const x = 3 + (j % 2) * 2; v.box(x, 7 + j * 4, 0, 5, 4, 5, j % 2 ? '#e8dcff' : '#b9a0ff'); v.box(x, 7 + j * 4, 0, 1, 4, 1, '#ffffff'); v.box(x + 4, 7 + j * 4, 4, 1, 4, 1, '#ffffff'); } v.box(5, 31, 1, 3, 3, 3, '#ffd34d'); v.glow('#ffd34d', '#ffffff'); },
+  hor5: v => { v.box(2, 0, 6, 1, 34, 1, '#33284f'); for (let i = 0; i < 4; i++) { v.box(0, 30 - i % 2, 7 + i * 3, 5, 4, 3, i % 2 ? '#e8dcff' : '#b9a0ff'); } v.box(0, 30, 3, 5, 5, 4, '#ffd34d'); v.glow('#ffd34d', '#e8dcff'); },
+  gel5: v => { for (let j = 0; j < 34; j++) v.set(2, j, 6, (j >> 1) % 2 ? '#ff5a8a' : '#ffffff'); for (let i = 0; i < 26; i++) { const q = i / 25 * 3.4, y = 27 + Math.round(Math.cos(q) * 7), z = 7 + Math.round(Math.sin(q) * 6 + i * .12); v.box(1, y, z, 3, 2, 2, (i >> 2) % 2 ? '#2a2126' : '#4a3a42'); } v.box(1, 33, 5, 3, 3, 3, '#ff9ac8'); },
+  sno5: v => { v.box(2, 0, 6, 1, 32, 1, '#d2483a'); for (let j = 0; j < 9; j++) { const o = Math.round(Math.sin(j * 1.57) * 1.4); v.box(2 + o, 24 + j, 6, 1, 1, 1, '#93a3b6'); } v.box(1, 31, 5, 3, 3, 3, '#93a3b6'); for (let i = 0; i < 11; i++) v.box(2, 33 - (i * i >> 4), 8 + i, 1, Math.max(1, 5 - (i >> 1)), 1, i % 3 ? '#e8fbff' : '#7fdcff'); v.box(1, 13, 5, 3, 1, 3, '#ffffff'); v.glow('#7fdcff'); },
+  honsk: v => { bossa(v, 3, '#fbf6ea', '#e8b648'); v.ball(4.5, 14, 4.5, 4, 4.6, 4, '#fff9ee', .04); v.box(4, 18, 0, 1, 3, 2, '#e8404a'); v.box(3, 15, 0, 1, 1, 1, '#241f28').box(5, 15, 0, 1, 1, 1, '#241f28'); v.box(0, 12, 3, 1, 4, 3, '#efe2c8').box(8, 12, 3, 1, 4, 3, '#efe2c8'); },
+  sno6: v => { bossa(v, 3, '#5fb4e8', '#ffffff'); v.ball(4.5, 14, 4.5, 3.6, 4, 3.6, '#d8f0ff', .04); v.box(3, 21, 3, 3, 3, 3, '#ffffff'); v.box(8, 12, 4, 1, 5, 1, '#e8404a'); v.glow('#d8f0ff'); },
+  run6: v => { bossa(v, 5, '#e8dcff', '#6a5aa8'); v.ball(4.5, 7, 4.5, 4, 4, 4, '#ffffff', .03); v.ball(4.5, 7, 6, 2, 2, 2.6, '#b9a0ff'); v.glow('#b9a0ff', '#ffffff'); },
+  sma6: v => { bossa(v, 4, '#ffb04a', '#4a3f4e'); for (const y of [11, 14, 17]) v.box(2, y, 2, 5, 1, 5, '#ff7a2c'); v.glow('#ffb04a', '#ff7a2c'); },
+  diskl: v => { luta(v, 4, '#c07af0', '#6ab8ff'); for (let i = 0; i < 13; i++) for (let j = 0; j < 15; j++) if (v.get(i, j, 3) >= 0 && (i + j) % 2) v.set(i, j, 3, ['#ffffff', '#ff9ad8', '#8fe8ff', '#ffe66a'][(i * 3 + j) % 4]); v.glow('#ffffff', '#ff9ad8', '#8fe8ff', '#ffe66a'); },
+  gel7: v => { luta(v, 0, '#ff9ac8', '#ffffff'); v.box(2, 1, 4, 1, 1, 1, '#5ac8ff'); v.box(9, 3, 4, 1, 1, 1, '#7fd45a'); v.box(3, 8, 4, 1, 1, 1, '#ffe66a'); for (let i = 0; i < 8; i++) v.box(5, 12 + i, 1, 3, 1, 2, i % 2 ? '#ffffff' : '#e8404a'); v.box(4, 20, 0, 5, 4, 4, '#ff5a8a'); },
+  regns: v => { luta(v, 3, '#fff6e8', '#c8b8a0'); const R = ['#ff6a6a', '#ffb04a', '#ffe66a', '#8fe06a', '#6ab8ff', '#a08aff', '#e08aff']; R.forEach((c, i) => v.box(3 + i, 2, 4, 1, 11, 1, c)); v.glow(...R); },
   fyrv: v => { bage(v, 1, '#e8404a', '#ffd34d'); for (const y of [6, 24]) { v.box(1, y - 1, 9, 3, 4, 3, '#5aa9f2'); v.box(2, y + 3, 10, 1, 2, 1, '#ffffff'); v.set(2, y + 5 > 30 ? 30 : y + 5, 10, '#ff9a3c'); } v.box(1, 13, 11, 3, 5, 3, '#7fd45a'); v.box(2, 15, 14, 1, 1, 1, '#ff9a3c'); v.glow('#ff9a3c'); },
   harpa: v => { bage(v, 4, '#ffd96a', '#c98f1f'); for (let i = 0; i < 4; i++) for (let j = 5 + i * 2; j < 26 - i * 2; j++) v.set(2, j, 5 + i, j % 2 ? '#fff08a' : null); v.box(1, 13, 11, 3, 5, 3, '#5878b0'); v.glow('#fff08a'); },
   geting: v => { bage(v, 1, '#ffd23c', '#2a2420'); v.ball(2.5, 15.5, 11, 2.6, 4.6, 3.4, '#d9a441', .2); for (const j of [12, 15, 18]) v.box(0, j, 8, 5, 1, 6, '#a8743f'); v.box(2, 15, 13, 1, 2, 2, '#2a1c14'); for (const y of [5, 25]) { v.box(1, y, 9, 3, 2, 3, '#ffd23c'); v.box(1, y, 10, 3, 2, 1, '#2a2420'); } },
@@ -104,9 +135,9 @@ const SP = {
 };
 export function vapenVox(it) { // hela rutnätet för ett vapen
   const n = NAT[it.kind], v = new Vox(n.w, n.h, n.d); if (it.bygg) return unpack(it.bygg, v);
-  if (it.u && SP[it.u]) { SP[it.u](v); return v; } const [a, b] = PAL[it.look] || PAL.jarn; BASE[it.kind](v, it.v || 0, a, b); if (it.kind === 'stav') v.glow(a); else if (GL.has(it.look)) v.glow(a); return v;
+  if (it.u && SP[it.u]) { SP[it.u](v); return v; } const [a, b] = PAL[it.look] || PAL.jarn; BASE[it.kind](v, (it.u && UF[it.u]) ?? it.v ?? 0, a, b); if (it.kind === 'stav') v.glow(a); else if (GL.has(it.look)) v.glow(a); return v;
 }
-export const vapenKey = it => 'w' + (it.bygg ? it.kind + it.bygg : it.u && SP[it.u] ? it.u : it.kind + it.look + (it.v || 0));
+export const vapenKey = it => 'w' + (it.bygg ? it.kind + it.bygg : it.u && (SP[it.u] || UF[it.u] !== undefined) ? it.u : it.kind + it.look + (it.v || 0));
 export const weaponGeo = it => cached(vapenKey(it), () => { const v = vapenVox(it), n = NAT[it.kind]; return v.geo(S, ...n.p); });
 // Bygget sparas som text: färger, vilka som lyser, sedan klossarna i rad med antal
 const C64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';

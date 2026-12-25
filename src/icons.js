@@ -48,6 +48,19 @@ const I = {
   karta: ['.kkkkkkkkkk.', 'kyyyyyyyyytk', 'kyeyyyyyyytk', 'kyeeykyyrytk', 'kyyykykrrrtk', 'kyuuyyyyrytk', 'kyyuuyykyytk', 'kyyyuykyyytk', 'kyyyyyyyyytk', 'kttttttttttk', '.kkkkkkkkkk.'],
   skarm: ['....kkkk....', '..kkaBBakk..', '.kaaaBBaaak.', 'kaaaaBBaaaak', 'kaAAaBBaAAak', 'kAk.kbbk.kAk', '.k...kk...k.', '....kbbk....', '....kbbk....', '.....kk.....'],
   amulett: ['.kk......kk.', 'kgk......kgk', 'kgk......kgk', '.kgk....kgk.', '..kgk..kgk..', '...kgkkgk...', '....kggk....', '...kaaaAk...', '..kawaaaAk..', '..kaaaaAAk..', '...kaaAAk...', '....kkkk....'],
+  lie: ['..kkkkkkk...', '.kaaaaaabk..', 'kaawwaaakbk.', 'kakkkkkkbbk.', 'kk.....kbk..', '......kbbk..', '......kbk...', '.....kbbk...', '.....kbk....', '....kbbk....', '....kbk.....', '....kkk.....'],
+  bossa: ['............', '.kkk........', 'kAAAkkkkkkkk', 'kAAaaaaaaAAk', 'kAAawwwwwAAk', 'kAAaaaaaaAAk', '.kbbkgkkkkkk', '.kbbkgk.....', 'kbbk.kk.....', 'kbbk........', 'kkkk........'],
+  luta: ['.........kk.', '........kgbk', '.......kbwbk', '......kbwbk.', '.....kbwbk..', '.kkkkbwbk...', 'kaaakwbk....', 'kaaAkkak....', 'kaAkkAak....', 'kaaAAaak....', '.kaaaaak....', '..kkkkk.....'],
+  ben: ['.kk......kk.', 'kwwk....kwwk', 'kwwwk..kwwwk', '.kkwwkkwwkk.', '...kwwwwk...', '....kwwk....', '...kwwwwk...', '.kkwwkkwwkk.', 'kwwwk..kwwwk', 'kwwk....kwwk', '.kk......kk.'],
+  sjal: ['....kkkk....', '..kkccwckk..', '.kccwwwcck..', '.kcwkwkwck..', '.kcwkwkwcck.', '.kcwwwwwcck.', '.kccwwwcccuk', '..kcccccuuk.', '...kkcuuk...', '.kk..kuk....', 'kcuk.kk.....', '.kkk........'],
+  torn: ['....kkkkkkk.', '...ksssssSkk', '..kswssssSSk', '..kssssssSkk', '...kkkSSkkk.', '.....kSk....', '....kkSkk...', '...ktttttk..', '...kbbkbbk..', '..kbbk.kbbk.', '.kbbk...kbbk', '.kkk.....kkk'],
+  raket: ['.......kkkk.', '......krrwrk', '.....krrwwrk', '....kswwwrrk', '...kswwuwsk.', '.kkswwwwsk..', 'krrkswwsk...', 'krrrkssk....', '.kkokkrrk...', '.kyyokrrk...', 'kyyok.kk....', '.kkk........'],
+  robot: ['.....kk.....', '....krrk....', '.kkkkkkkkkk.', 'ksssssssssSk', 'ksuuksskuuSk', 'ksuuksskuuSk', 'ksssssssssSk', '.kskkkkkksk.', '.kskwkwkksk.', '.kSSSSSSSSk.', '..kkkkkkkk..'],
+  hand: ['...kk.kk....', '.kkwwkwwkk..', '.kwkwkwkwwk.', '.kwkwkwkwkwk', '.kwwwwwwkkwk', '.kwwwwwwwwwk', '..kwwwwwwwk.', '..kswwwwwk..', '...kswwwk...', '...kswwk....', '...kkkkk....'],
+  not: ['.....kkkkkk.', '....kgyyyygk', '....kggggggk', '....kgkkkkgk', '....kgk..kgk', '....kgk..kgk', '.kkkkgk..kgk', 'kgyygkkkkkgk', 'kgggGkkgyygk', '.kGGk.kgggGk', '..kk...kGGk.', '........kk..'],
+  sov: ['....kkkkkkk.', '....kwwwwwk.', '....kkkkwwk.', '.....kwwkk..', '....kwwkk...', '.kkkkwwwwwk.', '.kccckkkkkk.', '.kkkck......', '..kckkk.....', '.kckkck.....', '.kccck......', '..kkk.......'],
+  hogt: ['.kkkkkkkkkk.', 'kSSSSSSSSSSk', 'kSSkkkkkkSSk', 'kSkssssSSkSk', 'kSkskkkSSkSk', 'kSkskkkSSkSk', 'kSkSSSSSSkSk', 'kSSkkkkkkSSk', 'kSSSkrrkSSSk', 'kSSSkrrkSSSk', 'kSSSSkkSSSSk', '.kkkkkkkkkk.'],
+  hjartnot: ['.kk..kk.....', 'krrkkrrk.kk.', 'krwrrrrkkggk', 'krrrrrRkkgkk', '.krrrRk.kgk.', '..krRk..kgk.', '...kk.kkkgk.', '.....kgyygk.', '.....kgggGk.', '......kGGk..', '.......kk...'],
 };
 const cache = new Map();
 export function icon(n, a = '#d3dde8', b = '#93a3b6') {
