@@ -27,7 +27,7 @@ export const CLASS = {
 };
 // Vapnens grundformer, samma ordning som i vapen.js
 export const FORM = { svard: ['svärd', 'långsvärd', 'sågsvärd', 'bredsvärd', 'yxa', 'slägga'], bage: ['kortbåge', 'båge', 'jaktbåge', 'hornbåge', 'långbåge', 'vingbåge'], stav: ['stav', 'vandringsstav', 'gaffelstav', 'månstav', 'lyktstav', 'kristallstav'], dolk: ['knivar', 'dolkar', 'krokknivar', 'klor', 'sicklar', 'sågknivar'], lie: ['lie', 'slåtterlie', 'månlie', 'bredlie', 'dubbellie', 'taggig lie'], bossa: ['bultbössa', 'långbössa', 'dubbelbössa', 'trattbössa', 'ångbössa', 'kugghjulsbössa'], luta: ['ukulele', 'luta', 'banjo', 'mandolin', 'elgitarr', 'stjärngitarr'], ...FORM2, ...FORM3 };
-const AN = {
+export const AN = {
   hjalm: ['grytlock', 'huva', 'vakthuva', 'riddarhuva', 'kungalock', 'urhjälm'], rustning: ['lapptäcksväst', 'lädertunika', 'ringbrynja', 'paradrustning', 'runskrud', 'urskal'],
   handskar: ['grytlappar', 'ridhandskar', 'järnnävar', 'guldgrepp', 'runhänder', 'urnävar'], skor: ['tofflor', 'vandrarkängor', 'järnskor', 'dansskor', 'runstövlar', 'urstövlar'], amulett: ['kapsyl på snöre', 'lyckosten', 'månbricka', 'solbricka', 'drakögon', 'urstenar'],
 };
@@ -113,6 +113,6 @@ export function migrate(s) {
   const fix = it => { if (!it) return; it.aff = it.aff.map(([k, v]) => k === 'studs' ? ['blixt', 4] : (k === 'eld' || k === 'is') && v === 1 ? [k, 4] : [k, v]).filter(a => AFF[a[0]]); };
   if (!s.tr) { for (const k in s.eq) fix(s.eq[k]); s.bag.forEach(fix); if (s.shop) s.shop = null; }
   const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, sq: null, folj: null, sten: {}, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [], trv: 0, kl: [], klp: {}, hin: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k]; if (s.fox && !s.pets.includes('rav')) s.pets.unshift('rav');
-  s.varld = Math.max(s.klar.includes('runde') ? 2 : 1, s.varld || 1); s.vnu = Math.min(s.varld, s.vnu || 1); s.vj = s.vj || {}; s.supk = s.supk || [];
+  s.varld = Math.max(s.klar.includes('runde') ? 2 : 1, s.varld || 1); s.vnu = Math.min(s.varld, s.vnu || 1); s.vj = s.vj || {}; s.supk = s.supk || []; s.riv = s.riv || []; s.tappat = s.tappat || null; s.jf = s.jf || {};
   if (s.trv < 2) { if (Object.keys(s.tr).length) s.sett.trny = 1; s.tr = {}; s.ult = null; s.trv = 2; if (s.level > 5 && !s.fa) s.fa = { gammal: 1 }; } return s; // trädet från 6.0: alla poäng tillbaka
 }

@@ -19,6 +19,7 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/game.js` | Spelets kärna: spelaren, monster, byten |
 | `src/kraft.js`, `src/boss.js`, `src/halor.js`, `src/faror.js` | Strid, jättar, grottor, monster |
 | `src/varldar.js`, `src/superjattar.js` | Hårdare världar, jättarnas starkare former, superjättar |
+| `src/rival.js`, `src/jattekraft.js` | Rivaler, tappade mynt, gemensam jättekraft |
 | `src/kompis.js`, `src/nat.js`, `src/vanner.js` | Kompisspelet: världen, nätet, skärmen |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 

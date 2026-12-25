@@ -1,5 +1,6 @@
 // Pixelbilder till paladinen och warlocken. Samma bokstäver som i icons.js.
 export const I3 = {
+  jk: ['.....kk.....', '....kyyk....', '....kyyk....', 'kkkkyyyykkkk', 'kyyyywwyyyyk', '.kyyywwyyyk.', '..kyyyyyyk..', '..kyyyyyyk..', '.kyyyggyyyk.', '.kyygkkgyyk.', 'kyygk..kgyyk', 'kkkk....kkkk'],
   hammare: ['..kkkkkkkk..', '.kaaaaaaaak.', 'kwaaaaaaaaAk', 'kaaaaaaaaaAk', 'kaaaaaaaaaAk', '.kAAAAAAAAk.', '..kkkbbkkk..', '....kbbk....', '....kbBk....', '....kbBk....', '....kggk....', '....kkkk....'],
   skold: ['kkkkkkkkkkkk', 'kaaaawwaaaak', 'kaaaawwaaaak', 'kaaaawwaaaak', 'kawwwwwwwwak', 'kawwwwwwwwak', 'kaaaawwaaaak', '.kaaawwaaAk.', '.kaaawwaaAk.', '..kaawwaAk..', '...kawwAk...', '....kkkk....'],
   orb: ['....kkkk....', '..kkaaaakk..', '.kaaaaaaaAk.', '.kawwaaaaAk.', 'kaawwaaaaaAk', 'kaaaaaaaaaAk', '.kaaaaaaaAk.', '.kAaaaaaAAk.', '..kkAAAAkk..', '...kkkkkk...', '..kggggggk..', '..kkkkkkkk..'],

@@ -3,7 +3,7 @@ export const input = { mx: 0, my: 0, lx: 0, ly: 0, attack: false, jumpHeld: fals
 export const press = k => { input.q[k] = performance.now(); };
 export const take = (k, keep = 170) => { const t = input.q[k]; if (t && performance.now() - t < keep) { input.q[k] = 0; return true; } return false; };
 const keys = new Set();
-const MAP = { Space: 'jump', ShiftLeft: 'roll', ShiftRight: 'roll', KeyE: 'use', KeyQ: 's1', KeyR: 's2', Digit1: 's1', Digit2: 's2', KeyF: 'potion', KeyI: 'bag', Tab: 'bag', KeyM: 'map', Escape: 'menu', KeyT: 'target', Digit3: 's3', KeyG: 's3', KeyX: 'rid', KeyK: 'trad', KeyC: 'sam', KeyV: 'djur', KeyJ: 'upp', KeyP: 'van', KeyB: 'fras', Digit4: 'f4', Digit5: 'f5', Digit6: 'f6' };
+const MAP = { Space: 'jump', ShiftLeft: 'roll', ShiftRight: 'roll', KeyE: 'use', KeyQ: 's1', KeyR: 's2', Digit1: 's1', Digit2: 's2', KeyF: 'potion', KeyI: 'bag', Tab: 'bag', KeyM: 'map', Escape: 'menu', KeyT: 'target', Digit3: 's3', KeyG: 's3', KeyX: 'rid', KeyK: 'trad', KeyC: 'sam', KeyV: 'djur', KeyJ: 'upp', KeyP: 'van', KeyB: 'fras', KeyH: 'jk', Digit4: 'f4', Digit5: 'f5', Digit6: 'f6' };
 
 export function setup(canvas, ui) {
   const stick = ui.stick, knob = ui.knob; let sid = null, sx = 0, sy = 0; const look = new Map();

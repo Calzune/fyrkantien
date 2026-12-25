@@ -1,6 +1,6 @@
 // Flikarna: färdighetsträd, samling, djur. Läggs till på Hud.
 import { icon, itemIcon } from './icons.js';
-import { UNIKA, UNIK, KRAFT, SETS, SETC, KLOSS, ELEM } from './unika.js';
+import { UNIKA, UNIK, KRAFT, SETS, SETC, KLOSS, ELEM, MOD } from './unika.js';
 import { TRAD, KRAV, VALRAD, used, left, kan, annan, nodText } from './trad.js';
 import { FormagorUI } from './formagor.js';
 import { DJUR } from './resor.js';
@@ -12,6 +12,7 @@ import { UPP, SEGEL } from './folk.js';
 import { uppInfo } from './uppdrag.js';
 import { VATTAR } from './hemligt.js';
 import { GROTTOR } from './grottor.js';
+import { rivNamn } from './rival.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const FL = [['bag', 'Ryggsäck'], ['trad', 'Träd'], ['sam', 'Samling'], ['djur', 'Djur'], ['upp', 'Uppdrag'], ['karta', 'Karta'], ['van', 'Vänner']];
@@ -65,10 +66,13 @@ export const Paneler = {
     const g = this.g, s = g.s, S = s.upp, N = Object.keys(UPP).length, klara = Object.values(S).filter(q => q.st === 3).length; $('upp-antal').innerHTML = `<b>${klara}</b> av ${N} klara`; const nu = Object.keys(S).filter(k => S[k].st < 3 && UPP[k]).sort((a, b) => S[b].st - S[a].st), vill = g.uppLediga();
     const kort = (k, t, sub, on, c = '') => { const b = el('button', 'uppkort' + (on ? ' vald' : '') + (this.uppV === k ? ' oppen' : '') + c, `<b>${esc(t)}</b><span>${esc(sub)}</span>`); b.onclick = () => { play('ui'); this.uppV = k; this.drawUpp(); }; return b; }, f0 = s.folj; s.folj = null; const H = g.goal(); s.folj = f0;
     const L = [el('h3', '', 'Äventyret'), kort('!huvud', H.t, H.sub || '', !s.folj)]; if (nu.length || s.skatt) L.push(el('h3', '', 'Pågår')); for (const k of nu) { const m = g.uppMal(k); L.push(kort(k, UPP[k].n, m ? m.t : '', s.folj === k, S[k].st === 2 ? ' klart' : '')); } if (s.skatt) L.push(kort('!skatt', 'Skattkarta', 'Gräv vid krysset', s.folj === '!skatt'));
+    if (s.riv.length || s.tappat) { L.push(el('h3', '', 'Rivaler')); if (s.tappat) L.push(kort('!mynt', 'Dina mynt', `${s.tappat.n} mynt ligger kvar`, s.folj === '!mynt')); for (const r of s.riv) L.push(kort('!riv' + r.i, rivNamn(r), `Har slagit dig ${r.v === 1 ? 'en gång' : r.v + ' gånger'}`, s.folj === '!riv' + r.i)); }
     if (vill.length) { L.push(el('h3', '', 'Vill ha hjälp')); for (const k of vill) { const I = uppInfo(UPP[k].vem); L.push(kort('?' + k, I.n, `${I.by}, nivå ${UPP[k].L}`, s.folj === '?' + k)); } }
     L.push(el('h3', '', 'Hemligheter'), kort('!vatt', `${s.vatt.length} av ${VATTAR.length} vättar`, 'Små typer med röd mössa'), kort('!grott', `${GROTTOR.filter(q => g.tagen(q.id)).length} av ${GROTTOR.length} stora grottor`, 'Och hur många små som helst')); if (klara) { L.push(el('h3', '', 'Klart')); for (const k in S) if (S[k].st === 3 && UPP[k]) L.push(kort(k, UPP[k].n, uppInfo(UPP[k].vem).n)); }
     const top = $('upp-lista').scrollTop; $('upp-lista').replaceChildren(...L); $('upp-lista').scrollTop = top; const D = $('upp-info'), k = this.uppV, folj = (v, t = 'Följ', extra) => { const b = el('button', 'bra', s.folj === v ? 'Följs nu' : t); b.disabled = s.folj === v; b.onclick = () => { s.folj = v; play('ui'); g.hud.quest(g); g.persist(); this.drawUpp(); }; const d = el('div', 'knappar'); if (extra) d.append(extra); d.append(b); D.append(d); }, brev = (t, fn) => { const b = el('button', 'bra', t); b.onclick = () => { if (g.boss || g.p.dead) { g.hud.toast('Duvan vägrar flyga just nu.'); play('no'); return; } this.close(1); fn(); }; return b; };
     if (k === '!huvud') { D.innerHTML = `<h3>Äventyret</h3><p class="stark">${esc(H.t)}</p><p>${esc(H.sub || '')}</p>`; folj(null, 'Följ', g.duva() && /^Prata med Moster/.test(H.t) ? brev('Läs Mosters brev', () => g.hud.talk(g, 'moster')) : null); return; } if (k === '!skatt' && s.skatt) { D.innerHTML = '<h3>Skattkarta</h3><p>Krysset är utritat på din karta. Gräv tills det säger klonk.</p>'; folj('!skatt'); return; }
+    if (k === '!mynt' && s.tappat) { D.innerHTML = `<h3>Dina mynt</h3><p>När du svimmar ramlar en tiondel av mynten ur fickan. Prylarna har du alltid kvar.</p><p>Svimmar du igen innan du har hämtat påsen är den borta.</p>`; folj(k); return; }
+    { const r = k && s.riv.find(r => '!riv' + r.i === k); if (r) { D.innerHTML = `<h3>${esc(rivNamn(r))}</h3><small>${esc(r.tn)}, nivå ${Math.max(r.L, s.level)}</small><p>${esc(r.m.map(m => MOD[m][0]).join(', '))}. Blir starkare för varje gång den vinner.</p><p>Den stannar gärna där den slog dig. Kommer du inte dit så letar den upp dig.</p><p>Slår du den får du pokalen, och ett riktigt fynd.</p>`; folj(k); return; } }
     if (k === '!vatt') { D.innerHTML = '<h3>Vättar</h3><p>Tolv vättar gömmer sig i världen. Lyssna efter fniss.</p><p>4 funna: ett ovanligt fynd. 8 funna: en skärm. Alla: något stort att rida på.</p>' + VATTAR.map(v => `<p class="setrad${s.vatt.includes(v.id) ? ' pa' : ''}">${s.vatt.includes(v.id) ? esc(v.n) : esc(v.tips)}</p>`).join(''); return; }
     if (k === '!grott') { D.innerHTML = '<h3>Grottor</h3><p>Leta efter kullar med en port. Nyckeln till den stora salen finns alltid i ett av rummen. När härskaren har fallit och ni har gått därifrån rasar grottan om, och då är allt nytt.</p>' + GROTTOR.map(q => `<p class="setrad${g.tagen(q.id) ? ' pa' : ''}">${esc(q.n)}, nivå ${q.L}${g.gro(q.id) & 8 ? ', lönnrummet hittat' : ''}</p>`).join(''); return; }
     if (k && k[0] === '?' && vill.includes(k.slice(1))) { const U = UPP[k.slice(1)], I = uppInfo(U.vem); D.innerHTML = `<h3>${esc(I.n)}</h3><small>${esc(I.by)}, bäst från nivå ${U.L}</small><p class="citat">${esc(U.start[0])}</p><p>Gå dit och hör resten.</p>`; folj(k, 'Visa vägen'); return; }
