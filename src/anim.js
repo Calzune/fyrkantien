@@ -36,6 +36,26 @@ function hugg(a, k, t, p) {
   else { hall(p.armR, p.weapon, v, 1, upp, lie ? (upp ? 1 : k === 'h2' ? -1 : 1) : 0); if (lie || upp) { rikt(mA, v[0] * .6 + (upp ? -.35 : -.75), v[1] - .1, 1); p.armL.quaternion.setFromUnitVectors(NER, mA); } else p.armL.rotation.set(-.25 + v[4] * .5, 0, .35); }
   p.torso.rotation.y = v[4]; p.torso.rotation.x = v[5];
 }
+// Munkens rörelser: rak höger, rak vänster, rundspark, uppercut, hundra slag, flygande spark, stamp och andetag
+const puls = (t, a, b, c) => t <= a || t >= c ? 0 : t < b ? ease((t - a) / (b - a)) : 1 - ease((t - b) / (c - b));
+const MUNK = {
+  j1(p, t) { const q = puls(t, .08, .42, .95), r = Math.max(0, 1 - t * 5) * .25; p.armR.rotation.set(lerp(-1.25, -1.62, q) + r, lerp(.35, -.55, q), 0); p.armR.position.z += .3 * q - .12 * (1 - q); p.armL.rotation.set(-1.7, -.55, .15); p.armL.position.z -= .06; p.torso.rotation.set(.1 + .12 * q, .62 * q - .3 * (1 - q), 0); p.legR.rotation.x = -.35 * q; p.legL.rotation.x = .4 * q; },
+  j2(p, t) { const q = puls(t, .08, .42, .95); p.armL.rotation.set(lerp(-1.25, -1.62, q), lerp(-.35, .55, q), 0); p.armL.position.z += .3 * q - .12 * (1 - q); p.armR.rotation.set(-1.7, .55, -.15); p.armR.position.z -= .06; p.torso.rotation.set(.1 + .12 * q, -.62 * q + .3 * (1 - q), 0); p.legL.rotation.x = -.35 * q; p.legR.rotation.x = .4 * q; },
+  spark(p, t, B) { const q = puls(t, .1, .42, .85); B.rotation.y = -6.283 * ease(Math.min(1, t / .82)); B.position.y = .12 * q; p.legR.rotation.set(-1.55 * q, 0, -.25 * q); p.legL.rotation.x = .12 * q; p.torso.rotation.set(-.4 * q, 0, .15 * q); p.armR.rotation.set(-.5, 0, -1.1 * q - .1); p.armL.rotation.set(-.6, 0, 1.1 * q + .1); },
+  upp(p, t, B) { const a = puls(t, 0, .24, .44), q = puls(t, .3, .52, 1); B.position.y = -.12 * a + .42 * q; p.torso.rotation.set(.42 * a - .28 * q, -.6 * a + .55 * q, 0); p.armR.rotation.set(lerp(-.2 + .7 * a, -3, q), 0, -.1); p.armR.position.y += .1 * q; p.armL.rotation.set(-1.2 * (1 - q), -.5, .3 + .4 * q); p.legR.rotation.x = -.5 * a - 1.1 * q; p.legL.rotation.x = .3 * a + .3 * q; },
+  fury(p, t) { const u = t * 40, s = Math.sin(u), r = Math.max(0, s), l = Math.max(0, -s), y = Math.sin(u * .37) * .3; p.armR.rotation.set(-1.35 - .25 * r + y * r, .3 - .8 * r, 0); p.armR.position.z += .34 * r - .1; p.armL.rotation.set(-1.35 - .25 * l - y * l, -.3 + .8 * l, 0); p.armL.position.z += .34 * l - .1; p.torso.rotation.set(.22, .5 * s, 0); p.legR.rotation.x = -.45; p.legL.rotation.x = .55; },
+  fspark(p, t, B) { const q = puls(t, -.1, .2, 1.3); B.rotation.x = -.62 * q; B.position.y = .35 * q; p.legR.rotation.set(-1.05 * q, 0, 0); p.legL.rotation.set(.75 * q, 0, 0); p.torso.rotation.set(.2 * q, .35 * q, 0); p.armR.rotation.set(.7 * q, 0, -.7 * q); p.armL.rotation.set(-1.1 * q, 0, .3 * q); },
+  stamp(p, t, B) { const a = puls(t, 0, .36, .5), q = puls(t, .44, .56, 1.1); B.position.y = .3 * a - .1 * q; p.legR.rotation.x = -1.5 * a - .2 * q; p.torso.rotation.set(-.15 * a + .4 * q, 0, 0); p.armR.rotation.set(-2.6 * a - .5 * q, 0, -.4 - .6 * q); p.armL.rotation.set(-2.6 * a - .5 * q, 0, .4 + .6 * q); },
+  andas(p, t) { const q = Math.sin(Math.min(1, t) * 3.14); p.armR.rotation.set(-.4 - 2.2 * q, .3 * q, -1.2 * q * (1 - q) * 2 - .1); p.armL.rotation.set(-.4 - 2.2 * q, -.3 * q, 1.2 * q * (1 - q) * 2 + .1); p.torso.rotation.set(-.14 * q, 0, 0); if (p.head) p.head.rotation.x = -.25 * q; },
+};
+// Druidens djur: tassar, ramslag, bett. Björnen reser sig på bakbenen
+function djurslag(a, k, t, p, B) {
+  const res = q => { B.rotation.x = -q; B.position.y += Math.sin(Math.max(0, q)) * .62; };
+  if (k === 'tass' || k === 'tass2') { const u = puls(t, 0, .3, .52), h = puls(t, .36, .5, 1), f = k === 'tass' ? p.fr : p.fl, g = k === 'tass' ? p.fl : p.fr, m = k === 'tass' ? 1 : -1; res(.5 * u + .16 * h); f.rotation.set(-2 * u - .2 * h, 0, m * (-.5 * u + .7 * h)); g.rotation.x = -.5 * u; B.rotation.y = m * (-.3 * u + .42 * h); p.head.rotation.set(-.1 * u + .2 * h, 0, 0); }
+  else if (k === 'ram') { const u = puls(t, 0, .42, .56), h = puls(t, .5, .6, 1.05); res(1.05 * u - .12 * h); p.fr.rotation.set(-2.2 * u + .2 * h, 0, -.3 * u); p.fl.rotation.set(-2.2 * u + .2 * h, 0, .3 * u); p.head.rotation.set(-.35 * u + .5 * h, 0, 0); }
+  else if (k === 'bit') { const u = puls(t, 0, .24, .5), h = puls(t, .3, .5, 1); B.rotation.x = -.18 * u + .16 * h; B.position.z = -.12 * u + .42 * h; p.head.rotation.set(-.75 * u + .4 * h, 0, .5 * h * (a.sida = t < .05 ? -(a.sida || 1) : a.sida || 1)); p.fr.rotation.x = p.fl.rotation.x = -.9 * u - .5 * h; p.br.rotation.x = p.bl.rotation.x = .7 * h; }
+  else { const u = puls(t, 0, .45, 1); res(.6 * u); p.fr.rotation.x = p.fl.rotation.x = -1.3 * u; p.head.rotation.x = -.7 * u; }
+}
 const SLASH = {
   h1: [[0, -.4, 0, -.2, 1.25, 0, 0], [.28, -2.5, .2, -.5, .5, -.75, -.06], [.5, -1.2, -.7, .3, 1.7, .65, .2], [.72, -.75, -.9, .45, 1.8, .7, .16], [1, -.2, 0, 0, 1.25, 0, 0]],
   stot: [[0, -.3, 0, -.1, 1.2, 0, 0], [.27, .6, 0, -.2, .95, -.7, -.05], [.44, -1.55, 0, .1, 3.05, .6, .28], [.7, -1.4, 0, .1, 2.9, .5, .2], [1, -.2, 0, 0, .5, 0, 0]],
@@ -50,7 +70,12 @@ export function animate(a, s, dt) {
     const A = .75 * W; p.fr.rotation.x = sn * A; p.bl.rotation.x = sn * A; p.fl.rotation.x = -sn * A; p.br.rotation.x = -sn * A; B.position.y = Math.abs(cs) * .05 * W; p.torso.rotation.x = 0;
     p.head.rotation.set(s.eat ? .9 : br * .05 + (s.bite ? -.6 + s.bite * 1.2 : 0), Math.sin(a.it * .5) * .25 * (1 - W), 0); if (p.tail) p.tail.rotation.set(.35 + br * .08 - W * .25, Math.sin(a.it * 5) * .35, 0); if (p.wL) { const f = Math.sin(a.it * (W > .2 || s.air ? 16 : 4)) * (W > .2 || s.air ? .7 : .2) + .25; p.wR.rotation.z = f; p.wL.rotation.set(0, Math.PI, f); }
     if (s.air) { p.fr.rotation.x = p.fl.rotation.x = -.9; p.br.rotation.x = p.bl.rotation.x = .9; }
+    if (s.atk && p.fr) djurslag(a, s.atk.k, s.atk.t, p, B);
     if (a.boss) { const q = s.wind || 0, h = s.hit ? Math.min(1, s.hit * 3) : 0; p.torso.rotation.x = -.2 * q + .22 * h * (s.air ? 0 : 1) + br * .015; p.head.rotation.x = -.35 * q + .35 * h; B.position.y -= q * .5; }
+  } else if (a.kind === 'orn') { // svävar strax över marken, flaxar uppåt och glider med spända vingar
+    const upp = s.fly === 1 && (s.sv || 0) > 1, glid = s.fly === 2 || s.fly === 1 && !upp, k = s.atk ? s.atk.k : '', t = s.atk ? s.atk.t : 0; a.fl = (a.fl || 0) + dt * (upp ? 19 : glid ? 3 : 7.5 + spd * .5); let f = glid ? .14 + Math.sin(a.fl) * .07 : Math.sin(a.fl) * (upp ? .85 : .6) + .12, fr = 0, dyk = 0;
+    if (k === 'dyk') { dyk = puls(t, -.15, .3, .95); f = lerp(f, -.1, dyk); fr = -1.05 * dyk; } else if (k === 'fjad') { const u = puls(t, 0, .24, .42), h = puls(t, .3, .44, 1); f = lerp(f, 1.15, u) - .75 * h; fr = -.35 * u + .5 * h; } else if (k) { const u = puls(t, 0, .4, 1); f = lerp(f, 1, u); }
+    p.wL.rotation.set(0, -fr, f); p.wR.rotation.set(0, -fr, Math.PI - f); p.torso.rotation.set((glid ? .12 : .2 + W * .3) + .85 * dyk - (k === 'fjad' ? .35 * puls(t, 0, .25, .5) : 0), 0, 0); p.head.rotation.set(-p.torso.rotation.x * .7 + br * .04, Math.sin(a.it * .5) * .25 * (1 - W), 0); B.position.y = (glid ? 0 : -Math.cos(a.fl) * .1) + br * .05;
   } else if (a.kind === 'fly') {
     const f = Math.sin(a.it * 46) * .55; if (p.wR) { p.wL.rotation.set(0, 0, .35 + f); p.wR.rotation.set(0, Math.PI, .35 + f); } B.position.y = br * .06; p.torso.rotation.set(.12 * W + (s.wind ? -.55 * s.wind : 0) + (s.hit ? .5 : 0), 0, 0); if (p.head) p.head.rotation.set(br * .06, Math.sin(a.it * .7) * .2 * (1 - W), 0);
     if (p.armR) { const q = a.it * 1.7; p.armR.position.y = p.armR.userData.rest[1] + Math.sin(q) * .08 + (s.wind || 0) * .5; p.armL.position.y = p.armL.userData.rest[1] + Math.cos(q) * .08 + (s.wind || 0) * .5; p.armR.rotation.y = p.armL.rotation.y = q; }
@@ -66,13 +91,13 @@ export function animate(a, s, dt) {
     for (let i = 0; i < 3; i++) { p['l' + i].rotation.z = Math.sin(a.ph * 1.6 + i * 2.1) * .35 * W; p['l' + i].rotation.y = Math.cos(a.ph * 1.6 + i * 2.1) * .4 * W; p['r' + i].rotation.y = Math.PI + Math.cos(a.ph * 1.6 + i * 2.1 + 3.1) * .4 * W; p['r' + i].rotation.z = Math.sin(a.ph * 1.6 + i * 2.1 + 3.1) * .35 * W; }
     p.torso.rotation.x = s.wind ? .12 * s.wind : 0; p.head.rotation.x = br * .05 + (s.wind ? .5 * s.wind : 0) - (s.hit && a.boss ? Math.min(1, s.hit * 3) * .55 : 0); const bz = a.boss ? 3.4 : 1; B.position.z = s.wind ? (-.35 * s.wind + Math.sin(a.it * 40) * .03) * bz : 0; B.position.y = Math.abs(sn) * .03 * W * bz;
   } else {
-    const big = a.heavy ? .55 : .5 + .55 * run, A = big * W;
+    const big = a.heavy ? .55 : .5 + .55 * run, A = big * W; if (a.nv) { a.nv = 0; for (const q of ['armR', 'armL']) p[q].position.fromArray(p[q].userData.rest); }
     p.legR.rotation.set(sn * A, 0, 0); p.legL.rotation.set(-sn * A, 0, 0); const by = Math.abs(cs) * (.03 + .06 * run) * W; const S = a.boss ? 6 : a.heavy ? 1.6 : 1;
     p.torso.position.y = p.torso.userData.rest[1] + by * S + br * .008 * S * (1 - W); p.torso.rotation.set(.05 * W + run * .16, sn * .1 * W, a.heavy ? sn * .05 * W : 0);
     p.armR.rotation.set(-sn * A * .9 - .08, 0, -.07 - br * .02); p.armL.rotation.set(sn * A * .9 - .08, 0, .07 + br * .02); if (p.head) p.head.rotation.set(-run * .1 + br * .015, Math.sin(a.it * .45) * .16 * (1 - W), 0);
-    if (a.fri) { a.fri = 0; p.weapon.rotation.set(1.25, 0, 0); if (a.wk === 'dolk' || a.wk === 'kastkniv') p.off.rotation.set(1.25, 0, 0); }
-    if (p.weapon) p.weapon.rotation.x = a.wk === 'stav' || a.wk === 'lie' ? 0 : a.wk === 'spjut' ? .42 : 1.25 + W * .1;
-    if (a.wk === 'bage' && !s.ride) { p.armL.rotation.x = lerp(p.armL.rotation.x, -.5, .6); }
+    if (a.fri) { a.fri = 0; p.weapon.rotation.set(a.wk === 'nave' ? 0 : 1.25, 0, 0); if (a.wk === 'dolk' || a.wk === 'kastkniv') p.off.rotation.set(1.25, 0, 0); }
+    if (p.weapon) p.weapon.rotation.x = a.wk === 'stav' || a.wk === 'lie' || a.wk === 'gren' || a.wk === 'nave' ? 0 : a.wk === 'spjut' ? .42 : 1.25 + W * .1;
+    if ((a.wk === 'bage' || a.wk === 'slunga') && !s.ride) { p.armL.rotation.x = lerp(p.armL.rotation.x, -.5, .6); }
     if (s.air && !s.ride) { p.legR.rotation.x = -.7; p.legL.rotation.x = .35; p.armR.rotation.z = -.9; p.armL.rotation.z = .9; }
     if (s.swim) { p.torso.rotation.x = .9 * W + .15; p.legR.rotation.x = Math.sin(a.it * 9) * .5 + .5 * W; p.legL.rotation.x = -Math.sin(a.it * 9) * .5 + .5 * W; p.armR.rotation.set(-1.6 + Math.sin(a.it * 4) * 1.1, 0, -.5); p.armL.rotation.set(-1.6 - Math.sin(a.it * 4) * 1.1, 0, .5); p.head.rotation.x = -.7 * W; }
     if (s.ride > 1) { p.torso.rotation.set(.1 + run * .14, s.ride > 2 ? .7 : 0, Math.sin(a.it * 3) * .06); p.armR.rotation.set(-.2, 0, -1.25 + Math.sin(a.it * 3.4) * .25); p.armL.rotation.set(-.2, 0, 1.25 + Math.sin(a.it * 3.4) * .25); if (s.ride > 2) { p.legR.rotation.set(-.35, 0, -.3); p.legL.rotation.set(.3, 0, .3); p.torso.position.y = p.torso.userData.rest[1] - .05; } }
@@ -83,12 +108,13 @@ export function animate(a, s, dt) {
     if (s.hit) { const q = s.hit; if (a.heavy) { p.armR.rotation.set(lerp(-3, -.75, Math.min(1, q * 4)), 0, 0); p.armL.rotation.set(lerp(-3, -.75, Math.min(1, q * 4)), 0, 0); p.torso.rotation.x = lerp(-.22, .42, Math.min(1, q * 4)); } else { p.armR.rotation.set(lerp(-2.6, -.6, Math.min(1, q * 4)), 0, 0); p.torso.rotation.x = lerp(-.2, .35, Math.min(1, q * 4)); } }
     if (s.atk) {
       const t = s.atk.t, k = s.atk.k;
-      if (k === 'shot') { const q = t < .45 ? t / .45 : Math.max(0, 1 - (t - .45) * 6); p.torso.rotation.y = -.9; p.head.rotation.y = .8; p.armL.rotation.set(-1.5, .9, 0); p.off.rotation.set(1.55, 0, 0); p.armR.rotation.set(-1.45, .35 - q * .7, -.3 * q); }
+      if (k === 'shot') { const q = t < .45 ? t / .45 : Math.max(0, 1 - (t - .45) * 6); p.torso.rotation.y = -.9; p.head.rotation.y = .8; p.armL.rotation.set(-1.5, .9, 0); p.off.rotation.set(a.wk === 'slunga' ? 1.7 : 1.55, 0, 0); p.armR.rotation.set(-1.45, .35 - q * .7, -.3 * q); }
       else if (k === 'spin') { B.rotation.y = -t * 6.283 * 2; a.fri = 1; hall(p.armR, p.weapon, [-1.5, .05, -1.45, .04], 1, 0, a.wk === 'lie' ? 1 : 0); if (a.wk === 'dolk') hall(p.armL, p.off, [-1.5, .05, -1.45, .04], -1); else p.armL.rotation.set(-.4, 0, 1.3); p.torso.rotation.x = .1; }
       else if (k === 'leap') { hugg(a, k, t, p); p.legR.rotation.x = -.9 * (1 - Math.min(1, t * 1.6)); }
+      else if (MUNK[k]) { a.nv = 1; MUNK[k](p, t, B); }
       else if (HUGG[k]) hugg(a, k, t, p);
       else { const K = SLASH[k] || SLASH.h1, v = key(t, K); p.armR.rotation.set(v[0], v[1], v[2]); p.weapon.rotation.x = v[3]; p.torso.rotation.y = v[4]; p.torso.rotation.x = v[5]; if (a.wk === 'dolk' || a.wk === 'kastkniv') { p.armL.rotation.set(k === 'h2' ? v[0] : -.8, -v[1], -v[2]); } }
-    } else if (a.wk === 'bage') p.off.rotation.set(.35, 0, 0); else if (a.wk === 'lie') { p.weapon.rotation.set(.1 - p.armR.rotation.x * .7, -.35, .2); p.armR.rotation.z -= .1; }
+    } else if (a.wk === 'bage') p.off.rotation.set(.35, 0, 0); else if (a.wk === 'slunga') p.off.rotation.set(1.1, 0, 0); else if (a.wk === 'nave') { const g = Math.max(0, 1 - W * 1.4); p.armR.rotation.x -= .75 * g; p.armL.rotation.x -= .95 * g; p.armR.rotation.y = .3 * g; p.armL.rotation.y = -.3 * g; } else if (a.wk === 'lie') { p.weapon.rotation.set(.1 - p.armR.rotation.x * .7, -.35, .2); p.armR.rotation.z -= .1; }
     if (a.wk === 'luta' || a.wk === 'bossa' || a.wk === 'trumma' || a.wk === 'bok') tvahand(a, s, p, br); else if (a.wk === 'lykta') p.weapon.rotation.set(-p.armR.rotation.x - p.torso.rotation.x + Math.sin(a.it * 2.7) * .08, 0, -p.armR.rotation.z);
   }
   if (s.roll !== undefined && s.roll >= 0) { B.rotation.x = s.roll * 6.283; const h = .95; B.position.y = h - Math.cos(s.roll * 6.283) * h * .72 - .27 * Math.sin(s.roll * Math.PI) - (h - h * .72) * 1; B.position.z = -Math.sin(s.roll * 6.283) * h * .72; const c = Math.sin(s.roll * Math.PI); if (p.legR) { p.legR.rotation.x = -1.6 * c; p.legL.rotation.x = -1.6 * c; p.armR.rotation.x = -1.4 * c; p.armL.rotation.x = -1.4 * c; } }

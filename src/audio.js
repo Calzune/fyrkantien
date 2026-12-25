@@ -31,6 +31,8 @@ const S = {
   ton0: () => klocka(392), ton1: () => klocka(494), ton2: () => klocka(587), ton3: () => klocka(784), fniss: () => [900, 1100, 980, 1250, 1050].forEach((f, i) => tone(f, f * 1.25, .06, 'triangle', .07, i * .075)),
   aska: () => { hiss(260, 40, 2.2, .5, .4, 0, 'lowpass'); hiss(900, 120, .5, .2, .4, .05, 'lowpass'); tone(60, 28, 1.6, 'sine', .25); },
   blad: () => hiss(2600, 5200, .07, .12, .8), fanga: () => { hiss(900, 400, .06, .2, .7); tone(420, 260, .06, 'triangle', .09); }, dunk: () => { tone(150, 62, .16, 'sine', .34); hiss(700, 200, .05, .2, .6); },
+  vral: () => { tone(130, 62, .7, 'sawtooth', .26); tone(98, 50, .8, 'sawtooth', .2, .04); hiss(420, 120, .7, .3, .6); }, yl: () => { tone(330, 620, .35, 'triangle', .15); tone(620, 600, .55, 'triangle', .14, .33); tone(600, 380, .5, 'triangle', .1, .86); }, rot: () => { hiss(300, 1100, .13, .26, .7); tone(110, 210, .12, 'square', .07); },
+  skepnad: () => { tone(180, 720, .28, 'triangle', .16); tone(270, 1080, .3, 'sine', .1, .05); hiss(500, 3200, .3, .16, .7); },
   talk: () => tone(300 + Math.random() * 160, 260 + Math.random() * 120, .055, 'square', .035),
 };
 export function play(n, gap = .04, styrka = 1) { if (eko.fn && styrka === 1) eko.fn(n); if (!ac || snd.vol <= 0 || ac.state !== 'running') return; const t = ac.currentTime; if (last[n] && t - last[n] < gap) return; if (t - bT > .06) { bT = t; bN = 0; } if (++bN > 5) return; // i en stor strid räcker det med fem nya ljud åt gången

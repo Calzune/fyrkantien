@@ -1,6 +1,8 @@
 // Kompisspelet i världen. Varje spelare räknar ut monstren som dök upp hos den själv, de andra ser dockor av dem.
 // Var och en kan bara själv ta skada, av det som syns på den egna skärmen. Därför känns slag och undanmanövrar rätt också på segt nät.
-import './klasser.js'; // figurerna måste finnas innan skotten får namn
+import './klasser.js';
+import { POPP } from './klasser2.js';
+import { skepI, SKEPL } from './skepnad.js'; // figurerna måste finnas innan skotten får namn
 import { ELS } from './slag2.js';
 import { rum, mig, MAXV } from './nat.js';
 import { TYPES } from './game.js';
@@ -24,8 +26,8 @@ const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if
 const N = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, H = (v, a, b, d = 0) => Math.round(N(v, a, b, d)), har = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), W = 6e6;
 export const ren = (s, n = 26) => String(s ?? '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 export const FRASER = ['Hit!', 'Hjälp!', 'Jätte här!', 'Tack!', 'Haha!', 'Vänta!'], ELF = { eld: '#ff9a3c', is: '#9be8ff', blixt: '#ffe66a', gift: '#a4e84a', runa: '#a7b2ff', natt: '#a06cff', ur: '#ff8a7a', guld: '#ffe9a0' }, VFARG = ['#ffd34d', '#ff8ad0', '#8df07a'];
-const ST = ['idle', 'chase', 'home', 'wind', 'strike', 'sleep', 'roar', 'walk', 'atk'], HORS = new Set(['swing', 'hit', 'crit', 'shot', 'cast', 'boom', 'slam', 'zap', 'roll', 'jump', 'frys', 'kross', 'splash', 'fyrv', 'heal', 'glide', 'level', 'legend', 'bite', 'surr', 'hona']);
-const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap', 'stot', 'kast', 'trum'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal', 'blad', 'kniv', 'bumr'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
+const ST = ['idle', 'chase', 'home', 'wind', 'strike', 'sleep', 'roar', 'walk', 'atk'], HORS = new Set(['swing', 'hit', 'crit', 'shot', 'cast', 'boom', 'slam', 'zap', 'roll', 'jump', 'frys', 'kross', 'splash', 'fyrv', 'heal', 'glide', 'level', 'legend', 'bite', 'surr', 'hona', 'vral', 'yl', 'rot', 'skepnad', 'dunk', 'smock']);
+const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap', 'stot', 'kast', 'trum', 'j1', 'j2', 'spark', 'upp', 'fury', 'fspark', 'stamp', 'andas', 'tass', 'tass2', 'ram', 'bit', 'fjad', 'dyk'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal', 'blad', 'kniv', 'bumr', 'fjader', 'ekollon', 'kotten', 'kivag'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
 for (const k of GEO) if (propGeo[k]) { const f = propGeo[k]; propGeo[k] = (...a) => { const g = f(...a); if (!g.nm) g.nm = [k, ...a]; return g; }; } // så att en kompis kan rita samma pil
 
 // Saker från en annan telefon litar vi inte på: allt okänt stryks och siffrorna får rimliga tak
@@ -76,7 +78,7 @@ export const Kompis = {
     if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) { this.svBort(y); this.scene.remove(y.root); } a.root.visible = false; g.elk = ELF[i.o.weapon.look] || '#ffffff'; this.scene.add(a.root); g.a = a; }
     if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } { const hk = JSON.stringify(i.hast); if (g.hastK !== hk) { if (g.hm) this.scene.remove(g.hm.root); g.hm = null; g.hast = i.hast; g.hastK = hk; } } this.hud.natRita();
   },
-  vanStad(g) { if (g.a) this.svBort(g.a); this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar]) if (m) this.scene.remove(m.root || m); },
+  vanStad(g) { if (g.a) this.svBort(g.a); this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar, g.fa]) if (m) this.scene.remove(m.root || m); },
   vanBort(pid) {
     const g = this.vanner.get(pid); if (!g) return; this.vanStad(g); this.vanner.delete(pid); this.hud.toast(`${g.namn} gick hem.`);
     for (const e of this.en) { if (e.mal === g) e.mal = null; if (e.fj !== pid || e.dead) continue; let b = null; for (const q of this.allaP()) if (dist(q, e) < 95 && (!b || this.fore(q.pid, b.pid))) b = q; if (b === this.jag) this.taOver(e); else if (b) { e.fj = b.pid; e.tyst = 0; } } this.hud.natRita();
@@ -91,10 +93,10 @@ export const Kompis = {
     for (const g of this.vanner.values()) {
       if (!g.sett) continue; const t = T - g.at, A = g.as; if (t < .3) { g.nx += g.nvx * dt; g.nz += g.nvz * dt; g.ny += g.nvy * dt; } const q = Math.hypot(g.nx - g.x, g.ny - g.y, g.nz - g.z); if (q > 9) { g.x = g.nx; g.y = g.ny; g.z = g.nz; } else { g.x += (g.nx - g.x) * k; g.y += (g.ny - g.y) * k; g.z += (g.nz - g.z) * k; } g.vx = g.nvx; g.vz = g.nvz; g.yaw += angD(g.yaw, g.nyaw) * (1 - Math.exp(-dt * 15)); g.d = dist(g, j); g.kall = 0;
       const F = g.f, sp = t < .4 ? Math.hypot(g.nvx, g.nvz) : 0, rid = F & 16, r = g.a.root; g.syns = g.d < 92 && this.t.ready(fl(g.x), fl(g.z)); r.visible = g.syns; if (g.dead) g.dead += dt; if (g.rollT > 0) g.rollT -= dt;
-      if (!g.syns) { for (const m of [g.pa, g.hm, g.kar]) if (m) (m.root || m).visible = false; continue; }
+      if (!g.syns) { for (const m of [g.pa, g.hm, g.kar, g.fa]) if (m) (m.root || m).visible = false; continue; }
       A.speed = F & 6 ? 0 : sp; A.air = !(F & 1) && !(F & 14); A.swim = !!(F & 8) && !rid; A.climb = F & 4 ? sp + Math.abs(g.nvy) > .6 ? 2 : 1 : 0; A.glide = !!(F & 2); A.lean = 0; A.dead = g.dead || undefined; A.roll = g.rollT > 0 ? 1 - g.rollT / .44 : -1; if (g.atkT !== undefined) { g.atkT += dt / g.atkD; A.atk = g.atkT < 1 ? { k: g.atkK, t: g.atkT } : null; if (g.atkT >= 1) g.atkT = undefined; }
       A.ride = rid ? !(F & 512) && g.hm && g.hm.std || 1 : 0; const s = this.vanRid(g, dt, sp); r.position.set(g.x, g.y + s, g.z); r.rotation.y = g.yaw; r.scale.setScalar(g.sc || 1); g.a.p.glider.visible = !!(F & 2); g.a.flash = Math.max(0, (g.a.flash || 0) - dt * 6); g.sh = (g.sh || 0) - dt; if (g.sh <= 0) { g.sh = .3; g.shT = this.t.shade(g.x, g.y, g.z); } g.a.shade += ((g.shT ?? 1) - g.a.shade) * Math.min(1, dt * 8);
-      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.sving(g.a, A, dt, g.elk || '#ffffff', 3); this.vanDjur(g, dt); this.vanTrupp(g, dt);
+      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.sving(g.a, A, dt, g.elk || '#ffffff', 3); this.skepVan(g, A, dt); this.vanDjur(g, dt); this.vanTrupp(g, dt);
     }
   },
   vanRid(g, dt, sp) { // riddjuret eller badkaret under en kompis
@@ -134,7 +136,7 @@ export const Kompis = {
   utFx(m) { if (this.utX.length < 44) this.utX.push(m.map(v => typeof v === 'number' ? Math.abs(v) > 2e4 ? Math.round(v) : r2(v) : v)); },
   utLage() {
     const j = this.jag, st = this.st, X = this.utX; this.utX = []; const F = (j.ground ? 1 : 0) | (j.glide ? 2 : 0) | (j.climb ? 4 : 0) | (j.wet ? 8 : 0) | (this.riding ? 16 : 0) | (j.roll > 0 ? 32 : 0) | (j.dead ? 64 : 0) | (j.hide > 0 ? 128 : 0) | (this.paused ? 256 : 0) | (this.riding && j.wet ? 512 : 0) | (j.sten > 0 ? 1024 : 0) | (j.vrede > 0 ? 2048 : 0);
-    const p = ['p', r2(j.x), r2(j.y - j.lift), r2(j.z), r2(j.yaw), r2(j.vx), r2(j.vy), r2(j.vz), r2(j.hp / st.hp), F, this.atkN, this.atkK[0], r2(this.atkK[1]), j.sc || 1, Math.round(this.tod * 1e4) / 1e4]; this.fjN = (this.fjN || 0) + 1; for (const g of this.vanner.values()) { if (g.borta || (!g.sett || g.d > 140) && this.fjN % 7) continue; this.nat.snabb(g.pid, X.length && g.d < 60 ? [p, ['x', X]] : [p]); }
+    const p = ['p', r2(j.x), r2(j.y - j.lift), r2(j.z), r2(j.yaw), r2(j.vx), r2(j.vy), r2(j.vz), r2(j.hp / st.hp), F, this.atkN, this.atkK[0], r2(this.atkK[1]), j.sc || 1, Math.round(this.tod * 1e4) / 1e4, skepI(j.form) + (j.form && j.formX > 1 ? 8 : 0)]; this.fjN = (this.fjN || 0) + 1; for (const g of this.vanner.values()) { if (g.borta || (!g.sett || g.d > 140) && this.fjN % 7) continue; this.nat.snabb(g.pid, X.length && g.d < 60 ? [p, ['x', X]] : [p]); }
   },
   utFiender() {
     for (const e of this.en) if (!e.fj && !e.nid && !e.dead) { e.nid = `${this.nidB}:${++this.nidN}`; this.nid.set(e.nid, e); e.vet = new Set(); }
@@ -190,7 +192,7 @@ export const Kompis = {
   },
   inLage(pid, m) {
     const g = this.vanner.get(pid), x = N(m[1], -W, W, NaN), y = N(m[2], -40, 500, NaN), z = N(m[3], -W, W, NaN); if (isNaN(x + y + z)) return; const T = nu(); g.nx = x; g.ny = y; g.nz = z; g.nyaw = N(m[4], -1e5, 1e5); g.nvx = N(m[5], -45, 45); g.nvy = N(m[6], -45, 45); g.nvz = N(m[7], -45, 45); g.at = T; if (!g.sett) { g.sett = 1; g.x = x; g.y = y; g.z = z; g.d = dist(g, this.jag); } if (g.d > 140) { g.x = x; g.y = y; g.z = z; }
-    const hp = N(m[8], 0, 1, 1), F = H(m[9], 0, 65535); if (hp < g.hp - .005 && g.a) g.a.flash = 1; g.hp = hp; if (F & 32 && !(g.f & 32)) g.rollT = .44; g.f = F; g.ground = !!(F & 1); if (g.ground) g.fast = [x, y, z]; g.dead = F & 64 ? g.dead || .01 : 0; g.hide = F & 384 ? 1 : 0; const n = H(m[10], 0, 1e9); if (n !== g.atkN) { g.atkN = n; g.atkK = ATK[H(m[11], 0, ATK.length - 1)]; g.atkD = N(m[12], .1, 2, .4); g.atkT = 0; } g.sc = N(m[13], .5, 2, 1); g.tod = N(m[14], 0, 1, this.tod);
+    const hp = N(m[8], 0, 1, 1), F = H(m[9], 0, 65535); if (hp < g.hp - .005 && g.a) g.a.flash = 1; g.hp = hp; if (F & 32 && !(g.f & 32)) g.rollT = .44; g.f = F; g.ground = !!(F & 1); if (g.ground) g.fast = [x, y, z]; g.dead = F & 64 ? g.dead || .01 : 0; g.hide = F & 384 ? 1 : 0; const n = H(m[10], 0, 1e9); if (n !== g.atkN) { g.atkN = n; g.atkK = ATK[H(m[11], 0, ATK.length - 1)]; g.atkD = N(m[12], .1, 2, .4); g.atkT = 0; } g.sc = N(m[13], .5, 2, 1); g.tod = N(m[14], 0, 1, this.tod); const sk = H(m[15], 0, 15); g.formI = Math.min(SKEPL.length, sk & 7); g.formX = sk & 8 ? 1.75 : 1;
   },
   inFiender(pid, l) {
     if (!Array.isArray(l)) return; const T = nu(), g = this.vanner.get(pid); for (const m of l.slice(0, 40)) {
@@ -207,6 +209,7 @@ export const Kompis = {
       if (!Array.isArray(m)) continue; const k = m[0], [, a, b, c, d, e, f, h] = m; if (k === 'f') this.fx(H(a, 0, 6), P(b), P(c), P(d), N(e, .1, 14, 1), col(f), N(h, .05, 8, .4), { yaw: N(m[8], -1e4, 1e4), arc: N(m[9], 0, 4), dir: N(m[10], -1, 1), tilt: N(m[11], -7, 7), l: N(m[12], 0, 40), a: N(m[13], 0, 1, 1), hog: m[14] ? 1 : 0, mv: m[15] || m[16] ? [N(m[15], -60, 60), N(m[16], -60, 60)] : undefined });
       else if (k === 'l') this.bolt(P(a), P(b), P(c), P(d), P(e), P(f), col(h), N(m[8], .03, .6, .1)); else if (k === 'b') this.burst(P(a), P(b), P(c), Math.min(26, H(d, 1, 60) * .6 | 0), col(e), N(f, 0, 16, 5), { w: N(h, 0, 6, .4), g: N(m[8], -20, 30, 14), up: N(m[9], 0, 9, 2), t: N(m[10], .1, 2, .5), s: N(m[11], .03, .6, .16), e: m[12] ? 1 : 0 });
       else if (k === 't') this.tell(H(a, 0, 3), P(b), P(c), P(d), N(e, .1, 14, 1), N(f, .1, 30, 1), N(h, -1e4, 1e4), N(m[8], .05, 4, .5), null, { good: 1 }); else if (k === 'j') { if (HORS.has(a) && nl++ < 5 && a !== 'level' && a !== 'legend') play(a, .05, .42 * (1 - g.d / 80)); }
+      else if (k === 'm') { if (POPP.includes(a) && this.hj.length < 170) this.popp(a, P(b), P(c), P(d), N(e, .2, 3, 1), N(f, .2, 4, .6), N(h, -7, 7), 1); }
       else if (k === 's') { const q = m[7], A = Array.isArray(q) ? q.slice(1, 3) : [], C = HEX.test(m[10]) ? m[10] : '#ffffff'; let geo; try { geo = Array.isArray(q) && GEO.includes(q[0]) && A.every(v => HEX.test(v)) ? propGeo[q[0]](...A) : propGeo.kula(C); } catch (_) { geo = propGeo.kula('#ffffff'); } if (this.shots.length < 60) { const M = this.mesh(geo, P(a), P(b), P(c)); M.scale.setScalar(N(m[8], .2, 4, 1)); this.shots.push({ vis: 1, m: M, x: P(a), y: P(b), z: P(c), vx: N(d, -80, 80), vy: N(e, -80, 80), vz: N(f, -80, 80), life: 0, max: N(m[9], .1, 3, 1), seen: new Set(), col: C, pierce: m[11] ? 1 : 0, splash: m[12] ? 1 : 0, home: N(m[13], 0, 9), t: this.nid.get(m[14]) }); } }
     }
   },

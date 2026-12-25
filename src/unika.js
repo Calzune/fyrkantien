@@ -1,4 +1,5 @@
 // Allt som är särskilt: krafter, unika föremål, uppsättningar och kraftklossar
+import { UNIKA2 } from './unika2.js';
 export const ELEM = { // element: namn, färg, mörk färg, siffrans klass
   eld: ['Eld', '#ff9a3c', '#e8542c'], is: ['Is', '#9fe4ff', '#5fb4e8'], blixt: ['Blixt', '#ffe66a', '#f0b020'], gift: ['Gift', '#a4e84a', '#4f9a2a'],
 };
@@ -66,6 +67,7 @@ export const UNIKA = [
   U('termo', 'rustning', null, 'Termosvästen', 'termos', 'eld', 'Håller kaffet varmt i sju dagar och dig i åtta sekunder.'), U('spagr', 'amulett', null, 'Spargrisen', 'gris', 'ros', 'Den som spar, den smäller.'), U('duvf', 'skor', null, 'Duvfötterna', 'duva', 'jarn', 'Kommer gratis med torget.'), U('sydv', 'hjalm', 'hatt', 'Sydvästen', 'syd', 'guld', 'Det finns inget dåligt väder, bara dåliga hattar.'),
   U('tank', 'hjalm', 'hatt', 'Tänkarhatten', 'snal', 'natt', 'Den tänker. Du har den bara på dig.'), U('spokh', 'hjalm', 'horn', 'Spökhornen', 'spok', 'is', 'Bu, fast på riktigt.'), U('igel', 'rustning', null, 'Igelkottsvästen', 'igel', 'rot', 'Kramar undanbedes.'), U('box', 'handskar', null, 'Boxhandskarna', 'box', 'ros', 'Pling pling, första ronden.'),
   U('studs', 'skor', null, 'Studsskorna', 'studs', 'ros', 'Gummi från en mycket glad gummiko.'), U('raket', 'skor', null, 'Raketsockorna', 'raket', 'eld', 'Ett par. Det andra paret hittas i nästa by.'), U('nio', 'amulett', null, 'Nionde livet', 'nio', 'natt', 'Katten vill ha tillbaka det.'), U('magn', 'amulett', null, 'Kylskåpsmagneten', 'magnet', 'ros', 'Souvenir från Halmbo.'),
+  ...UNIKA2,
 ];
 export const UNIK = Object.fromEntries(UNIKA.map(u => [u.id, u]));
 export const SETC = '#3fe0a8';

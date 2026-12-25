@@ -206,3 +206,6 @@ button.lank{background:none;box-shadow:none;padding:0 6px;min-height:44px;font:5
 #prat-fot{display:block;clear:both;color:#ffe27a;font:400 18px/1.25 var(--pix);margin:-2px 0 10px}#prat-fot:empty{display:none}
 #prat #prat-val .fyndkort,#prat #prat-val .fyndkort:first-child{display:flex;align-items:center;gap:10px;flex:1 1 170px;height:auto;min-height:60px;padding:7px 11px;text-align:left;box-shadow:inset 0 0 0 3px var(--r),0 0 0 3px var(--k);background:#2f3542}.fyndkort img{width:40px;height:40px;image-rendering:pixelated}#prat .fyndkort b{display:block;margin:0;font:400 18px/1.1 var(--pix);color:var(--r)}.fyndkort small{font:500 13px/1.3 var(--txt);color:#cfd6e2}
 .uppkort.klart b{color:#8df07a}
+/* elva klasser ska få plats på en låg skärm: bild och namn bredvid varandra */
+@media(max-height:500px) and (min-width:560px){#valj{width:min(540px,62vw)}#klasser{gap:9px 10px}#klasser button{grid-template-columns:22px auto;justify-content:start;justify-items:start;align-items:center;gap:7px;min-height:44px;padding:3px 7px 5px;font-size:14px}#klasser img{height:21px}#logga p{display:none}h1{font-size:50px}}
+@media(max-height:380px) and (min-width:560px){#klasser{gap:7px 9px;margin-bottom:9px}h1{font-size:38px}#valj{bottom:calc(12px + var(--sb))}#titel{padding-top:calc(9px + var(--st))}}

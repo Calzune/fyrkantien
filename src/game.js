@@ -8,7 +8,7 @@ import './models2.js';
 import { animate } from './anim.js';
 import { input, take } from './input.js';
 import { play, setWind } from './audio.js';
-import { CLASS, KIND2, makeItem, starter, stats, xpNeed, RARC, migrate } from './items.js';
+import { CLASS, KIND, KIND2, makeItem, starter, stats, xpNeed, RARC, migrate } from './items.js';
 import { RUM, direkt } from './vaska.js';
 import { Gnistor } from './gnistor.js';
 import { Kraft } from './kraft.js';
@@ -25,6 +25,8 @@ import { GROTTOR, plan } from './grottor.js';
 import { Smabossar } from './smabossar.js';
 import { Virr } from './virr.js';
 import { Klasser } from './klasser.js';
+import { Klasser2 } from './klasser2.js';
+import { Skepnad, SKEP } from './skepnad.js';
 import { Lager, LAGER, REST3 } from './lager.js';
 import { Handelse } from './handelse.js';
 import { Hemligt } from './hemligt.js';
@@ -58,7 +60,7 @@ const eHp = L => (1 + Math.min(.1, L * .005)) * 2.9 * (5.5 + 4.5 * L) * (.96 + .
 const ELD = ARENOR.map(a => ({ id: a.id, x: a.x + 2, z: a.z + 54, n: 'elden vid ' + a.n, N: a.n }));
 const REST = [{ id: 'camp', x: CAMP.x + 3, z: CAMP.z + 7, n: 'lägret', N: 'Lägret' }, { id: 'village', x: VILLAGE.x - 2, z: VILLAGE.z + 4, n: 'byn', N: 'Halmbo' }, ...ELD.slice(0, 4), ...REST2, ...ELD.slice(4), ...REST3]; // sparningar minns numret, så nytt läggs sist
 
-const RACK = { spjut: 12, bumer: 20, bok: 25, kastkniv: 20, lykta: 22, skift: 11, trumma: 12 }; // så långt bort hittar den andra vapensorten ett mål
+const RACK = { gren: 18, slunga: 28, nave: 10, bostav: 11, spjut: 12, bumer: 20, bok: 25, kastkniv: 20, lykta: 22, skift: 11, trumma: 12 }; // så långt bort hittar den andra vapensorten ett mål
 export class Game {
   constructor(scene, cam, terrain, hud) {
     this.scene = scene; this.cam = cam; this.t = terrain; this.hud = hud; this.en = []; this.shots = []; this.loot = []; this.props = []; this.tells = []; this.traps = []; this.time = 0; this.slow = 0; this.stop = 0; this.shake = 0; this.spawnT = 0; this.tod = .4; this.paused = true;
@@ -174,7 +176,7 @@ export class Game {
     const fy = this.yaw + PI, wx = ml ? Math.sin(fy) * -input.my + Math.cos(fy) * -input.mx : 0, wz = ml ? Math.cos(fy) * -input.my - Math.sin(fy) * -input.mx : 0; if (ml > .05) this.inYaw = Math.atan2(wx, wz);
     const inWater = p.y < SEA - .25 && this.t.voxel(fl(p.x), fl(p.y + .4), fl(p.z)) <= 0, thr = this.therm(p);
     const ride = this.riding && !p.dead; p.kall = Math.max(0, (p.kall || 0) - dt); if (p.ground && !p.dead && this.t.voxel(fl(p.x), fl(p.y - .3), fl(p.z)) === B.LAVA) this.lavaMark(p, dt); if (p.etter) { const q = p.etter; q.t -= dt; q.n -= dt; if (rnd() < dt * 9) this.burst(p.x, p.y + 1, p.z, 1, q.col || '#a4e84a', 1, { g: -2, e: 1 }); if (q.n <= 0) { q.n = .7; this.hurt(q.d, null, { L: q.L, zon: 1, tyst: 1 }); } if (q.t <= 0) p.etter = null; }
-    let max = ride ? this.hinFart() * (1 + st.fart / 200) : 7.2 * (1 + st.fart / 100) * (p.combat <= 0 && ml > .85 ? 1.32 : 1) * (p.kall > 0 ? .62 : 1) * (p.marsch > 0 ? 1.22 : 1); p.st = Math.min(100, p.st + dt * (p.climb || p.glide ? 0 : p.ground || inWater ? 30 : 8));
+    let max = ride ? this.hinFart() * (1 + st.fart / 200) : 7.2 * (1 + st.fart / 100) * (p.combat <= 0 && ml > .85 ? 1.32 : 1) * (p.kall > 0 ? .62 : 1) * (p.marsch > 0 ? 1.22 : 1) * (p.form ? p.formF : 1); p.st = Math.min(100, p.st + dt * (p.climb || p.glide ? 0 : p.ground || inWater ? 30 : 8));
     // Kullerbytta
     if (p.roll > 0) { p.roll -= dt; A.roll = 1 - p.roll / .44; const v = 14.5 * (.35 + .65 * p.roll / .44); p.vx = Math.sin(p.ry) * v; p.vz = Math.cos(p.ry) * v; p.yaw = p.ry; if (p.roll <= 0) A.roll = -1; }
     else {
@@ -186,9 +188,10 @@ export class Game {
       const hin = ride && !(p.wet && !this.hinVat()) ? this.hinNu() : null, fly = this.hinFlyg(dt, ml); let k = ride ? 5 : p.ground ? 13 : 4.5; if (inWater && !ride) { max *= .62; k = 5; } if (p.act) max *= p.act.slow ?? .35;
       if (!p.glide && !p.climb) { const m = p.act && p.act.dash ? null : 1; if (m) { p.vx = damp(p.vx, wx * max, k, dt); p.vz = damp(p.vz, wz * max, k, dt); } if (ml > .05 && !p.act) p.yaw += angD(p.yaw, this.inYaw) * (1 - Math.exp(-dt * 13)); }
       // Hopp, flyg
-      if (p.ground) { p.coy = .12; p.fallY = p.y; } else p.coy -= dt;
+      if (p.ground) { p.coy = .12; p.fallY = p.y; p.flax = 0; } else p.coy -= dt;
       if (take('jump', 140)) {
         if (p.climb) { p.climb = 0; p.vy = 8.4; p.vx = -p.cx * 5; p.vz = -p.cz * 5; p.noClimb = .35; play('jump'); }
+        else if (p.form === 'orn' && p.coy <= 0 && !p.ground && (p.flax || 0) < 5) { p.flax = (p.flax || 0) + 1; p.glide = false; p.vy = 9.4; p.coy = 0; play('glide'); this.burst(p.x, p.y + .2, p.z, 8, '#f4f7fb', 3, { g: 5, s: .14 }); }
         else if (p.glide) { p.glide = false; play('land'); }
         else if (inWater && !ride) { p.vy = 8.5; play('jump'); }
         else if (p.coy > 0) { p.vy = Math.max(st.k.studs !== undefined ? 14.2 : 10.2, ride && hin ? hin.hp : 0); p.hopp2 = 0; p.coy = 0; p.ground = false; p.act = p.act && p.act.lock ? p.act : null; play('jump'); }
@@ -199,7 +202,7 @@ export class Game {
       if (p.glide) this.glideTick(dt, ml, thr);
       else if (p.climb) this.climbTick(dt, ml, wx, wz);
       else {
-        if (!fly) p.vy -= (inWater ? -((SEA - .55 - p.y) * 26 - p.vy * 5) : G * (p.vy > 0 && !input.jumpHeld ? 1.35 : 1)) * dt; p.vy = Math.max(p.vy, hin && hin.e === 'fjader' ? -7 : -42);
+        if (!fly) p.vy -= (inWater ? -((SEA - .55 - p.y) * 26 - p.vy * 5) : G * (p.vy > 0 && !input.jumpHeld ? 1.35 : 1)) * dt; p.vy = Math.max(p.vy, hin && hin.e === 'fjader' ? -7 : p.form === 'orn' ? -9 : -42);
         p.noClimb = (p.noClimb || 0) - dt;
         if ((p.wx || p.wz) && ml > .4 && p.noClimb <= 0 && p.roll <= 0 && !p.act && !ride && p.st > 12) { const dx = p.wx || 0, dz = p.wz || 0, along = dx * wx + dz * wz; p.push = along > .45 ? (p.push || 0) + dt * (p.ground ? 1 : 3.5) : 0; if (p.push > (p.combat > 0 ? .55 : .22) && this.hits(p.x + dx * .3, p.y + 1.2, p.z + dz * .3, p.r, .4)) { p.climb = 1; p.cx = dx; p.cz = dz; p.push = 0; p.ground = false; } } else p.push = 0;
       }
@@ -244,7 +247,7 @@ export class Game {
   fight(dt, c) {
     const p = this.p, s = this.s, A = this.as, cls = s.cls, st = this.st, tr = st.t, fast = (1 + st.snabb / 100) * (p.vrede > 0 ? 1.4 : 1) * (p.sang > 0 ? 1.12 : 1) * (p.lust > 0 ? 1.2 : 1) * (p.solo > 0 && p.soloV === 2 ? 1.25 : 1), big = p.big > 0 ? 1.35 : 1;
     const vk = s.eq.vapen ? s.eq.vapen.kind : '', tva = vk === KIND2[cls];
-    this.target = this.aim(tva ? RACK[vk] : cls === 'krigare' || cls === 'skurk' || cls === 'nekro' ? 11 : cls === 'skald' ? 21 : 27, input.touch ? 2.2 : .8);
+    this.target = this.aim(p.form ? SKEP[p.form].rack : RACK[vk] || (cls === 'krigare' || cls === 'skurk' || cls === 'nekro' ? 11 : cls === 'skald' ? 21 : 27), input.touch ? 2.2 : .8);
     if (p.act) {
       const a = p.act; a.t += dt; const u = a.t / a.d; A.atk = a.k ? { k: a.k, t: Math.min(1, u) } : null;
       if (a.dash && u < a.dash[2]) { p.vx = a.dash[0]; p.vz = a.dash[1]; } else if (a.dash) { a.dash = null; }
@@ -259,6 +262,7 @@ export class Game {
     if (take('s2')) { const fri = p.cd2 > 0 && p.fri && p.fri.id === s.fm[1] && p.fri.t > this.time || p.cd2 <= 0 && this.fgratis(s.fm[1]); if (p.cd2 <= 0 || fri) { if (!fri) p.cd2 = this.fdata(1).cd * (1 - Math.min(50, st.kd) / 100); else if (p.fri && p.fri.id === s.fm[1]) p.fri = null; face(30); p.combat = 4; this.forma(1, t); this.onSkill(); return; } play('no'); }
     if (!input.attack && !take('attack')) return;
     const n = p.cn || 0; p.combat = Math.max(p.combat, 2.5);
+    if (p.form) { this.slagForm(n, t, fast, big, face); return; } const egen = 'sl_' + (vk || KIND[cls]); if (this[egen]) { this[egen](n, t, fast, big, face); return; }
     if (tva ? this.slagTva(vk, n, t, fast, big, face) : this.slagNy(cls, n, t, fast, big, face)) return;
     if (cls === 'krigare' || cls === 'skurk') {
       const sk = cls === 'skurk', last = n === (sk ? 3 : 2), d = (sk ? (last ? .44 : .29) : (last ? .62 : .43)) / fast, m = sk ? (last ? 1.5 : .72) : (last ? 1.75 : 1), rg = (sk ? 2.5 : last ? 3.4 : 3) * big; face(9);
@@ -329,11 +333,11 @@ export class Game {
     if (this.p !== this.jag || this.nat && this.paused) return; // monstret siktade på en kompis, eller så läser du något
     const p = this.p, st = this.st, tr = st.t, K = st.k; if (p.dead || this.s.god) return;
     if (!o.fall && !o.tyst && p.inv > 0) { if (!o.zon && p.roll > 0 && this.time - p.rollAt < .26 && !p.pf) { p.pf = 1; setTimeout(() => { p.pf = 0; }, 500); this.slow = this.nat ? .12 : .5; p.mp = Math.min(100, p.mp + 25); p.st = Math.min(100, p.st + 26); this.hud.num(p.x, p.y + 2.5, p.z, 'Perfekt!', 'perf'); play('perfect'); this.burst(p.x, p.y + 1, p.z, 18, '#aef3ff', 5, { e: 1, g: 0, up: 0 }); if (e && !e.boss) { e.stun = Math.max(e.stun || 0, .9); if (e.fj) this.natS(e).stun = .9; } this.onPerfect(e); } return 'dodge'; }
-    if (!o.fall && !o.tyst) { if (p.bubb) { p.bubb = 0; p.inv = .6; play('splash'); this.burst(p.x, p.y + 1, p.z, 24, '#bfeeff', 5, { e: 1 }); this.hud.num(p.x, p.y + 2.4, p.z, 'Bubbla!', 'perf'); return; } if (tr.undan && rnd() * 100 < tr.undan) { this.hud.num(p.x, p.y + 2.4, p.z, 'Miss!', 'perf'); p.inv = .3; return; } }
-    if (!o.fall) { const Q = 40 + 22 * (o.L || (e ? e.L : this.s.level)); d *= Q / (Q + st.def); d *= 1 - Math.min(45, tr.tal || 0) / 100; if (p.sten > 0) d *= .3; if (p.term > 0) d *= .7; if (p.alls > 0) d *= .5; if (tr.hav && p.hp < st.hp * .5) d *= 1 - tr.hav / 100; const ov = this.over(o.L || (e ? e.L : this.s.level)); d = Math.min(d * ov[1], st.hp * ov[2]); } d = Math.max(1, Math.round(d)); p.hp -= d; if (!o.tyst) p.inv = Math.max(p.inv, .45); p.combo = 0; p.combat = 6; this.a.flash = 1; if (!o.tyst) this.shake = Math.max(this.shake, .3); play('hurt'); this.hud.num(p.x, p.y + 2.3, p.z, d, 'me'); this.hud.hurt(); p.hide = 0; if (this.riding) this.dismount(); if (navigator.vibrate) try { navigator.vibrate(35); } catch (_) {}
+    if (!o.fall && !o.tyst) { if (this.glidUndan(e)) return 'dodge'; if (p.bubb) { p.bubb = 0; p.inv = .6; play('splash'); this.burst(p.x, p.y + 1, p.z, 24, '#bfeeff', 5, { e: 1 }); this.hud.num(p.x, p.y + 2.4, p.z, 'Bubbla!', 'perf'); return; } if (tr.undan && rnd() * 100 < tr.undan) { this.hud.num(p.x, p.y + 2.4, p.z, 'Miss!', 'perf'); p.inv = .3; if (tr.motsl) this.motslag(e); return; } }
+    if (!o.fall) { const Q = 40 + 22 * (o.L || (e ? e.L : this.s.level)); d *= Q / (Q + st.def); d *= 1 - Math.min(45, tr.tal || 0) / 100; if (p.sten > 0) d *= .3; if (p.form) d *= p.formS; if (p.term > 0) d *= .7; if (p.alls > 0) d *= .5; if (tr.hav && p.hp < st.hp * .5) d *= 1 - tr.hav / 100; const ov = this.over(o.L || (e ? e.L : this.s.level)); d = Math.min(d * ov[1], st.hp * ov[2]); } d = Math.max(1, Math.round(d)); p.hp -= d; if (!o.tyst) p.inv = Math.max(p.inv, .45); p.combo = 0; p.combat = 6; this.a.flash = 1; if (!o.tyst) this.shake = Math.max(this.shake, .3); play('hurt'); this.hud.num(p.x, p.y + 2.3, p.z, d, 'me'); this.hud.hurt(); p.hide = 0; if (this.riding) this.dismount(); if (navigator.vibrate) try { navigator.vibrate(35); } catch (_) {}
     if (e && st.taggar && !e.dead) this.dmg(e, 0, { dot: Math.max(1, Math.round(d * st.taggar / 100)) }); if (!o.fall && !o.tyst) { this.onHurt(e, d); if (e && e.mods) this.modHit(e); if (e && e.T.smitt) this.smitt(e); }
     if (e && !p.climb && !o.zon) { if (!tr.stadig && !(p.big > 0)) { const a = Math.atan2(p.x - e.x, p.z - e.z); p.vx += Math.sin(a) * 6; p.vz += Math.cos(a) * 6; } if (p.glide) p.glide = false; } if (p.climb && d > st.hp * .1) p.climb = 0;
-    if (p.hp <= 0 && tr.trots && !(this.trT > this.time)) { this.trT = this.time + 60; p.hp = 1; p.inv = 2; this.heal(Math.round(st.hp * .3)); if (this.s.cls === 'skurk') { p.hide = 3; this.burst(p.x, p.y + 1, p.z, 40, '#8b90a5', 5, { g: -.5, s: .42, t: 1.1, w: 1.4 }); } this.hud.banner({ skurk: 'Puff!', nekro: 'Inte min tur!', skald: 'Sista versen!' }[this.s.cls] || 'Vägrar ramla!', 'Den gick inte igenom. Nästa kan göra det.'); play('perfect'); this.fx(0, p.x, p.y + .2, p.z, 6, '#ffe27a', .7); }
+    if (p.hp <= 0 && tr.trots && !(this.trT > this.time)) { this.trT = this.time + 60; p.hp = 1; p.inv = 2; this.heal(Math.round(st.hp * .3)); if (this.s.cls === 'skurk') { p.hide = 3; this.burst(p.x, p.y + 1, p.z, 40, '#8b90a5', 5, { g: -.5, s: .42, t: 1.1, w: 1.4 }); } this.hud.banner({ skurk: 'Puff!', nekro: 'Inte min tur!', skald: 'Sista versen!', munk: 'Åtta gånger upp!' }[this.s.cls] || 'Vägrar ramla!', 'Den gick inte igenom. Nästa kan göra det.'); play('perfect'); this.fx(0, p.x, p.y + .2, p.z, 6, '#ffe27a', .7); }
     if (!o.fall && K.tid !== undefined) this.tidTillbaka(K, st);
     if (p.hp <= 0 && K.nio !== undefined && !(this.nioT > this.time)) { this.nioT = this.time + 90; p.hp = 1; p.inv = 2; this.heal(Math.round(st.hp * .4)); this.hud.banner('Nionde livet!', 'Räddad. Den här gången.'); play('perfect'); this.fx(0, p.x, p.y + .2, p.z, 7, '#a06cff', .7); this.each(p.x, p.y, p.z, 7, q => this.hit2(q, 1, { kb: 14, stun: 1 })); }
     if (p.hp <= 0) { p.hp = 0; p.dead = .001; p.act = null; this.as.atk = null; p.glide = false; p.climb = 0; p.roll = 0; this.as.roll = -1; p.etter = null; p.kall = 0; p.dodI = this.G; this.hud.died(e ? e.namn || e.T.name : null, o.fall); }
@@ -504,7 +508,7 @@ export class Game {
     this.pl = damp(this.pl || 0, this.plV, 5, dt); const pit = this.pitch + this.pl, cp = Math.cos(pit), dx = Math.sin(this.yaw) * cp, dy = Math.sin(pit), dz = Math.cos(this.yaw) * cp; let d = fritt(pit);
     d = clamp(d - .3, .9, this.dist); this.cd = d < this.cd ? damp(this.cd, d, 26, dt) : damp(this.cd, d, 3.2, dt); this.shake = Math.max(0, this.shake - dt * 1.5); const q = this.shake * this.shake * .5, tt = this.time * 47;
     c.position.set(this.cx + dx * this.cd + Math.sin(tt) * q, this.cy + dy * this.cd + Math.cos(tt * 1.3) * q, this.cz + dz * this.cd + Math.sin(tt * .8) * q); const side = this.cd > 3 ? .0 : 0; c.lookAt(this.cx + side, this.cy + .25, this.cz); const fov = 58 + (p.glide ? clamp((p.gs - 10) * .7, 0, 9) : 0); if (Math.abs(c.fov - fov) > .1) { c.fov = damp(c.fov, fov, 4, dt); c.updateProjectionMatrix(); }
-    this.a.root.visible = this.cd > 1.9;
+    this.a.root.visible = this.cd > 1.9; this.skepRita(dt);
   }
 }
-{ const own = Object.getOwnPropertyNames(Game.prototype), m = { ...Kraft, ...Boss, ...Resor, ...Faror, ...Halor, ...Folk, ...Uppdrag, ...Hemligt, ...Kompis, ...Saga, ...Smabossar, ...Virr, ...Klasser, ...Lager, ...Handelse, ...Slag2, ...Smedja, ...Formagor, ...Sving, ...Garderob, ...Ridd }, dub = own.filter(k => Object.hasOwn(m, k)); if (dub.length) console.warn('dubbla', dub.join(' ')); Object.assign(Game.prototype, m); }
+{ const own = Object.getOwnPropertyNames(Game.prototype), m = { ...Kraft, ...Boss, ...Resor, ...Faror, ...Halor, ...Folk, ...Uppdrag, ...Hemligt, ...Kompis, ...Saga, ...Smabossar, ...Virr, ...Klasser, ...Klasser2, ...Skepnad, ...Lager, ...Handelse, ...Slag2, ...Smedja, ...Formagor, ...Sving, ...Garderob, ...Ridd }, dub = own.filter(k => Object.hasOwn(m, k)); if (dub.length) console.warn('dubbla', dub.join(' ')); Object.assign(Game.prototype, m); }

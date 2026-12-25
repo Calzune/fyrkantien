@@ -1,6 +1,6 @@
 // Kompisspelet, längst ner: telefoner med samma kod pratar direkt med varandra (WebRTC genom PeerJS).
 // Alla är kopplade till alla, så det går bra att den som startade går hem.
-export const MAXV = 4, VER = 8;
+export const MAXV = 4, VER = 9;
 const PLATSER = 8, GAMMAL = 9000, PRE = 'fyrk1-', ORD = 'KORV KLOSS GRIS SVAMP KOTTE BAGGE TROLL RUNA TORN MOSSA KRONA HORN DRAKE KUB STAV DOLK KISTA NYCKEL PIRAT KANEL WAFFEL TOFFEL RAKET GURKA PANNA SPADE'.split(' ');
 export const nyKod = () => ORD[Math.random() * ORD.length | 0] + (100 + Math.random() * 900 | 0);
 export const renKod = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
@@ -19,8 +19,9 @@ export function rum(kod, on) {
     c.on('open', () => { c.at = Date.now(); snabbK(c); skicka(c, { p: min }); });
     c.on('data', m => {
       c.at = Date.now(); if (!m || typeof m !== 'object' || typeof m.i !== 'string' || !/^[a-z0-9]{6}$/.test(m.i) || m.i === jag) return; const pid = c.pid = m.i;
-      if (m.full) { if (!ord || !(m.o > 0) || ord > m.o) { r.stang(); on.dod('fullt'); } return; } let v = alla.get(pid); if (m.hej) { if (v) borta(pid); return; }
-      if (!v) { if (!m.p || typeof m.p !== 'object') { if (!c.fr) { c.fr = 1; skicka(c, { vem: 1 }); } return; } if (m.p.v !== VER) { if (!c.ver) { c.ver = 1; skicka(c, { p: min }); on.dod('version'); } return; } if (alla.size >= MAXV - 1) { skicka(c, { full: 1, o: ord }); return; } alla.set(pid, v = { pid, p: m.p, at: 0 }); v.at = Date.now(); r.varn = false; on.ny(pid, v); }
+      if (m.full) { if (!ord || m.o > 0 && ord > m.o) { r.stang(); on.dod('fullt'); } return; } let v = alla.get(pid); if (m.hej) { if (v) borta(pid); return; }
+      // Bara den som har en plats får säga att det är fullt, annars kastar den femte ut den fjärde
+      if (!v) { if (!m.p || typeof m.p !== 'object') { if (!c.fr) { c.fr = 1; skicka(c, { vem: 1 }); } return; } if (m.p.v !== VER) { if (!c.ver) { c.ver = 1; skicka(c, { p: min }); on.dod('version'); } return; } if (alla.size >= MAXV - 1) { if (ord) skicka(c, { full: 1, o: ord }); else if (m.p.ord < 1e8 || [pid, ...alla.keys()].every(q => q < jag)) { r.stang(); on.dod('fullt'); } return; } alla.set(pid, v = { pid, p: m.p, at: 0 }); v.at = Date.now(); r.varn = false; on.ny(pid, v); }
       else if (m.p && typeof m.p === 'object') { v.p = m.p; on.andrad(pid, v); }
       v.at = Date.now(); if (m.vem) skicka(c, { p: min }); if (Array.isArray(m.d)) for (const d of m.d) if (Array.isArray(d)) on.data(pid, d); if (Array.isArray(m.q)) on.snabb(pid, m.q);
     });

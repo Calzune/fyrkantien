@@ -113,13 +113,13 @@ export const Klasser = {
   },
   sangTill(typ, v, r) { if (this.nat) for (const g of this.vanner.values()) if (g.sett && !g.borta && !g.dead && g.d < r) this.natTill(g.pid, ['sang', typ, v]); },
   sangIn(g, typ, v) { // en kompis spelar för dig
-    const p = this.jag; if (p.dead || g.d > 40 || !num(v)) return; if (typ === 1) { if (!(p.sang > 0)) { this.hud.num(p.x, p.y + 2.6, p.z, 'Kampsång!', 'perf'); play('ton2'); } p.sang = Math.max(p.sang || 0, 2.6); p.sangV = Math.max(0, Math.min(45, v)); } else if (typ === 2) { this.heal(Math.round(this.st.hp * clamp(v, 0, .4))); this.burst(p.x, p.y + 1, p.z, 10, '#8fe8ff', 2, { g: -2, e: 1 }); } else if (typ === 4) { p.term = 8; this.heal(Math.round(this.st.hp * .1)); this.hud.num(p.x, p.y + 2.6, p.z, 'Varmt och gott!', 'perf'); } else if (typ === 5) p.marsch = 2.6; else if (typ === 6) { p.bubb = 1; this.hud.num(p.x, p.y + 2.6, p.z, 'Bubbla!', 'perf'); } else if (typ === 3) { p.alls = Math.max(p.alls || 0, 1.4); this.heal(Math.round(this.st.hp * clamp(v, 0, .08))); }
+    const p = this.jag; if (p.dead || g.d > 40 || !num(v)) return; if (typ === 1) { if (!(p.sang > 0)) { this.hud.num(p.x, p.y + 2.6, p.z, 'Kampsång!', 'perf'); play('ton2'); } p.sang = Math.max(p.sang || 0, 2.6); p.sangV = Math.max(0, Math.min(45, v)); } else if (typ === 2) { this.heal(Math.round(this.st.hp * clamp(v, 0, .4))); this.burst(p.x, p.y + 1, p.z, 10, '#8fe8ff', 2, { g: -2, e: 1 }); } else if (typ === 4) { p.term = 8; this.heal(Math.round(this.st.hp * .1)); this.hud.num(p.x, p.y + 2.6, p.z, 'Varmt och gott!', 'perf'); } else if (typ === 7) { p.hp = Math.min(this.st.hp, p.hp + this.st.hp * clamp(v, 0, .08)); this.burst(p.x, p.y + 1, p.z, 4, '#8df07a', 1.6, { g: -3, e: 1, w: .8 }); } else if (typ === 5) p.marsch = 2.6; else if (typ === 6) { p.bubb = 1; this.hud.num(p.x, p.y + 2.6, p.z, 'Bubbla!', 'perf'); } else if (typ === 3) { p.alls = Math.max(p.alls || 0, 1.4); this.heal(Math.round(this.st.hp * clamp(v, 0, .08))); }
   },
 
   klassTick(dt) {
     const p = this.jag, st = this.st, t = st.t; if (!this.trupp) this.trupp = []; for (const k of ['sang', 'alls']) p[k] = Math.max(0, (p[k] || 0) - dt); if (p.sang > 0 && rnd() < dt * 5) this.burst(p.x, p.y + 1.6, p.z, 1, NOTER[rnd() * 4 | 0], 1.6, { e: 1, g: -3, w: 1.2, s: .2 });
     if (p.alls > 0 && rnd() < dt * 8) this.burst(p.x, p.y + .4, p.z, 1, '#ff9ac8', 1, { e: 1, g: -4, w: 1.4, s: .18 }); if (t.nynna && p.combat > 0 && !p.dead) p.hp = Math.min(st.hp, p.hp + st.hp * t.nynna / 100 * dt);
-    p.marsch = Math.max(0, (p.marsch || 0) - dt); this.tradTick(dt);
+    p.marsch = Math.max(0, (p.marsch || 0) - dt); this.tradTick(dt); this.klass2Tick(dt);
   },
 
   // ---- vanliga slag ----
