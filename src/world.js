@@ -1,6 +1,6 @@
 // Världen: ren matematik utan grafik. Används både av huvudtråden och av arbetstrådarna,
 // så samma frö ger alltid exakt samma värld.
-import { GROTTOR, hugg, plan } from './grottor.js';
+import { GROTTOR, hugg, plan, setRas } from './grottor.js';
 import { BYAR, bygg } from './byar.js';
 import { LAGER, byggLager } from './lagerplats.js';
 export const CH = 32, H = 96, SEA = 18;
@@ -101,6 +101,9 @@ export class World {
     ];
     for (const s of this.fixed) { s.y = s.kind === 'bridge' ? SEA + 3 : s.kind === 'camp' ? SEA + 3 : s.kind === 'village' ? SEA + 5 : s.luft ? s.luft : clamp(Math.round(this.raw(s.x, s.z)), SEA + (s.kind === 'lager' ? 2 : 5), 60); s.id = s.id || s.kind; s.seed = s.kind === 'grotta' ? 77 + s.b * 991 : 11; }
   }
+
+  // Grottor har rasat om. Träden kring ingången kan flytta sig, så de räknas om
+  ras(m) { setRas(m); this.treeCache.clear(); }
 
   n2(x, y) {
     const p = this.p; let X = Math.floor(x), Y = Math.floor(y); x -= X; y -= Y; X &= 255; Y &= 255;
@@ -214,7 +217,7 @@ export class World {
       const s = l[i]; if (!s.r) continue;
       const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.r * 1.55;
       if (d2 < R * R) h = lerp(s.y + .5, h, smooth(s.r * .8, R, Math.sqrt(d2)));
-      if (s.kind === 'grotta' && d2 < 3136) { const d = Math.sqrt(d2) + 2.4 * this.n2(x / 9, z / 9); h = Math.max(h, s.y + .5 + (18 + 2.5 * this.n2(x / 21, z / 21)) * (1 - smooth(39, 55, d))); }
+      if (s.kind === 'grotta' && d2 < 3481) { const d = Math.sqrt(d2) + 2.4 * this.n2(x / 9, z / 9); h = Math.max(h, s.y + .5 + (18 + 2.5 * this.n2(x / 21, z / 21)) * (1 - smooth(41.5, 57, d))); }
     }
     return h;
   }

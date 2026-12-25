@@ -27,12 +27,12 @@ export class Terrain {
       try {
         const w = new Worker(url, { type: 'module' });
         await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('trög')), 9000); w.onerror = e => { clearTimeout(t); no(e); }; w.onmessage = e => { clearTimeout(t); this.inbox.push(e.data); ok(); }; w.postMessage({ t: 'init', seed: SEED }); this.jobs++; w.postMessage({ t: 'far', tx: i - 1, tz: -1 }); });
-        w.onmessage = e => { w.load--; this.inbox.push(e.data); }; w.load = 0; this.workers.push(w);
+        w.onmessage = e => { w.load--; this.inbox.push(e.data); }; w.load = 0; this.workers.push(w); if (this.rasNu) w.postMessage({ t: 'ras', ras: this.rasNu });
       } catch (e) { this.jobs--; break; }
     }
     if (!this.workers.length) { // reservväg: räkna på huvudtråden i små bitar
       const { handle } = await import('./worker.js'); handle({ t: 'init', seed: SEED }); this.failed = true;
-      this.workers.push({ load: 0, postMessage(m) { setTimeout(() => { this.load--; const r = handle(m); this.out(r[0]); }, 0); }, out: d => this.inbox.push(d) }); this.maxJobs = 1;
+      this.workers.push({ load: 0, postMessage(m) { setTimeout(() => { this.load--; const r = handle(m); if (r) this.out(r[0]); }, 0); }, out: d => this.inbox.push(d) }); this.maxJobs = 1;
     }
   }
   clouds(scene) {
@@ -62,7 +62,7 @@ export class Terrain {
   sphere(g, x, y0, y1, w) { g.boundingSphere = new T.Sphere(new T.Vector3(x + w / 2, (y0 + y1) / 2, x + w / 2), Math.hypot(w * .72, (y1 - y0) / 2)); }
   receive(d) {
     if (d.t === 'chunk') {
-      const k = key(d.cx, d.cz), c = this.chunks.get(k); if (!c) return; c.vox = d.vox;
+      const k = key(d.cx, d.cz), c = this.chunks.get(k); if (!c) return; if (c.om) { c.om = 0; c.busy = false; return; } c.gam = 0; c.vox = d.vox;
       this.drop(c); const g = this.geo(d.pos, d.col, d.n); this.sphere(g, 0, d.minY, d.maxY, CH);
       const m = new T.Mesh(g, terrainMat); m.position.set(d.cx * CH, 0, d.cz * CH); m.matrixAutoUpdate = false; m.updateMatrix(); this.root.add(m); c.mesh = m; c.n = d.n; c.busy = false; c.decor = d.dn !== undefined;
       if (d.dn) { const q = this.geo(d.dpos, d.dcol, d.dn); this.sphere(q, 0, d.minY, d.maxY + 2, CH); const e = new T.Mesh(q, decorMat); e.position.copy(m.position); e.matrixAutoUpdate = false; e.updateMatrix(); this.root.add(e); c.dm = e; }
@@ -82,6 +82,12 @@ export class Terrain {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), im = g.createImageData(32, 32);
     for (let i = 0; i < 1024; i++) { im.data[i * 4] = d.map[i * 3]; im.data[i * 4 + 1] = d.map[i * 3 + 1]; im.data[i * 4 + 2] = d.map[i * 3 + 2]; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); return c;
   }
+  // Grottorna i listan har rasat om: räkna om världen kring dem. Det gamla syns tills det nya är klart
+  ras(m, platser = []) {
+    this.rasNu = { ...m }; this.world.ras(m); for (const w of this.workers) { if (this.failed) w.load++; w.postMessage({ t: 'ras', ras: m }); }
+    for (const s of platser) { const nara = (x, z, w) => Math.abs(x + w / 2 - s.x) < 70 + w / 2 && Math.abs(z + w / 2 - s.z) < 70 + w / 2; for (const c of this.chunks.values()) if (nara(c.cx * CH, c.cz * CH, CH)) { c.gam = 1; if (c.busy) c.om = 1; } for (const [k, f] of this.far) if (nara(f.tx * FT, f.tz * FT, FT) && f.mesh) { this.root.remove(f.mesh); f.mesh.geometry.index = null; f.mesh.geometry.dispose(); this.far.delete(k); } }
+  }
+  klart(x, z, r = 40) { for (const c of this.chunks.values()) if (c.gam && Math.abs(c.cx * CH + 16 - x) < r + 16 && Math.abs(c.cz * CH + 16 - z) < r + 16) return false; return this.ready(Math.floor(x), Math.floor(z)); }
   send(m) { let w = this.workers[0]; for (const q of this.workers) if (q.load < w.load) w = q; w.load++; this.jobs++; w.postMessage(m); }
 
   update(px, pz, dx, dz, budget = 1) {
@@ -98,7 +104,7 @@ export class Terrain {
       let best = null, bs = 1e9;
       for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
         const d = Math.hypot(i, j); if (d > R + .3) continue; const c = this.chunks.get(key(cx + i, cz + j));
-        const wantD = d <= this.DR + .5; if (c && (c.busy || (c.mesh && (c.decor || !wantD)))) continue;
+        const wantD = d <= this.DR + .5; if (c && (c.busy || (c.mesh && !c.gam && (c.decor || !wantD)))) continue;
         const s = d - (d > 1.5 ? (i * dx + j * dz) / d * 1.6 : 0) + (c ? 1 : 0); if (s < bs) { bs = s; best = [cx + i, cz + j, wantD]; }
       }
       const tx = Math.floor(px / FT), tz = Math.floor(pz / FT), F = this.FR;

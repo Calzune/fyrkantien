@@ -11,6 +11,7 @@ const get = (cx, cz) => {
 };
 export function handle(m) {
   if (m.t === 'init') { world = new World(m.seed); return null; }
+  if (m.t === 'ras') { world.ras(m.ras); cache.clear(); return null; }
   if (m.t === 'chunk') {
     const o = meshChunk(world, get, m.cx, m.cz, m.decor); o.t = 'chunk'; o.cx = m.cx; o.cz = m.cz; o.vox = get(m.cx, m.cz).slice();
     return [o, [o.pos.buffer, o.col.buffer, o.vox.buffer, ...(o.dn !== undefined ? [o.dpos.buffer, o.dcol.buffer] : [])]];

@@ -126,7 +126,7 @@ export const Folk = {
 
   // ---- uppdrag ----
   uppL(U) { return Math.max(U.L, Math.min(this.s.level, U.L + 5)); },
-  uppStart(k) { const s = this.s, U = UPP[k]; if (s.upp[k]) return; s.upp[k] = { st: 1, n: 0, tag: [] }; s.folj = k; if (U.mal.t === 'grotta' && this.gro(U.mal.id) & 4) s.upp[k].st = 2; this.hud.banner(U.n, s.upp[k].st === 2 ? 'Det har du redan gjort!' : 'Nytt uppdrag'); play('level'); this.hud.quest(this, 1); this.persist(); },
+  uppStart(k) { const s = this.s, U = UPP[k]; if (s.upp[k]) return; s.upp[k] = { st: 1, n: 0, tag: [] }; s.folj = k; if (U.mal.t === 'grotta' && this.tagen(U.mal.id)) s.upp[k].st = 2; this.hud.banner(U.n, s.upp[k].st === 2 ? 'Det har du redan gjort!' : 'Nytt uppdrag'); play('level'); this.hud.quest(this, 1); this.persist(); },
   uppFram(k, n = 1) { const s = this.s, q = s.upp[k], U = UPP[k]; if (!q || q.st !== 1) return; q.n += n; const N = U.mal.n || 1; if (q.n >= N) { q.st = 2; play('level'); this.hud.toast(`${U.n}: klart! Tillbaka till ${NPCN[U.vem]}.`); } else this.hud.toast(`${U.mal.txt}: ${q.n} av ${N}`); if (s.folj === k) this.hud.quest(this); this.persist(); },
   uppHand(t, v) { // något har hänt i världen
     const S = this.s.upp; if (!S) return; for (const k in S) { const U = UPP[k]; if (!U || S[k].st !== 1 || U.mal.t !== t) continue; if (t === 'dod') { if (U.mal.m.includes(v.type)) { const q = S[k]; q.n++; if (q.n >= U.mal.n) { q.n--; this.uppFram(k); } else if (this.s.folj === k) this.hud.quest(this); } } else if (t === 'grotta' && U.mal.id === v) this.uppFram(k); }

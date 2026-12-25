@@ -1,7 +1,7 @@
 // Grottorna: dörrar, nycklar, fällor, bakhåll och småbossar. Ritningen finns i grottor.js. Blandas in i Game.
 import { MODELS, propGeo } from './models.js';
 import './saker.js';
-import { plan, rumI, grottNamn, grottSkylt, kors, GROTTOR } from './grottor.js';
+import { plan, rumI, grottNamn, grottSkylt, kors, GROTTOR, REGLER } from './grottor.js';
 import { MINI2 } from './smabossar.js';
 import { DJUP } from './world.js';
 import { HALFOLK } from './faror.js';
@@ -12,7 +12,8 @@ const PI = Math.PI, rnd = Math.random, fl = Math.floor, clamp = (v, a, b) => v <
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
 // Vad som är klart i en grotta sparas som ett tal: 1 nyckel, 2 dörr, 4 boss, 8 lönnrum
 // I virrhålen också 16 för mellanbossen och 32 och 64 för fler lönnrum
-export const NYCKEL = 1, DORR = 2, BOSS = 4, LONN = 8, MITT = 16;
+// 128: härskaren har fallit minst en gång, i någon av grottans tidigare former
+export const NYCKEL = 1, DORR = 2, BOSS = 4, LONN = 8, MITT = 16, TAGEN = 128;
 export const MINI = [
   { id: 'storkotten', name: 'Storkotten', hp: 40, dmg: 1.6, r: 1.7, h: 5, sp: 3, col: '#a8743f', add: 'kottjon', tip: 'Den rullar in i väggen och blir yr. Då är det din tur.', arg: ['Storkotten skakar på barren!', 'Storkotten är riktigt spetsig nu!'] },
   { id: 'drottning', name: 'Drottning Surr', hp: 44, dmg: 1.5, r: 1.6, h: 4, sp: 4.4, col: '#ffd23c', add: 'surrfia', tip: 'Kliv ur strecken när hon dyker. Hon måste vila sedan.', arg: ['Drottningen ringer i klockan!', 'Nu surrar det på allvar!'] },
@@ -27,6 +28,19 @@ export const MINI = [
 export const Halor = {
   uppVill(id) { return Object.entries(this.s.upp).some(([k, q]) => q.st === 1 && UPP[k] && UPP[k].mal.id === id); },
   gro(id) { return (this.s.gro = this.s.gro || {})[id] || 0; },
+  tagen(id) { return !!(this.gro(id) & (BOSS | TAGEN)); },
+  // En besegrad grotta rasar om när alla har gått därifrån. Nästa gång är det nya rum, nya gångar och nya kistor.
+  // Talen i s.ras växer bara, så att alla i rummet alltid kan enas om det högsta.
+  rasTick(dt) {
+    if ((this.raT = (this.raT || 0) - dt) > 0) return; this.raT = 2; const s = this.s, p = this.jag, U = {}; let n = 0; for (const id in s.gro || {}) { if (!(s.gro[id] & BOSS) || id[0] === 'W' || (this.hal || []).some(G => G.s.id === id)) continue; const q = this.rasPlats(id); if (!q || Math.hypot(q.x - p.x, q.z - p.z) < 150 || [...this.vanner.values()].some(g => !g.sett || Math.hypot(q.x - g.x, q.z - g.z) < 160)) continue; U[id] = (s.ras[id] || 0) + 1; n++; }
+    if (n) { this.rasa(U); if (this.nat) this.natUt(['ras', U]); if (!s.sett.ras) { s.sett.ras = 1; this.hud.toast('Det mullrar långt borta. Grottan du tömde har rasat om. Nya gångar, nya kistor.'); } }
+  },
+  rasPlats(id) { const w = this.t.world, f = w.fixed.find(q => q.id === id && q.kind === 'grotta'); if (f) return f; const m = /^g(-?\d+),(-?\d+)$/.exec(id); if (!m) return null; const q = w.stampIn(+m[1], +m[2]); return q && q.kind === 'grotta' ? q : null; },
+  rasLas(s) { rasMig(s); const g = this.t.rasNu || {}, P = [...new Set([...Object.keys(g), ...Object.keys(s.ras)])].filter(id => (g[id] || 0) !== (s.ras[id] || 0)).map(id => this.rasPlats(id)).filter(Boolean); if (P.length || !this.t.rasNu) { for (const q of P) this.placed && this.placed.delete('g' + q.id); this.t.ras(s.ras, P); } },
+  rasa(U) { // U: { grotta: nytt tal }
+    const s = this.s, P = []; for (const id in U) { const n = U[id]; if (!(n > (s.ras[id] || 0))) continue; const q = this.rasPlats(id); if (!q) continue; s.ras[id] = n; const G = (this.hal || []).find(G => G.s.id === id), inne = G && this.G === G; if (G) this.halSlut(G); if (s.gro[id]) s.gro[id] = this.tagen(id) ? TAGEN : 0; rensaOppna(s, id); for (const o of [...this.props]) if (o.kind === 'kista' && sammaGrotta(o.id, id)) { this.placed.delete(o.id); this.bort(o); } if (this.halBack) delete this.halBack[id]; this.placed.delete('g' + id); P.push(q); if (inne) this.rasUt = q; }
+    if (!P.length) return; this.t.ras(s.ras, P); if (this.rasUt) { const q = this.rasUt, j = this.jag; this.rasUt = null; if (this.riding) this.dismount(); j.x = q.x + .5 + plan(q).inx; j.z = q.z + 62; j.y = this.t.world.colH(j.x, j.z) + 2; j.vx = j.vy = j.vz = 0; this.camInit = 0; this.hud.toast('Grottan rasade om. Du hann ut.'); play('slam'); } this.persist();
+  },
   setGro(G, b, nat) { if (this.nat && !nat) this.natUt(['gro', G.s.id, b]); const g = this.s.gro = this.s.gro || {}; g[G.s.id] = G.k = (g[G.s.id] || 0) | b; this.persist(); },
   bort(o) { if (!o) return; if (o.m) this.scene.remove(o.m); if (o.lid) this.scene.remove(o.lid); const i = this.props.indexOf(o); if (i >= 0) this.props.splice(i, 1); },
   halRensa(allt) { for (const G of [...(this.hal || [])]) if (allt || (G.s.virr ? this.p.z < DJUP - 400 : Math.hypot(G.s.x - this.p.x, G.s.z - this.p.z) > 128)) this.halSlut(G); if (allt) { this.cave = 0; this.G = null; this.rumNu = null; this.tmpRest = null; } },
@@ -39,11 +53,11 @@ export const Halor = {
 
   // ---- inredning ----
   halPlats(s) {
-    const V = s.virr; if (!V) for (const [a, b] of [[-34, -34], [34, -34], [-34, 34], [34, 34], [0, 60]]) if (!this.t.ready(fl(s.x + a), fl(s.z + b))) { this.placed.delete('g' + s.id); return; }
-    const P = plan(s), L = s.L || Math.max(3, this.t.world.regionLevel(s.x, s.z) + 1), G = { s, P, L, Y: s.y + 1, k: this.gro(s.id), dorr: [], sak: [], fallor: [], rum: {}, n: grottNamn(s), sett: new Set(), regel: P.regel, cid: (t, k) => V ? s.id + '.' + t + k : s.id + t }; (this.hal = this.hal || []).push(G); if (this.nat) this.natUt(['hal?', s.id]);
+    if (!s.virr && !this.t.klart(s.x, s.z, 52)) { this.placed.delete('g' + s.id); return; } const V = s.virr; if (!V) for (const [a, b] of [[-34, -34], [34, -34], [-34, 34], [34, 34], [0, 60]]) if (!this.t.ready(fl(s.x + a), fl(s.z + b))) { this.placed.delete('g' + s.id); return; }
+    const P = plan(s), L0 = s.L || Math.max(3, this.t.world.regionLevel(s.x, s.z) + 1), L = !V && this.gro(s.id) & TAGEN ? Math.max(L0, Math.min(this.s.level, L0 + 8)) : L0, G = { s, P, L, Y: s.y + 1, k: this.gro(s.id), dorr: [], sak: [], fallor: [], rum: {}, n: grottNamn(s), sett: new Set(), regel: P.regel, cid: (t, k) => V ? s.id + '.' + t + k : s.id + t }; (this.hal = this.hal || []).push(G); if (this.nat) this.natUt(['hal?', s.id]);
     const X = s.x + .5, Z = s.z + .5, at = (r, a = 0, b = 0) => [X + r.x + a, G.Y, Z + r.z + b], sak = o => { G.sak.push(this.prop(o)); return o; }; G.at = at; G.saka = sak;
     for (const l of P.L) if (l.t) { if (l.t === 'las' && !(G.k & DORR)) this.dorr(G, l, 'las'); if (l.t === 'galler' && !(G.k & (l.bit || BOSS))) this.dorr(G, l, 'galler'); if (l.t === 'spricka' && !(G.k & (l.bit || LONN))) this.dorr(G, l, 'spricka'); }
-    const ex = P.inx; if (!V) sak({ kind: 'skylt', x: X + ex + 3.4, y: G.Y, z: Z + 51, yaw: -.3, geo: propGeo.skylt(), sc: .8, r: 2.6, label: 'Läs skylten', text: [G.n, ...grottSkylt(s)] });
+    const ex = P.inx; if (!V) sak({ kind: 'skylt', x: X + ex + 3.4, y: G.Y, z: Z + 51, yaw: -.3, geo: propGeo.skylt(), sc: .8, r: 2.6, label: 'Läs skylten', text: [G.n, ...grottSkylt(s), ...(G.regel ? [`Någon har skrivit dit: ${REGLER[G.regel][0].toLowerCase()}. ${REGLER[G.regel][1]}.`] : [])] });
     for (const r of P.rum) {
       const R = G.rum[r.k] = { r, id: s.id + ':' + r.k, st: 0 }, [x, y, z] = at(r);
       if (r.t === 'spikar') { const m = [], K = kors(r); for (const k of [-4, -1, 2, 5]) { const o = this.mesh(propGeo.spikar(), K ? x - .5 + k : x, y - 1.3, K ? z : z - .5 + k, K ? PI / 2 : 0); m.push(o); } G.fallor.push({ t: 'spikar', r, m, kors: K, x, y, z }); }
@@ -55,7 +69,7 @@ export const Halor = {
       else if (r.t === 'gata' && !this.s.open.includes(G.cid('t', r.k))) this.tonGata({ id: G.cid('t', r.k), x, y, z, q: 4.5, n: 3 + (L > 10 ? 1 : 0), L, sak, rar: 2 });
       else if (r.t === 'gata') this.chest(G.cid('t', r.k), x, y, z, 2, { L });
       else if (r.t === 'skatt') { const c = G.cid('s', r.k); this.chest(c, x, y, z + 2, V ? 2 : 3, { L: L + 1, yaw: PI }); if (!this.s.open.includes(c)) for (const [a, b] of [[-3, -1], [3, 1], [-2, 3]]) this.dropC('mynt', x + a, y + 1, z + b, 5 + L * 2); }
-      if (V) this.virrRum(G, R, r, x, y, z, sak); else if (r.t === 'lava' || r.t === 'spikar' || r.t === 'kula') { const a = r.k === 'E' ? 0 : 5; this.chest(s.id + r.k, x + (r.x < 0 ? -5 : 5) * (a ? 1 : 0), y, z + (a ? 5 : -5.6), 1, { L, yaw: a ? PI : 0 }); }
+      this.virrRum(G, R, r, x, y, z, sak);
     }
     if (V) this.virrInred(G, sak);
   },
@@ -98,7 +112,7 @@ export const Halor = {
 
   // ---- varje bildruta ----
   halTick(dt) {
-    const p = this.p; if (!this.hal || !this.hal.length) { this.cave = Math.max(0, (this.cave || 0) - dt * 2); this.rumNu = null; this.G = null; return; }
+    if (!this.title) this.rasTick(dt); const p = this.p; if (!this.hal || !this.hal.length) { this.cave = Math.max(0, (this.cave || 0) - dt * 2); this.rumNu = null; this.G = null; return; }
     let inne = 0, G0 = null, rum = null;
     for (const G of this.hal) {
       const s = G.s, dx = p.x - s.x - .5, dz = p.z - s.z - .5; if (s.virr) { this.dorrTick(G, dt); const r = rumI(s, p.x, p.z); if (r) rum = G.rum[r.k]; G0 = G; inne = 1; this.fallTick(G, dt); continue; } if (Math.hypot(dx, dz) > 84) continue; this.dorrTick(G, dt);
@@ -114,7 +128,7 @@ export const Halor = {
       else if (r.t === 'nyckel') { R.st = 1; if (!(G.k & NYCKEL)) { this.halFi(G, R, x - 3.5, y, z + 1, G.L > 3); this.halFi(G, R, x + 3.5, y, z + 1); } }
       else if (r.t === 'gata' || r.t === 'kula' || r.t === 'spikar' || r.t === 'pil') { R.st = 1; if (rnd() < .6) this.halFi(G, R, x + 4 * Math.sign(rnd() - .5), y, z + 1); }
       else if (r.t === 'lava') { R.st = 1; for (const q of [-1, 1]) this.spawn(G.s.b === 2 ? 'frusling' : 'surrfia', x + q * 3.6, z - 4.4, G.L, { y: y + .5, b: G.s.b, noDe: 1, rum: R.id, plats: R.id + ':' + q }); }
-      else if (r.t === 'skatt') { const l = G.P.L.find(l => l.b === k || l.a === k); if (G.k & (l && l.bit || LONN) && !this.s.open.includes(G.cid('s', k))) { R.st = 1; if (!G.s.virr || rnd() < .5) this.mimik(G, R, x - 3.4, y, z + 3, PI * .8, 2); } } else if (G.s.virr) this.virrFolk(G, R, r, x, y, z); }
+      else if (r.t === 'skatt') { const l = G.P.L.find(l => l.b === k || l.a === k); if (G.k & (l && l.bit || LONN) && !this.s.open.includes(G.cid('s', k))) { R.st = 1; if (rnd() < (G.s.virr || G.k & TAGEN ? .5 : 1)) this.mimik(G, R, x - 3.4, y, z + 3, PI * .8, 2); } } else this.virrFolk(G, R, r, x, y, z); }
     if (rum) {
       const r = rum.r, [x, y, z] = G.at(r), mitt = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) < r.h - 1.4;
       if (r.t === 'horde' && !rum.st && mitt && !p.dead) { const c = G.cid('h', r.k); if (this.s.open.includes(c)) { rum.st = 3; this.chest(c, x, y, z, 1, {}); } else { this.hud.banner('Bakhåll!', 'Gångarna stängs'); this.bakhall(G, rum, 2, 1); } }
@@ -145,14 +159,14 @@ export const Halor = {
   // ---- småbossarna ----
   miniKom(G, L0, rk = 'B') { // rk: rummet. I stora virrhål står en annan småboss i vägen halvvägs
     if (this.boss) { if (!this.boss.sleep) return; const b = this.boss; this.scene.remove(b.a.root); this.en.splice(this.en.indexOf(b), 1); this.boss = null; }
-    const B = MINI[rk === 'M' ? G.P.mid : G.s.b], id = B.id, R = G.rum[rk], [x, y, z] = G.at(R.r), L = L0 || (G.k & BOSS ? Math.max(G.L, Math.min(this.s.level, G.L + 8)) : G.L + 1), m = this.eHp(L) * B.hp * (.8 + .2 * Math.min(1, L / 10)) * (rk === 'M' ? .85 : G.s.virr ? 1.35 + G.s.stor * .15 : 1), a = MODELS[id](); this.scene.add(a.root);
+    const B = MINI[rk === 'M' ? G.P.mid : G.s.b], id = B.id, R = G.rum[rk], [x, y, z] = G.at(R.r), L = L0 || G.L + (G.k & (BOSS | TAGEN) ? 0 : 1), m = this.eHp(L) * B.hp * (.8 + .2 * Math.min(1, L / 10)) * (rk === 'M' ? .85 : G.s.virr ? 1.35 + G.s.stor * .15 : 1), a = MODELS[id](); this.scene.add(a.root);
     this.boss = { boss: 1, mini: 1, noDe: 1, id, rk, sid: G.s.id, plats: 'm' + G.s.id + rk, G, rum: R.id, B, type: id, T: { name: B.name, dmg: B.dmg, xp: rk === 'M' ? 8 : 13, poise: 99, elite: 1 }, L, hp: m, max: m, x, y, z: z - 6, hx: x, hz: z, hx0: x, hz0: z - 6, vx: 0, vy: 0, vz: 0, r: B.r, h: B.h, lift: 0, yaw: 0, a, st: 'sleep', sleep: 1, t: 0, as: {}, kx: 0, kz: 0, col: B.col, ph: 0, n: 0 }; this.en.push(this.boss);
   },
   halBoss(G, R, mitt) { const e = this.boss; if (e && e.mini && e.rum !== R.id) return; if (e && e.mini && e.sleep && mitt && !this.p.dead) this.bossWake(); if (e && e.mini && !e.sleep && !e.dead && this.p.dead > .5 && !e.fj && !(this.nat && this.vanI(R.id))) { this.slapp(G); this.bossReset(); } },
   miniDead(e) {
-    if (e.G.s.virr) { this.virrDod(e); return; } const s = this.s, G = e.G, x = e.x, y = e.y + 2, z = e.z, first = !(G.k & BOSS), L = this.natL(e.L); play('roar'); this.shake = .9; this.slow = 1; this.hud.boss(null); (this.halBack = this.halBack || {})[G.s.id] = this.time + 600; for (const q of this.en) if (q.add && !q.dead) this.kill(q); for (const h of this.hj) if (h.bos) h.t = 99;
+    if (e.G.s.virr) { this.virrDod(e); return; } const s = this.s, G = e.G, x = e.x, y = e.y + 2, z = e.z, ny = !(G.k & BOSS), first = ny && !(G.k & TAGEN), L = this.natL(e.L); play('roar'); this.shake = .9; this.slow = 1; this.hud.boss(null); (this.halBack = this.halBack || {})[G.s.id] = this.time + 600; for (const q of this.en) if (q.add && !q.dead) this.kill(q); for (const h of this.hj) if (h.bos) h.t = 99;
     this.drop(makeItem(L + 1, s.cls, first ? { r: 3 } : { s, luck: 4 }), x, y, z); this.drop(makeItem(L + 1, s.cls, { s, luck: first ? 9 : 4 }), x, y, z); for (let i = 0; i < (first ? 3 : 1); i++) this.dropB(x, y, z); for (let i = 0; i < 9; i++) this.dropC('mynt', x, y, z, 4 + L); this.kanskeP(first ? .5 : .15, x, y, z); this.kanskeH(first ? .2 : .08, x, y, z, 1); this.slapp(G);
-    for (const d of G.dorr) if (d.t === 'galler') this.oppna(d); this.setGro(G, BOSS); this.hud.banner(e.T.name + ' är besegrad!', first ? `${G.n} är din` : 'Igen. Stackarn.'); if (first) { s.grottor = (s.grottor || 0) + 1; const [a, b, c] = G.at(G.rum.B.r); this.later(1.6, () => { this.burst(a, b + .8, c, 30, '#ffb13c', 6, { e: 1 }); this.chest(G.s.id, a, b, c, 3, { L: L + 1 }); }); this.uppHand('grotta', G.s.id); const g = GROTTOR.findIndex(q => q.id === G.s.id); if (g === 1) this.dropEgg('surrfia', x, y, z); if (g === 3) this.dropEgg('skramlare', x, y, z); if (g === 4) this.dropEgg('slemkub', x, y, z); if (g === 2) this.dropEgg('skuggvarg', x, y, z); if (g === 0) this.later(3, () => this.segel('rot')); } this.persist();
+    for (const d of G.dorr) if (d.t === 'galler') this.oppna(d); this.setGro(G, BOSS); this.hud.banner(e.T.name + ' är besegrad!', first ? `${G.n} är din` : 'Igen. Stackarn.'); if (ny) { s.grottor = (s.grottor || 0) + 1; const [a, b, c] = G.at(G.rum.B.r); this.later(1.6, () => { this.burst(a, b + .8, c, 30, '#ffb13c', 6, { e: 1 }); this.chest(G.s.id, a, b, c, first ? 3 : 2, { L: L + 1 }); }); this.uppHand('grotta', G.s.id); } if (first) { const g = GROTTOR.findIndex(q => q.id === G.s.id); if (g === 1) this.dropEgg('surrfia', x, y, z); if (g === 3) this.dropEgg('skramlare', x, y, z); if (g === 4) this.dropEgg('slemkub', x, y, z); if (g === 2) this.dropEgg('skuggvarg', x, y, z); if (g === 0) this.later(3, () => this.segel('rot')); } this.persist();
   },
   iRum(e, R) { const a = clamp(e.x, e.hx - R, e.hx + R), b = clamp(e.z, e.hz - R, e.hz + R), h = a !== e.x || b !== e.z; e.x = a; e.z = b; return h; },
   salva(e, n, bred, v, geo, col, m, sc = 1) { const f = Math.atan2(this.p.x - e.x, this.p.z - e.z); for (let i = 0; i < n; i++) { const a = f + (n > 1 ? (i / (n - 1) - .5) * bred : 0), o = this.mesh(geo, e.x, e.y + 1.2, e.z); o.scale.setScalar(sc); this.shots.push({ m: o, x: e.x + Math.sin(a) * (e.r + .4), y: e.y + 1.1, z: e.z + Math.cos(a) * (e.r + .4), vx: Math.sin(a) * v, vy: 0, vz: Math.cos(a) * v, foe: e, dmg: e.dm * m, life: 0, max: 2.2, seen: new Set(), col, plan: 1 }); } play('shot', .05); },
@@ -200,4 +214,8 @@ export const Halor = {
     const w = .7 * tm; this.later(w, () => { for (let v = 0; v < (P2 ? 5 : 3); v++) this.later(v * .3, () => !e.dead && this.salva(e, 3, .7, 14, propGeo.kub(), '#c07af0', .5, .9)); }); this.hud.num(e.x, e.y + e.h + .6, e.z, ['Fråga ett!', 'Räck upp handen!', 'Fel!'][rnd() * 3 | 0], 'alert'); return [w, 1.9, .9, 2];
   },
 };
+export const sammaGrotta = (o, id) => typeof o === 'string' && (o === id || o.startsWith(id) && /^[A-Za-z]/.test(o[id.length]));
+export const rensaOppna = (s, id) => { s.open = s.open.filter(o => !sammaGrotta(o, id)); };
+// Sparningar från tiden då grottorna alltid såg likadana ut: planlösningen är ny, så nycklar och dörrar börjar om
+export function rasMig(s) { if (s.ras) return; s.ras = {}; for (const id in s.gro || {}) if (id[0] !== 'W') { s.gro[id] = s.gro[id] & BOSS ? TAGEN : 0; rensaOppna(s, id); } }
 const LIQ = ['#8edc46', '#ffb830', '#ff7028', '#ff7028', '#8edc46', '#8edc46', '#5fc8f0', '#ff7028', '#ffb830', '#8fc8ff'];

@@ -18,18 +18,43 @@ export const grottSkylt = s => s.skylt || SK[(s.seed >> 7) % SK.length];
 
 export const RH = 7, BH = 11; // takhöjd i rum och bossal
 
+// Hur många gånger varje grotta har rasat om. Varje ras ger en helt ny planlösning. Samma tal hos alla i rummet
+let RAS = {};
+export const setRas = m => { RAS = m || {}; };
+export const rasad = s => s.virr ? 0 : RAS[s.id] || 0;
+
 // Ritningen. Alla mått är i klossar från grottans mitt.
 export function plan(s) {
-  if (s.pl) return s.pl; if (s.virr) return s.pl = virrPlan(s);
-  const r = rngFrom(s.seed ^ 0x51ab7), m = r() < .5 ? 1 : -1, v = r() < .5, R = {};
-  const add = (k, x, z, t) => { R[k] = { k, x: x * m, z, t, h: 6 }; };
-  const pool = ['lava', 'spikar', 'kula', 'horde', 'gata']; for (let i = 4; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-  if (s.id === 'grotta1') pool.splice(0, 5, 'spikar', 'lava', 'horde');
-  add('A', -8, 24, 'start'); add('D', -8, 8, 'strid'); add('C', -24, 8, pool[0]); add('E', 8, 8, pool[1]); add('F', 24, 8, pool[2]);
-  add('G', -24, -8, v ? 'nyckel' : 'vila'); add('H', 24, -8, v ? 'vila' : 'nyckel'); add('S', 8, 24, 'skatt'); R.B = { k: 'B', x: 0, z: -16, t: 'boss', h: 14 };
-  const L = [], link = (a, b, t) => { const p = R[a], q = R[b]; let x, z, ax; if (b === 'B') { if (a === 'D') { x = p.x; z = 0; ax = 1; } else { x = Math.sign(p.x) * 16; z = p.z; ax = 0; } } else { x = (p.x + q.x) / 2; z = (p.z + q.z) / 2; ax = p.x === q.x ? 1 : 0; } L.push({ a, b, x, z, ax, t }); };
-  link('A', 'D'); link('D', 'C'); link('C', 'G'); link('D', 'E'); link('E', 'F'); link('F', 'H'); link(v ? 'H' : 'G', 'B', 'las'); link('S', 'E', 'spricka'); link('D', 'B', 'galler');
-  return (s.pl = { m, R, L, inx: R.A.x, rum: Object.values(R) });
+  const n = rasad(s); if (s.pl && s.pl.n === n) return s.pl; const P = s.virr ? virrPlan(s) : bergPlan(s, n); P.n = n; return s.pl = P;
+}
+// Grottorna i bergen: fyra gånger fyra rutor under kullen. Var härskarens sal hamnar, hur gångarna går och vad som väntar är olika i varje.
+// Bygget är en slinga, en orm eller ett träd av rum. Nyckeln ligger långt från dörren och lönnrummet bakom en sprucken vägg.
+const LITEN = ['strid', 'spikar', 'lava', 'horde'], BERG = ['strid', 'lava', 'spikar', 'kula', 'horde', 'gata', 'pil', 'mork', 'strid'];
+function bergPlan(s, n) {
+  const r = rngFrom(s.seed ^ 0x51ab7 ^ Math.imul(n, 0x3d4d51cb)); let P = null; for (let i = 0; i < 300 && !P; i++) P = bergForsok(s, n, r, i > 200); return P;
+}
+function bergForsok(s, n, r, enkel) {
+  const y = bygge(s, r, (i, j) => i > -3 && i < 2 && j > -3 && j < 2, 8), { R, L, ruta, key, ny, gang, vaxa, blanda } = y, forsta = s.id === 'grotta1' && !n, ei = r() < .5 ? -1 : 0;
+  const bi = -2 + (r() * 3 | 0), bj = -1 - (r() * 3 | 0) + 1, bc = [[bi, bj - 1], [bi + 1, bj - 1], [bi, bj], [bi + 1, bj]]; if (bc.some(([i, j]) => j < -2 || j > 1 || i === ei && j === 1)) return null;
+  ny('A', 'start', [[ei, 1]], 0); ny('B', 'boss', bc, 2); let nr = 0; const vag = ['A'], ut = ['A'], vill = forsta ? 5 : enkel ? 4 : 5 + (r() * 4 | 0), orm = r();
+  if (!forsta && !enkel && r() < .34) { const k = 'r' + nr++; if (vaxa(['A'], k, r() < .5 || s.L < 8 ? 'sal' : 'bro', 0, 1)) { ut.push(k); vag.push(k); } }
+  for (let i = 0; i < 40 && nr < vill; i++) { const k = 'r' + nr, f = r() < orm ? [vag.at(-1)] : ut.filter(q => q !== 'A' || ut.length < 2); if (vaxa(f, k, '', 0)) { nr++; ut.push(k); vag.push(k); } else if (vaxa(ut, k, '', 0)) { nr++; ut.push(k); vag.push(k); } else break; }
+  if (ut.length < 4) return null;
+  const langt = fran => { const D = { [fran]: 0 }, K = [fran]; while (K.length) { const a = K.shift(); for (const l of L) { if (l.t) continue; const q = l.a === a ? l.b : l.b === a ? l.a : null; if (q && D[q] === undefined) { D[q] = D[a] + 1; K.push(q); } } } return D; }, dA = langt('A');
+  // vilka rum ligger vägg i vägg med salen?
+  const mot = []; for (const k of ut) if (k !== 'A') for (const [i, j] of R[k].c) for (const [a, b] of RD) if (ruta.get(key(i + a, j + b)) === 'B') mot.push([k, [i, j], [i + a, j + b]]); if (!mot.length) return null; blanda(mot); mot.sort((a, b) => dA[b[0]] - dA[a[0]]);
+  const [dk, dc, db] = mot[0]; if (dA[dk] < 2) return null; gang(dk, 'B', dc, db, 'las'); R[dk].fore = 1; const kort = mot.filter(q => q[0] !== dk).at(-1); if (kort && dA[kort[0]] < dA[dk]) gang('B', kort[0], kort[2], kort[1], 'galler');
+  const dD = langt(dk), stor = k => R[k].c.length > 1, sma = ut.filter(k => k !== 'A' && k !== dk && !stor(k)); if (sma.length < 2) return null;
+  const grad = k => L.filter(l => (l.a === k || l.b === k) && !l.t).length, nk = blanda([...sma]).sort((a, b) => dD[b] + (grad(b) < 2 ? 1.5 : 0) - dD[a] - (grad(a) < 2 ? 1.5 : 0))[0]; if (dA[nk] < 2 && !enkel) return null; R[nk].t = 'nyckel';
+  if (!vaxa(blanda(ut.filter(k => k !== 'A')), 'S', 'skatt', 3, 0, 'spricka')) return null;
+  // en eld att vila vid, helst strax före salen
+  const el = sma.filter(k => k !== nk); if (!vaxa([dk], 'V', 'vila', 0)) { const v = r() < .4 && !stor(dk) ? dk : el.sort((a, b) => dD[a] - dD[b])[0]; if (!v) return null; R[v].t = 'vila'; }
+  const kvar = ut.filter(k => !R[k].t), bruk = blanda(forsta ? [...LITEN] : [...BERG]); if (!kvar.length) return null; if (!forsta && !enkel) { if (r() < .4) bruk.splice(1, 0, blanda(['vald', 'kalla', 'kopman'])[0]); if (s.L > 9 || n) bruk.splice(r() * 3 | 0, 0, 'mastare'); }
+  const former = () => { for (const k in R) if (['strid', 'horde', 'gata', 'nyckel', 'mastare', 'kalla', 'start'].includes(R[k].t) && !stor(k) && r() < .7) R[k].form = R[k].t === 'gata' ? 2 : 1 + (r() * 3 | 0); };
+  const fr = L.find(l => l.a === 'A' || l.b === 'A'), f1 = fr.a === 'A' ? fr.b : fr.a; if (!R[f1].t) { R[f1].t = 'strid'; kvar.splice(kvar.indexOf(f1), 1); const i = bruk.indexOf('strid'); if (i >= 0) bruk.splice(i, 1); } kvar.forEach((k, i) => { R[k].t = bruk[i % bruk.length]; });
+  // några genvägar, så att det går att springa runt
+  for (const k of ut) for (const [i, j] of R[k].c) for (const [a, b] of [[1, 0], [0, 1]]) { const q = ruta.get(key(i + a, j + b)); if (!q || q === k || !ut.includes(q) || [k, q].includes(nk) || L.some(l => l.a === k && l.b === q || l.a === q && l.b === k)) continue; if (r() < .34) gang(k, q, [i, j], [i + a, j + b]); }
+  former(); return { m: 1, R, L, inx: R.A.x, rum: Object.values(R), regel: n && r() < .5 ? ['guld', 'stor', 'smal', 'mast'][r() * 4 | 0] : null };
 }
 // Virrhålen: rummen växer ut på en ruta i taget, så ingen håla blir den andra lik.
 // Först en väg från A till väktaren M (inte i de små), sedan vidare till den låsta salen B. Nyckel, eld och annat hamnar på sidorna.
@@ -38,18 +63,23 @@ export const REGLER = {
   brad: ['Bråttom', 'Fäll härskaren inom åtta minuter så får du en extra kista'], mast: ['Mästerklass', 'Många mästare, och mer i kistorna'], kraft: ['Kraftkällan', 'Dina krafter laddar dubbelt så fort här inne'], latt: ['Lätt som luft', 'Du hoppar mycket högre här inne'],
 };
 const RD = [[1, 0], [-1, 0], [0, 1], [0, -1]], C = 16;
-function virrPlan(s) {
-  const r0 = rngFrom(s.seed ^ 0x2f6e1); let P = null; for (let n = 0; n < 80 && !P; n++) P = virrForsok(s, r0); return P || virrForsok({ ...s, stor: 0, rak: 1 }, r0);
-}
-function virrForsok(s, r) {
-  const R = {}, L = [], ruta = new Map(), stor = s.stor, key = (i, j) => i * 100 + j, fri = (i, j) => Math.abs(i) < 7 && Math.abs(j) < 7 && !ruta.has(key(i, j)), blanda = l => { for (let i = l.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0, t = l[i]; l[i] = l[j]; l[j] = t; } return l; };
-  const ny = (k, t, c, zon) => { let x = 0, z = 0; for (const [i, j] of c) { x += i * C / c.length; z += j * C / c.length; } R[k] = { k, x, z, t, h: c.length > 1 ? 14 : 6, c, zon }; for (const [i, j] of c) ruta.set(key(i, j), k); return R[k]; };
-  const gang = (a, b, ca, cb, t, bit) => { const ax = ca[0] === cb[0] ? 1 : 0, l = { a, b, x: (ca[0] + cb[0]) * C / 2, z: (ca[1] + cb[1]) * C / 2, ax, t }; if (bit) l.bit = bit; L.push(l); if (R[b].kors === undefined) R[b].kors = ax ? 0 : 1; return l; };
+// Verktygen som båda sorterna byggs med: rum på ett rutnät och gångar mellan dem
+function bygge(s, r, inom, off) {
+  const R = {}, L = [], ruta = new Map(), key = (i, j) => i * 100 + j, fri = (i, j) => inom(i, j) && !ruta.has(key(i, j)), blanda = l => { for (let i = l.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0, t = l[i]; l[i] = l[j]; l[j] = t; } return l; };
+  const ny = (k, t, c, zon) => { let x = 0, z = 0; for (const [i, j] of c) { x += i * C / c.length; z += j * C / c.length; } x += off; z += off; R[k] = { k, x, z, t, h: c.length > 1 ? 14 : 6, c, zon }; for (const [i, j] of c) ruta.set(key(i, j), k); return R[k]; };
+  const gang = (a, b, ca, cb, t, bit) => { const ax = ca[0] === cb[0] ? 1 : 0, l = { a, b, x: (ca[0] + cb[0]) * C / 2 + off, z: (ca[1] + cb[1]) * C / 2 + off, ax, t }; if (bit) l.bit = bit; L.push(l); if (R[b].kors === undefined) R[b].kors = ax ? 0 : 1; return l; };
   // Ett nytt rum intill ett av rummen i listan. nog: dra helst bort från mitten
   const vaxa = (fran, k, t, zon, big, d, bit) => {
     const M = []; for (const f of fran) for (const [i, j] of R[f].c) for (const [a, b] of RD) { const I = i + a, J = j + b; if (!fri(I, J)) continue; if (!big) { M.push([f, [i, j], [I, J], [[I, J]]]); continue; } for (const [u, v] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const c = [[I + u, J + v], [I + u + 1, J + v], [I + u, J + v + 1], [I + u + 1, J + v + 1]]; if (c.every(q => fri(...q))) M.push([f, [i, j], [I, J], c]); } }
     if (!M.length) return null; const [f, ca, cb, c] = M[s.rak ? 0 : r() * M.length | 0]; const q = ny(k, t, c, zon); gang(f, k, ca, cb, d, bit); return q;
   };
+  return { R, L, ruta, key, ny, gang, vaxa, blanda };
+}
+function virrPlan(s) {
+  const r0 = rngFrom(s.seed ^ 0x2f6e1); let P = null; for (let n = 0; n < 80 && !P; n++) P = virrForsok(s, r0); return P || virrForsok({ ...s, stor: 0, rak: 1 }, r0);
+}
+function virrForsok(s, r) {
+  const { R, L, ruta, key, ny, gang, vaxa, blanda } = bygge(s, r, (i, j) => Math.abs(i) < 7 && Math.abs(j) < 7, 0), stor = s.stor;
   const pool = blanda(['strid', 'lava', 'spikar', 'kula', 'horde', 'gata', 'pil', 'mork', 'mastare']); let pi = 0, nr = 0; const nasta = () => { const t = pool[pi++ % pool.length]; if (pi % pool.length === 0) blanda(pool); return t; };
   ny('A', 'start', [[0, 5]], 0); const Z = [['A'], []]; let sist = 'A';
   const steg = (n, z, big) => { for (let i = 0; i < n; i++) { const k = 'r' + nr++, st = big === i; if (!vaxa([sist], k, st ? r() < .5 ? 'sal' : 'bro' : nasta(), z, st)) return false; Z[z].push(k); sist = k; } return true; };
@@ -65,7 +95,7 @@ function virrForsok(s, r) {
   for (const k in R) for (const [i, j] of R[k].c) for (const [a, b] of [[1, 0], [0, 1]]) { const q = ruta.get(key(i + a, j + b)); if (!q || q === k || R[q].zon !== R[k].zon || R[k].zon > 1 || [k, q].some(v => v === 'M' || v === 'N' || v === 'A' || R[v].t === 'bro') || L.some(l => l.a === k && l.b === q || l.a === q && l.b === k)) continue; if (r() < .3) gang(k, q, [i, j], [i + a, j + b]); }
   return { m: 1, R, L, mid: (s.b + 1 + (r() * 9 | 0)) % 10, inx: R.A.x, rum: Object.values(R), regel: r() < .8 ? Object.keys(REGLER)[r() * 7 | 0] : null };
 }
-export const kors = r => r.kors !== undefined ? !!r.kors : r.k === 'E';
+export const kors = r => !!r.kors;
 // Vilket rum en punkt ligger i (världens mått)
 export function rumI(s, x, z) { const P = plan(s), a = x - s.x - .5, b = z - s.z - .5; for (const r of P.rum) if (Math.abs(a - r.x) <= r.h + .6 && Math.abs(b - r.z) <= r.h + .6) return r; return null; }
 
@@ -84,6 +114,8 @@ const tema = () => TM || (TM = [
 ]);
 
 // Hugger ut grottan. set(x,y,z,kloss) i världens mått, y = golvets första luftkloss.
+// Rummens form: 1 rund, 2 avhuggna hörn, 3 kors. Sant där berget står kvar
+const hugget = (f, i, k) => f === 1 ? i * i + k * k > 45 : f === 2 ? i + k > 9 : Math.min(i, k) > 3;
 export function hugg(s, set, y, far) {
   const P = plan(s), T = tema()[s.b], X = s.x, Z = s.z, b0 = s.b, h2 = (a, b, c = 0) => hash2(X + a, Z + b, c);
   const box = (a, b, c, w, h, d, t) => { for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) set(X + a + i, y + b + j, Z + c + k, t); };
@@ -94,11 +126,11 @@ export function hugg(s, set, y, far) {
     for (const r of rum) { // skal, luft och golv
       const h = r.h, H = r.h > 6 ? BH : RH, w = h + 1;
       for (let k = -w; k <= w; k++) for (let i = -w; i <= w; i++) {
-        const e = Math.max(Math.abs(i), Math.abs(k)), a = r.x + i, c = r.z + k, rough = h2(a, c, 5), top = H - (e >= h ? 1 + (rough * 2.5 | 0) : e === h - 1 && rough > .6 ? 1 : 0);
+        const e = r.form && Math.abs(i) <= h && Math.abs(k) <= h && hugget(r.form, Math.abs(i), Math.abs(k)) ? w : Math.max(Math.abs(i), Math.abs(k)), a = r.x + i, c = r.z + k, rough = h2(a, c, 5), top = H - (e >= h ? 1 + (rough * 2.5 | 0) : e === h - 1 && rough > .6 ? 1 : 0);
         for (let j = -2; j <= H + 1; j++) set(X + a, y + j, Z + c, e === w ? (j < 0 ? B.STONE : vagg(a, j, c)) : j < -1 ? B.STONE : j === -1 ? golv(a, c) : j < top ? B.AIR : vagg(a, j, c));
         if (e < h && e > 1 && rough < .045) { const L = 1 + (rough * 60 | 0); for (let j = 0; j < Math.min(L, H - 4); j++) set(X + a, y + H - 1 - j, Z + c, T.hang); } // hänger från taket
       }
-      for (const [i, k] of [[-h, -h], [h, -h], [-h, h], [h, h]]) for (let j = 0; j < H; j++) set(X + r.x + i, y + j, Z + r.z + k, T.p);
+      if (!r.form) for (const [i, k] of [[-h, -h], [h, -h], [-h, h], [h, h]]) for (let j = 0; j < H; j++) set(X + r.x + i, y + j, Z + r.z + k, T.p);
       const lm = r.t === 'mork' ? [] : r.h > 6 ? [[-h, -7], [-h, 7], [h, -7], [h, 7], [-7, -h], [7, -h], [-7, h], [7, h]] : r.t === 'start' || r.t === 'vila' ? [[-h, -3], [h, 3], [-h, 3], [h, -3]] : [[-h, -4], [h, 4], [4, -h], [-4, h]];
       for (const [i, k] of lm) { box(r.x + i, 2, r.z + k, 1, 1, 1, T.p); box(r.x + i, 3, r.z + k, 1, 1, 1, T.l); }
     }
