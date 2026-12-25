@@ -53,7 +53,7 @@ export const Resor = {
   },
   // ---- riddjur och badkar ----
   toggleRide() {
-    const s = this.s, p = this.p; if (this.riding) { this.dismount(); return; } if (p.dead) return; if (p.dyk) { play('no'); this.hud.toast('Inte under vattnet.'); return; } if (p.glide || p.climb) { play('no'); this.hud.toast(p.glide ? 'Landa först.' : 'Inte mitt på en vägg.'); return; } if (p.act) { p.act = null; this.as.atk = null; } input.q.attack = 0; if (!p.wet && !s.hast) { play('no'); this.hud.toast('Du har inget riddjur än. Runporten sägs gömma ett.'); return; }
+    const s = this.s, p = this.p; if (this.riding) { this.dismount(); return; } if (p.dead || this.skPl) return; if (p.omb) { play('no'); this.hud.toast('Inga riddjur på däck. Det är regel ett.'); return; } if (p.dyk) { play('no'); this.hud.toast('Inte under vattnet.'); return; } if (p.glide || p.climb) { play('no'); this.hud.toast(p.glide ? 'Landa först.' : 'Inte mitt på en vägg.'); return; } if (p.act) { p.act = null; this.as.atk = null; } input.q.attack = 0; if (!p.wet && !s.hast) { play('no'); this.hud.toast('Du har inget riddjur än. Runporten sägs gömma ett.'); return; }
     if (this.bossNu()) { play('no'); this.hud.toast('Inte mitt framför en jätte.'); return; } this.riding = 1; p.combat = 0; play('yip'); this.burst(p.x, p.y + .5, p.z, 16, '#e8e2d0', 4);
   },
   dismount() { if (!this.riding) return; this.riding = 0; for (const m of [this.hm, this.kar]) if (m) (m.root || m).visible = false; this.a.p.torso.position.y = this.a.p.torso.userData.rest[1]; this.burst(this.p.x, this.p.y + .5, this.p.z, 8, '#e8e2d0', 3); },

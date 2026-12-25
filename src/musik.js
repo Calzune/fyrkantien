@@ -36,7 +36,7 @@ export const musik = {
   // Väljer stämning efter vad som händer
   tick(g, dt) {
     this.kt = (this.kt || 0) - dt; if (this.kt > 0) return; this.kt = .4; let k; const p = g.p, w = g.t.world;
-    if (g.title) k = 'gras'; else if (g.bossNu()) k = 'boss'; else { const el = g.en.some(e => !e.dead && !e.sleep && e.agro && (e.mast || e.T.elite) && Math.hypot(e.x - p.x, e.z - p.z) < 20), n = p.combat > 0 ? g.en.reduce((a, e) => a + (!e.dead && e.agro && Math.hypot(e.x - p.x, e.z - p.z) < 22 ? 1 : 0), 0) : 0; if ((el || n > 2 || g.hal && g.hal.some(G => G.bom)) && p.combat > 0) this.str = 5; this.str = Math.max(0, (this.str || 0) - .4); k = this.str > 0 ? 'strid' : g.cave > .5 ? 'grotta' : g.iBy() ? 'by' : g.natt > .6 ? 'natt' : ['gras', 'guld', 'sno', 'sten', 'svamp', 'trask', 'kust', 'glod', 'godis', 'slat'][w.domBiome(p.x, p.z)]; }
+    if (g.title) k = 'gras'; else if (g.bossNu() || g.havB) k = 'boss'; else { const el = g.en.some(e => !e.dead && !e.sleep && e.agro && (e.mast || e.T.elite) && Math.hypot(e.x - p.x, e.z - p.z) < 20), n = p.combat > 0 ? g.en.reduce((a, e) => a + (!e.dead && e.agro && Math.hypot(e.x - p.x, e.z - p.z) < 22 ? 1 : 0), 0) : 0; if ((el || n > 2 || g.hal && g.hal.some(G => G.bom)) && p.combat > 0) this.str = 5; this.str = Math.max(0, (this.str || 0) - .4); k = this.str > 0 ? 'strid' : g.cave > .5 ? 'grotta' : g.iBy() ? 'by' : g.natt > .6 ? 'natt' : ['gras', 'guld', 'sno', 'sten', 'svamp', 'trask', 'kust', 'glod', 'godis', 'slat'][w.domBiome(p.x, p.z)]; }
     if (k !== this.vill) { if (k === 'strid' || k === 'boss' || this.vill === 'strid' || this.vill === 'boss' || k === this.kand) { this.byt(k); this.kand = null; } else this.kand = k; }
   },
 };

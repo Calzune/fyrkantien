@@ -2,6 +2,7 @@
 import { propGeo } from './models.js';
 import { Vox, shadeC, cached } from './vox.js';
 import { DJUP, VX, VZ, hash2 } from './world.js';
+import { iHav } from './havet.js';
 import { plan, grottNamn, REGLER } from './grottor.js';
 import { MINI, NYCKEL, DORR, BOSS, MITT } from './halor.js';
 import { play } from './audio.js';
@@ -35,8 +36,8 @@ export const Virr = {
   ytan(o, vh) { if (!this.djup(o)) return o; const v = VIRR[vh ? vh[0] : -1]; return v ? { x: v.x + .5, z: v.z + .5, y: (v.y || 30) + 2, hal: v } : { x: 0, z: 0, y: 30 }; },
   // Dit en pil ska peka när kompisen är i en annan värld än du
   vanMal(g) {
-    const j = this.jag, a = this.djup(j), b = this.djup(g); if (a === b && (!a || Math.hypot(g.x - j.x, g.z - j.z) < 260)) return g;
-    if (!a) return this.ytan(g, g.vh); const G = this.G, A = G && G.s.virr ? G.at(G.rum.A.r) : [j.x, j.y, j.z]; return { x: A[0], y: A[1] + 1, z: A[2], ut: 1 };
+    const j = this.jag, a = this.djup(j), b = this.djup(g); if (a === b && iHav(j.z) === iHav(g.z) && (!a || Math.hypot(g.x - j.x, g.z - j.z) < 260)) return g;
+    if (!a && iHav(g.z) !== iHav(j.z)) return iHav(j.z) ? this.skuta || g : { x: 42.5, z: 36.5, y: 24 }; if (!a) return this.ytan(g, g.vh); const G = this.G, A = G && G.s.virr ? G.at(G.rum.A.r) : [j.x, j.y, j.z]; return { x: A[0], y: A[1] + 1, z: A[2], ut: 1 };
   },
   virrSlump(v) { // drar en ny håla: tema, storlek och ruta. Aldrig samma tema två gånger i rad
     const s = this.s, n = (s.virr || {})[v.id] || 0; let b; do { b = rnd() * 10 | 0; } while (b === s.sett.vb); const st = s.level < 6 || !s.virrN ? 0 : n || v.L < 12 ? [0, 0, 0, 1, 1, 1, 1, 2, 2, 2][rnd() * 10 | 0] : 1 + (rnd() < .4 ? 1 : 0);

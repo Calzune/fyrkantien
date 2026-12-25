@@ -144,7 +144,7 @@ export const Efter = {
   eftPris(id) { const L = this.eftL(id); return Math.round((90 + L * 26) * (this.s.eft[id] && this.s.eft[id].n ? 1 : 2) / 10) * 10; },
   morkt() { return (this.natt || 0) > .45; },
   eftTick(dt) {
-    if ((this.eftT = (this.eftT || 0) - dt) > 0) return; this.eftT = .4; const s = this.s, j = this.jag; if (!s || this.G || this.djup(j) || s.quest < 6) return;
+    if ((this.eftT = (this.eftT || 0) - dt) > 0) return; this.eftT = .4; const s = this.s, j = this.jag; if (!s || this.G || this.borta(j) || s.quest < 6) return;
     for (const T of TAVLOR) { const d = Math.hypot(T.x - j.x, T.z - j.z); if (d < 90 && !T.o && this.t.ready(fl(T.x), fl(T.z))) T.o = this.prop({ kind: 'eftt', x: T.x, z: T.z, y: this.friMark(T.x, T.z), yaw: T.yaw, geo: propGeo.anslag(), r: 3, label: 'Läs anslagen' }); else if (T.o && d > 130) { this.bort(T.o); T.o = null; } }
     for (const E of EFTER) {
       const id = E.id, q = this.eft(id), P = this.eftPlats(id), d = Math.hypot(P.x - j.x, P.z - j.z); if (d > 230 && E.p.length > 1 && s.play - q.fp > 900) { q.p = (q.p + 1) % E.p.length; q.fp = s.play; continue; } if (d > 118) continue;

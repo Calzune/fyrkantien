@@ -31,12 +31,12 @@ export const Handelse = {
   handD(h = this.ha) { return Math.hypot(h.x - this.jag.x, h.z - this.jag.z); },
   handTick(dt) {
     const h = this.ha, s = this.s; if (!h) { if (s.quest > 4 && this.maxE !== 0 && this.handChef() && (this.haT -= dt) < 0) { this.haT = 25; this.handForsok(); } return; }
-    const H = HAND[h.typ], d = this.handD(), p = this.jag, ute = !this.G && !this.djup(p) && !p.dead; h.t += dt;
+    const H = HAND[h.typ], d = this.handD(), p = this.jag, ute = !this.G && !this.borta(p) && !p.dead; h.t += dt;
     if (!h.st) { if (ute && d < H.r && (h.typ === 'vagn' || h.typ === 'anfall' || this.t.ready(fl(h.x), fl(h.z)))) { this.handIgang(); this.handMeddela(['ha1', h.id]); } else if (h.t > H.vanta) { if (h.typ === 'anfall') this.hud.toast(`${h.by} klarade sig själva. Med stekpannor.`); this.handSlut(0); } return; }
     h.t1 += dt; this['hand_' + h.typ](h, H, dt, d, ute && d < H.r + 24);
   },
   handForsok(typ) { // hitta på något nära någon i sällskapet
-    const L = this.allaP().filter(g => !g.dead && !this.djup(g) && !(g === this.jag ? this.G : g.rum)); if (!L.length || this.bossNu() || this.lagNara(50)) return; const q = L[rnd() * L.length | 0], N = q === this.jag ? this.s.level : q.L || this.s.level; let T = typ ? [typ] : Object.keys(HAND).filter(k => k !== this.haSist).sort(() => rnd() - .5);
+    const L = this.allaP().filter(g => !g.dead && !this.borta(g) && !(g === this.jag ? this.G : g.rum)); if (!L.length || this.bossNu() || this.lagNara(50)) return; const q = L[rnd() * L.length | 0], N = q === this.jag ? this.s.level : q.L || this.s.level; let T = typ ? [typ] : Object.keys(HAND).filter(k => k !== this.haSist).sort(() => rnd() - .5);
     for (const k of T) { const P = k === 'anfall' ? this.handBy(q) : this.handPlats(q, k, N); if (!P) continue; const R = this.t.world.regionLevel(P.x, P.z); this.haSist = k; const o = [fl(rnd() * 1e9), k, P.x, P.z, Math.max(R, N - 1), fl(rnd() * 1e6), P.n || '']; this.handNy(...o); this.handMeddela(['ha', ...o, 0, 0]); return true; }
   },
   handBy(q) { const B = BYN.filter(b => this.s.sett['r_' + b.id] && Math.hypot(b.x - q.x, b.z - q.z) < 700).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z)); return B[0]; },
@@ -47,13 +47,13 @@ export const Handelse = {
     } return null;
   },
   handNy(id, typ, x, z, L, frö, by) {
-    this.handBort(); const h = this.ha = { id, typ, x, z, L, fro: frö, by, y: this.t.world.colH(fl(x), fl(z)) + 1, t: 0, t1: 0, st: 0, i: 0, n: 0, m: [], ag: null, vag: 0, mod: 1, kvar: 0 }, H = HAND[typ], d = this.handD(); if (this.G || this.djup(this.jag)) return;
+    this.handBort(); const h = this.ha = { id, typ, x, z, L, fro: frö, by, y: this.t.world.colH(fl(x), fl(z)) + 1, t: 0, t1: 0, st: 0, i: 0, n: 0, m: [], ag: null, vag: 0, mod: 1, kvar: 0 }, H = HAND[typ], d = this.handD(); if (this.G || this.borta(this.jag)) return;
     play('rare'); const n = typ === 'anfall' ? `${by} anfalls!` : `${H.n}!`; if (d < 130) this.hud.banner(n, `${H.ny}. ${Math.round(d)} m bort`); else this.hud.toast(`${n} ${H.ny}. ${typ === 'anfall' ? 'Res dit från kartan.' : 'Leta efter ljuset.'}`);
   },
   handIgang() { const h = this.ha; if (!h || h.st) return; h.st = 1; h.t1 = 0; if (this.handD() < 140 && !this.G) { play('wind', 0); this.hud.banner(h.typ === 'anfall' ? `Försvara ${h.by}!` : HAND[h.typ].n, { meteor: 'Spring undan ringarna. Den sista är störst', anfall: 'Släpp inte fram dem till mitten', vagn: 'Slå på den så trillar det guld', kakor: 'Spring dit skuggorna syns' }[h.typ]); } },
   handBort() { const h = this.ha; if (h) for (const q of h.m) this.scene.remove(q.m || q); this.ha = null; },
   handSlut(vann, rar = 3) { // vann: får belöning om man är med
-    const h = this.ha; if (!h) return; const H = HAND[h.typ], nara = this.handD() < H.r + 34 && !this.G && !this.djup(this.jag), s = this.s, X = h.x, Z = h.z; this.handBort(); this.haT = 330 + rnd() * 210; for (const e of this.en) if (e.plats && e.plats.startsWith(`h${h.id}:`)) e.noDe = 0; if (!vann || !nara) return;
+    const h = this.ha; if (!h) return; const H = HAND[h.typ], nara = this.handD() < H.r + 34 && !this.G && !this.borta(this.jag), s = this.s, X = h.x, Z = h.z; this.handBort(); this.haT = 330 + rnd() * 210; for (const e of this.en) if (e.plats && e.plats.startsWith(`h${h.id}:`)) e.noDe = 0; if (!vann || !nara) return;
     const g = Math.round((40 + h.L * 16) * (rar > 2 ? 1 : .5)); s.gold += g; s.hand = (s.hand || 0) + 1; this.xp(this.natXp(Math.round(this.eXp(h.L) * (rar > 2 ? 9 : 4))), 'h'); play('level'); const L = this.jag, a = Math.atan2(X - L.x, Z - L.z), d = Math.min(3, Math.hypot(X - L.x, Z - L.z)), x = L.x + Math.sin(a) * d, z = L.z + Math.cos(a) * d; if (rar > 0) this.chest('h_' + h.id, x, this.t.floor(x, L.y + 2.5, z), z, rar, { L: h.L + 1 }); return g;
   },
   handEgna(h) { const q = `h${h.id}:`; return this.en.filter(e => !e.dead && e.plats && e.plats.startsWith(q)); },
@@ -94,7 +94,7 @@ export const Handelse = {
   },
 
   handMal() { // uppdragsrutan visar händelsen när man är i närheten
-    const h = this.ha; if (!h || this.djup(this.jag)) return null; const d = this.handD(), H = HAND[h.typ]; if (d > (h.st ? 170 : 120)) return null; const y = h.y + (h.typ === 'vagn' ? 3.4 : 5), kv = Math.max(0, Math.ceil(H.t - h.t1));
+    const h = this.ha; if (!h || this.borta(this.jag)) return null; const d = this.handD(), H = HAND[h.typ]; if (d > (h.st ? 170 : 120)) return null; const y = h.y + (h.typ === 'vagn' ? 3.4 : 5), kv = Math.max(0, Math.ceil(H.t - h.t1));
     return { t: h.typ === 'anfall' ? `Försvara ${h.by}` : H.n, x: h.x, z: h.z, y, sub: !h.st ? 'Gå dit innan det är över' : h.typ === 'anfall' ? `Våg ${Math.max(1, h.vag)} av 3, ${h.kvar} kvar. Byns mod ${Math.max(0, Math.round(h.mod * 100))} %` : h.typ === 'kakor' ? `${h.n} kakor, ${kv} sekunder kvar` : `${kv} sekunder kvar` };
   },
   // ---- från en kompis ----

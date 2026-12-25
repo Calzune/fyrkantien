@@ -53,7 +53,7 @@ export const Rival = {
   // ---- rivalen kommer tillbaka ----
   rivTick(dt) {
     if (this.title) { this.paseBort(); return; } this.paseTick(dt); const s = this.s, j = this.jag; for (const e of this.en) if (e.pok) { e.pok.rotation.y += dt * 2; e.pok.visible = !e.dead && e.a.root.visible; if (e.riv && !e.fj && !e.dead) this.rivLever(e); }
-    if (this.monB) this.monBubbla(); if ((this.rivT = (this.rivT || 0) - dt) > 0) return; this.rivT = .5; const ute = this.cave < .3 && !this.G && !this.djup(j); if (ute && j.ground && !j.dead && !j.climb && !j.wet) this.ute = { x: j.x, y: j.y, z: j.z };
+    if (this.monB) this.monBubbla(); if ((this.rivT = (this.rivT || 0) - dt) > 0) return; this.rivT = .5; const ute = this.cave < .3 && !this.G && !this.borta(j); if (ute && j.ground && !j.dead && !j.climb && !j.wet) this.ute = { x: j.x, y: j.y, z: j.z };
     if (!s.riv.length || !ute || j.dead || this.paused || this.bossNu() || this.maxE === 0) return; const vw = this.t.world.vw || 1; if (this.en.some(e => e.riv && !e.dead)) return;
     for (const r of s.riv) { // den stannar gärna där den vann, och vaktar mynten
       if (r.w !== vw) continue; const d = Math.hypot(r.x - j.x, r.z - j.z); if (d < 62 && d > 12 && !this.safe(r.x, r.z) && s.play - r.at > (r.fl ? 100 : 2)) { const y = this.torrt(r.x, r.z); if (y === null) continue; const e = this.rivFram(r, r.x, r.z); e.vakt = s.tappat && Math.hypot(s.tappat.x - r.x, s.tappat.z - r.z) < 15 ? 1 : 0; return; }

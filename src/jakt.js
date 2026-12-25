@@ -81,7 +81,7 @@ export const Jakt = {
   jaktStart(id, g) { // g: kompisen vars spår man följer
     const s = this.s, u = UNIK[id], p = this.jag; if (!u || !this.jaktFar(u) || s.level < JAKTL && !g) return; this.jaktBort(); const q = g && g.jakt;
     s.jakt = q ? { f: q.f, x: q.x, z: q.z, L: q.L, w: q.w, i: q.i, u: id } : { f: 1 + (rnd() * 9e7 | 0), x: Math.round(p.x), z: Math.round(p.z), L: Math.max(JAKTL, Math.min(60, s.level)), w: this.t.world.vw || 1, i: 0, u: id };
-    if (!q && (this.G || this.djup(p) || Math.hypot(p.x, p.z) > 1900)) { s.jakt.x = VILLAGE.x; s.jakt.z = VILLAGE.z; } s.folj = '!jakt'; play('legend'); this.hud.close(1); this.hud.banner(`Jakten på ${u.name}`, q ? `Du följer samma spår som ${g.namn}` : 'Sex ledtrådar, ett vapen'); this.later(2.2, () => this.jaktSag()); if (!q) this.jaktUt(); else this.jaktUt(g.pid); this.hud.quest(this, 1); this.persist();
+    if (!q && (this.G || this.borta(p) || Math.hypot(p.x, p.z) > 1900)) { s.jakt.x = VILLAGE.x; s.jakt.z = VILLAGE.z; } s.folj = '!jakt'; play('legend'); this.hud.close(1); this.hud.banner(`Jakten på ${u.name}`, q ? `Du följer samma spår som ${g.namn}` : 'Sex ledtrådar, ett vapen'); this.later(2.2, () => this.jaktSag()); if (!q) this.jaktUt(); else this.jaktUt(g.pid); this.hud.quest(this, 1); this.persist();
   },
   jaktSag() { if (this.s.jakt) this.hud.toast(`${SIGRID}: ”${this.jaktTips()}”`); },
   jaktByt(id) { const J = this.s.jakt, u = UNIK[id]; if (!J || !u || !this.jaktFar(u)) return; J.u = id; play('ui'); this.hud.toast(`Spåren är desamma, men nu jagar du ${u.name}. Sigrid suckar och suddar.`); this.jaktBort(); this.hud.quest(this); this.persist(); },
@@ -112,7 +112,7 @@ export const Jakt = {
   // ---- varje bildruta ----
   jaktBort() { const E = this.jaE; this.jaE = null; if (!E) return; for (const o of E.l) this.bort(o); for (const m of E.m) this.scene.remove(m); if (E.a) this.scene.remove(E.a.root); if (this.tmpRest && this.tmpRest.jk) this.tmpRest = null; },
   jaktTick(dt) {
-    if (this.jaktV) this.jaktFraga(); const J = this.s && this.s.jakt, p = this.jag; let E = this.jaE; if (!J || this.djup(p)) { if (E) this.jaktBort(); return; } const [x, z] = this.jaktP(J, J.i), d = Math.hypot(x - p.x, z - p.z); if (E && (E.i !== J.i || E.f !== J.f || d > (E.t === 'spoke' ? 420 : 210))) { this.jaktBort(); E = null; }
+    if (this.jaktV) this.jaktFraga(); const J = this.s && this.s.jakt, p = this.jag; let E = this.jaE; if (!J || this.borta(p)) { if (E) this.jaktBort(); return; } const [x, z] = this.jaktP(J, J.i), d = Math.hypot(x - p.x, z - p.z); if (E && (E.i !== J.i || E.f !== J.f || d > (E.t === 'spoke' ? 420 : 210))) { this.jaktBort(); E = null; }
     if (!E) { if (d > 150 || this.G || !this.t.ready(fl(x), fl(z))) return; E = this.jaE = { i: J.i, f: J.f, t: this.jaktT(J), x, z, y: this.friMark(x, z), l: [], m: [], T: 0 }; this['jb_' + E.t](E, J); }
     E.T += dt; this['jt_' + E.t](E, J, dt, d, p);
   },

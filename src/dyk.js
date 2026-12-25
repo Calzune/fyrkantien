@@ -44,7 +44,7 @@ export const Dyk = {
   dykBubbel(p) { if (this.djh) for (const h of this.djh.values()) if (h.d < 40) for (const v of h.vent) if (Math.hypot(v[0] - p.x, v[2] - p.z) < 1.7) return v; return null; },
   dykRensa(R = -1) { const p = this.jag; if (this.djh) for (const [k, h] of this.djh) if (Math.hypot(h.s.x - p.x, h.s.z - p.z) > R) { this.scene.remove(h.boj); for (const m of h.man) this.scene.remove(m.m); for (const o of h.ost) { this.scene.remove(o.lock); this.scene.remove(o.pm); this.bort(o); } this.djh.delete(k); } },
   dykHal() { // sakerna i hålen närmast dig
-    const p = this.jag, w = this.t.world; if (this.G || this.djup(p)) return; this.djh = this.djh || new Map(); this.dykRensa(150);
+    const p = this.jag, w = this.t.world; if (this.G || this.borta(p)) return; this.djh = this.djh || new Map(); this.dykRensa(150);
     for (const s of w.stampsNear(p.x, p.z)) { if (!s.dj || this.djh.has(s.id) || Math.hypot(s.x - p.x, s.z - p.z) > 105 || !this.t.ready(s.x, s.z) || !this.t.ready(s.x + 12, s.z) || !this.t.ready(s.x - 12, s.z) || !this.t.ready(s.x, s.z + 12) || !this.t.ready(s.x, s.z - 12)) continue; this.dykByggt(s); }
   },
   dykByggt(s) {

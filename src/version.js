@@ -1,9 +1,9 @@
 // Versionen visas på startsidan och i menyn. NYTT visas en gång efter en uppdatering
-export const VERSION = '7.2';
+export const VERSION = '7.3';
 export const NYTT = [
-  ['Legendjakt.', 'Från nivå 8 väljer du själv vilket legendariskt vapen du vill ha. Öppna Samling, tryck på ett vapen för din klass och välj Jaga det här vapnet.'],
-  ['Sex ledtrådar.', 'Känn efter en nedgrävd runsten, spring ikapp ett spöke, håll tre eldar vid liv, gräv i rätt hög. Ordningen och platserna är nya i varje jakt.'],
-  ['Den första ägaren.', 'Sist väntar den som bar vapnet först, och vill ha det kvar. Den slåss med just det vapen du jagar.'],
-  ['Röd belöning.', 'Vapnet blir ditt i den bästa sorten, med en inskription om vem du tog det från och vilka som var med.'],
-  ['Jaga ihop.', 'När någon börjar får kompisarna frågan om de vill hänga med. Alla följer samma spår men får varsitt vapen. Sägen-Sigrid i Halmbo berättar mer.'],
+  ['Skepp för alla.', 'Kapten Sillgren vid ån i Halmbo har ett skepp och ingen besättning. Från nivå 8 lägger ni ut mot ett eget hav med öar, vrak och fyrar.'],
+  ['En styr, resten skjuter.', 'En tar ratten och seglen, de andra tar varsin kanon. Kanonerna siktar själva och har tre egna skott. Är du ensam skjuter du från ratten.'],
+  ['Åtta sjöodjur.', 'Hajar, minfiskar, jättemusslor och krabbpirater på vägen. Längst bort i varje farvatten väntar något mycket större, och ett av dem tar tag i hela skeppet.'],
+  ['Håll er flytande.', 'Röda ringar i vattnet visar var det smäller. Laga hål, kasta av dem som kliver ombord. Sjunker ni kommer ni hem utan att förlora något.'],
+  ['Bygg ut skeppet.', 'Plankor flyter omkring och ligger i odjuren. Sillgren gör skrov, segel och kanoner bättre. Ombord gäller det bästa någon av er har byggt.'],
 ];

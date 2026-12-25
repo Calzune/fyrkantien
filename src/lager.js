@@ -15,7 +15,7 @@ Object.assign(propGeo, {
 export const Lager = {
   lagRensa() { this.lagF = {}; this.lagSett = {}; this.lagIn = null; this.handBort(); this.haT = 200; },
   lagFri(id) { return (this.s.lager || []).includes(id); },
-  lagNara(R = 40) { const p = this.jag; if (this.G || this.djup(p)) return null; return LAGER.find(l => Math.hypot(l.x - p.x, l.z - p.z) < R) || null; },
+  lagNara(R = 40) { const p = this.jag; if (this.G || this.borta(p)) return null; return LAGER.find(l => Math.hypot(l.x - p.x, l.z - p.z) < R) || null; },
   lagKvar(id) { const q = `g${id}:`; return this.en.filter(e => !e.dead && e.plats && e.plats.startsWith(q)); },
   lagerPlats(s) { // man har kommit fram till ett läger
     const l = EFTER[s.id], Y = s.y + 1, fri = this.lagFri(l.id); this.lagF = this.lagF || {}; this.lagF[l.id] = this.prop({ kind: 'flagga', r: 0, x: l.x + .5, z: l.z - 5.5, y: Y + 7.6, yaw: -.5, geo: propGeo.lagflagga(fri ? 1 : 0) });

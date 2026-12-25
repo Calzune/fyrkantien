@@ -21,7 +21,7 @@ export const SAGA = '!saga';
 const INFO = {};
 export const uppInfo = id => INFO[id] = INFO[id] || (() => {
   if (id === 'moster') return { n: 'Moster Tröskel', by: 'Lägret', bid: 'camp', x: CAMP.x, z: CAMP.z };
-  const f = FOLK.find(f => f.id === id); if (f) { const b = P0[f.by]; return { n: f.n, by: b.n || 'Halmbo', bid: f.by, x: b.x + f.x, z: b.z + f.z }; }
+  const f = FOLK.find(f => f.id === id); if (f) { const b = P0[f.by] || { x: 0, z: 0 }; return { n: f.n, by: b.n || 'Halmbo', bid: f.by, x: b.x + f.x, z: b.z + f.z }; }
   const l = LAGER.find(l => 'v' + l.id === id); return l ? { n: l.vakt[0], by: l.n, bid: l.id, lag: l.id, x: l.x, z: l.z } : { n: '', by: '', x: 0, z: 0 };
 })();
 

@@ -14,6 +14,13 @@ export const I3 = {
   forb: ['...kkkkkk...', '..kppppppk..', '.kpppppppPk.', 'kpkkkppkkkPk', 'kpkekppkekPk', 'kpkkkppkkkPk', 'kppppkkpppPk', '.kpppppppPk.', '..kpkpkpPk..', '..kpkpkpPk..', '...kkkkkk...', '............'],
   dranera: ['.........kkk', '........krrk', '...kkk.krrrk', '..keeekkkrrk', '.kek.kek.kk.', '.kek..kek...', 'kek....kek..', 'kek.kk..kek.', 'kek.kek..kek', '.kekkek.kek.', '..keek.kek..', '...kk...k...'],
   eldregn: ['........kkk.', '.......koook', '..kkk.kooggk', '.koookogwgk.', 'kooggkkoggk.', 'kogwgk.kkk..', 'koggk....kkk', '.kkk...kkook', '......koooggk'.slice(0, 12), '.....koogwgk', '.....koogggk', '......kkkkk.'],
+  skepp: ['.....kk.....', '.....krrk...', '.....kkk....', '..kkkkk.....', '.kwwwwkkkk..', '.kwwrwwkwwk.', '.kwrrrwkwwk.', '.kwwwwwkwwk.', 'kkkkkkkkkkkk', 'kbbbbbbbbbbk', '.kbybbybbyk.', '..kkkkkkkk..'],
+  skkula: ['........kkk.', '.......kyok.', '...kkkkkok..', '..kSSSSkk...', '.kSssSSSSk..', 'kSswsSSSSSk.', 'kSssSSSSSSk.', 'kSSSSSSSSSk.', 'kSSSSSSSSSk.', '.kSSSSSSSk..', '..kSSSSSk...', '...kkkkk....'],
+  skvind: ['............', '......kkk...', '.....kwwwk..', '......kkcwk.', 'kkkkkkkkcwk.', 'kwwwwwwwwk..', '.kkkkkkkk...', 'kkkkkkkkkkk.', 'kccccccccwwk', '.kkkkkkkkcwk', '......kwwwk.', '.......kkk..'],
+  skankar: ['....kkkk....', '....kSSk....', '....kSSk....', '..kkkSSkkk..', '..kSSSSSSk..', '..kkkSSkkk..', 'kk..kSSk..kk', 'kSk.kSSk.kSk', 'kSSkkSSkkSSk', '.kSSSSSSSSk.', '..kkSSSSkk..', '....kkkk....'],
+  skkedja: ['.kkk........', 'kSSSk.......', 'kSwSk.......', 'kSSSkk......', '.kkkssk.....', '...kskssk...', '....kssksk..', '.....kksskkk', '.......kkSSS', '.......kSwSk', '.......kSSSk', '........kkk.'],
+  skbrand: ['....kk......', '...kok.kk...', '..kook.kok..', '..koyokkook.', '.kooyyoyyok.', '.koykkkkyok.', 'kookSSSSkook', 'koykSwSSkyok', 'koykSSSSkyok', '.kookkkkook.', '..kooooook..', '...kkkkkk...'],
+  sksalva: ['kkk.........', 'kSwk....k.k.', 'kSSk...kokok', '.kk.....kok.', '....kkk..k..', '...kSwSk....', '...kSSSk.k..', '...kSSSkkok.', '.kkkkkk.kook', 'kSwk...k.kk.', 'kSSk........', '.kk.........'],
   golem: ['..kkkkkkkk..', '.kSSSSSSSSk.', '.kSeeSSeeSk.', '.kSSSSSSSSk.', 'kkkSkkkkSkkk', 'kSSkSSSSkSSk', 'kSekSeeSkeSk', 'kSSkSeeSkSSk', 'kSSkSSSSkSSk', 'kkkkSkkSkkkk', '..kSSkkSSk..', '..kkkkkkkk..'],
 };
 for (const k in I3) if (I3[k].length !== 12 || I3[k].some(r => r.length !== 12)) console.warn('bild', k);

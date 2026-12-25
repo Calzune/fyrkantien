@@ -30,6 +30,10 @@ Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `p
 | `src/grottor.js`, `src/virr.js` | Ritningar till grottorna och virrhålen med nya regler varje gång |
 | `src/tvaplan.js`, `src/tva.js`, `src/portvakt.js` | Tvillinggrottorna för två eller fler: ritning, rummen där man hjälper varandra, Portvakten |
 | `src/jakt.js` | Legendjakten: ledtrådarna, spåret man delar med kompisar, vapnens första ägare |
+| `src/havet.js` | Storhavet: farvatten, öar och platserna där de stora odjuren väntar |
+| `src/skepp.js` | Skeppet: styra, gå på däck, kanoner, läckor, och hur alla ombord ser samma sak |
+| `src/havsdjur.js` | Sjöodjuren, äntringar, vrakgods och de fyra stora |
+| `src/hamn.js` | Kapten Sillgren i Halmbo: lägga ut, kliva ombord hos en kompis, bygga ut skeppet |
 | `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
 
 Telefonerna pratar direkt med varandra (WebRTC). PeerJS gratisserver används bara för att de ska hitta varandra.

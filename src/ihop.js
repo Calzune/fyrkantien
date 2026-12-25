@@ -6,6 +6,7 @@ import { mig } from './nat.js';
 import { play } from './audio.js';
 import { input } from './input.js';
 import { icon } from './icons.js';
+import { iHav } from './havet.js';
 
 const rnd = Math.random, ur = l => l[rnd() * l.length | 0], esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), $ = id => document.getElementById(id), tal = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
 const el = (t, c, h) => { const e = document.createElement(t); if (t === 'button') e.type = 'button'; if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
@@ -34,15 +35,15 @@ export const Ihop = {
   },
   pekIn(g, m) {
     const P = this.pek = this.pek || new Map(); if (typeof m[1] !== 'number') { P.delete(g.pid); return; } const x = Math.round(tal(m[1], -6e6, 6e6)), z = Math.round(tal(m[2], -6e6, 6e6)), j = this.jag, d = Math.hypot(x - j.x, z - j.z); if (P.get(g.pid) && this.time - P.get(g.pid).t < .4) return;
-    P.set(g.pid, { x, z, t: this.time, farg: g.farg, namn: g.namn }); play('perfect'); this.hud.toast(`${g.namn} pekar ut en plats${this.djup(j) ? '' : `, ${d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 5) * 5 + ' m'} bort`}.`); if (this.hud.panel === 'karta') this.hud.drawMap();
+    P.set(g.pid, { x, z, t: this.time, farg: g.farg, namn: g.namn }); play('perfect'); this.hud.toast(`${g.namn} pekar ut en plats${this.borta(j) ? '' : `, ${d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 5) * 5 + ' m'} bort`}.`); if (this.hud.panel === 'karta') this.hud.drawMap();
   },
-  pekTick() { const P = this.pek, j = this.jag; if (!P || !P.size) return; for (const [k, o] of P) if (this.time - o.t > 600 || k !== mig && this.nat && !this.vanner.has(k) || !this.G && !this.djup(j) && this.time - o.t > 2 && Math.hypot(o.x - j.x, o.z - j.z) < 9) { P.delete(k); if (this.time - o.t < 600) play('ui'); } },
+  pekTick() { const P = this.pek, j = this.jag; if (!P || !P.size) return; for (const [k, o] of P) if (this.time - o.t > 600 || k !== mig && this.nat && !this.vanner.has(k) || !this.G && !this.borta(j) && this.time - o.t > 2 && Math.hypot(o.x - j.x, o.z - j.z) < 9) { P.delete(k); if (this.time - o.t < 600) play('ui'); } },
   pekFyr(W) { if (this.pek) for (const [k, o] of this.pek) W.push(['pek' + k, o.x + .5, o.z + .5, o.farg, 1, 85]); },
 
   // ---- vem gjorde vad mot jätten? Var och en räknar sitt, och skickar det när jätten faller ----
   mat(e) { if (!this.mt || this.mt.id !== e.nid) this.mt = { id: e.nid, d: 0, u: 0, sv: 0, tg: 0 }; return this.mt; },
   matD(e, d) { if (this.nat && this.p === this.jag) this.mat(e).d += Math.max(0, Math.min(d, e.hp + d)); },
-  matE(k, n = 1) { const e = this.bossNu(); if (this.nat && e && !this.boss?.sleep && this.boss && !this.boss.mini) this.mat(this.boss)[k] += n; },
+  matE(k, n = 1) { if (this.nat && this.havB) { this.mat(this.havB)[k] += n; return; } const e = this.bossNu(); if (this.nat && e && !this.boss?.sleep && this.boss && !this.boss.mini) this.mat(this.boss)[k] += n; },
   matSlut(e) {
     if (!this.nat || !this.vanner.size || Math.hypot(this.jag.x - e.x, this.jag.z - e.z) > 110) return; const m = this.mat(e); this.mt = null; const U = [Math.round(m.d), m.u, m.sv, Math.round(m.tg)]; this.natUt(['ri', e.nid, ...U]); const B = this.matB = { id: e.nid, namn: e.T.name, r: new Map([[mig, U]]) }, F = this.matF; if (F && F.id === e.nid) for (const [k, v] of F.r) B.r.set(k, v); this.matF = null; this.later(3.6, () => { if (this.matB === B && B.r.size > 1) this.hud.resultat(B); B.ute = 1; });
   },
@@ -78,7 +79,7 @@ export const IhopHud = {
   // Pilar mot utpekade platser, så länge de inte syns
   pekPilar(g, j) {
     const P = this.pekP || (this.pekP = [0, 1, 2, 3].map(() => { const e = el('div', 'vpil flagga', '<i></i><b></b>'); this.vt[0].e.parentNode.append(e); return { e, i: e.firstChild, b: e.lastChild }; })); let n = 0;
-    if (!this.panel && g.pek && !g.G && !g.djup(j)) for (const o of g.pek.values()) { if (n > 3) break; const D = Math.hypot(o.x - j.x, o.z - j.z), q = P[n++], a = g.yaw + Math.PI - Math.atan2(o.x - j.x, o.z - j.z), s = Math.sin(a), c = -Math.cos(a), W = innerWidth, H = innerHeight, t = `${o.namn ? o.namn + (/[sxz]$/i.test(o.namn) ? '' : 's') + ' plats ' : 'Din plats '}${D > 999 ? (D / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(D) + ' m'}`;
+    if (!this.panel && g.pek && !g.G && !g.djup(j)) for (const o of g.pek.values()) { if (n > 3) break; if (iHav(o.z) !== iHav(j.z)) continue; const D = Math.hypot(o.x - j.x, o.z - j.z), q = P[n++], a = g.yaw + Math.PI - Math.atan2(o.x - j.x, o.z - j.z), s = Math.sin(a), c = -Math.cos(a), W = innerWidth, H = innerHeight, t = `${o.namn ? o.namn + (/[sxz]$/i.test(o.namn) ? '' : 's') + ' plats ' : 'Din plats '}${D > 999 ? (D / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(D) + ' m'}`;
       if (q.t !== t || q.f !== o.farg) { q.t = t; q.f = o.farg; q.b.textContent = t; q.e.style.setProperty('--f', o.farg); } q.e.style.transform = `translate(${(W / 2 + s * W * .2) | 0}px,${(H * .45 + c * H * .23) | 0}px) translate(-50%,-50%)`; q.i.style.transform = `rotate(${a.toFixed(2)}rad)`; if (!q.on) { q.on = 1; q.e.classList.add('on'); } }
     for (; n < 4; n++) if (P[n].on) { P[n].on = 0; P[n].e.classList.remove('on'); }
   },

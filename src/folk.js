@@ -48,6 +48,7 @@ export const FOLK = [
   { id: 'lykta', by: 'village', x: 7, z: 2, yaw: -1.8, n: 'Grottis Lykta', o: { cls: 'skurk', skin: 2, hair: 1, style: 0, chest: { look: 'skinn' } }, hatt: 'lykta', prat: ['Alla kullar med en port i är inbjudningar. Gå bara inte in utan livsdryck.', 'Spruckna väggar är väggar som vill bli dörrar.'] },
   { id: 'limpa', by: 'village', x: 3, z: -5, yaw: .4, n: 'Bagare Limpa', o: { cls: 'magiker', skin: 4, hair: 3, style: 1, chest: { look: 'storset' } }, hatt: 'kock', sc: 1.08, prat: ['Bröd är bara deg som har gett upp.'] },
   { id: 'sigrid', by: 'village', x: -3, z: 9, yaw: 2.6, n: 'Sägen-Sigrid', o: { cls: 'magiker', skin: 2, hair: 4, style: 3, chest: { look: 'natt' } }, hatt: 'prof', prat: ['Alla sägner är sanna. Utom de jag har hittat på.'] },
+  { id: 'sill', by: '', x: 42.5, z: 36.5, yaw: PI / 2, n: 'Kapten Sillgren', o: { cls: 'krigare', skin: 0, hair: 4, style: 4, chest: { look: 'tyg' } }, hatt: 'kapten', sc: 1.06, prat: ['Skeppet flyter.'] },
   { id: 'kapten', by: 'by1', x: 19.5, z: 6.6, dy: 1, yaw: -PI / 2, n: 'Kapten Torrdocka', o: { cls: 'krigare', skin: 1, hair: 4, style: 4, chest: { look: 'natt' } }, hatt: 'kapten', prat: ['Havet kommer tillbaka på torsdag. Det sa det själv, för fyrtio år sedan.', 'Ser du horisonten? Den är också torr.'] },
   { id: 'kajsa', by: 'by1', x: -5.5, z: 9.6, yaw: 0, n: 'Handlar-Kajsa', o: { cls: 'skurk', skin: 2, hair: 2, style: 3, chest: { look: 'guld' } }, hatt: 'stra', bod: 'Kajsas stånd', prat: ['Vatten är dyrt här. Svärd är billigare.'] },
   { id: 'napp', by: 'by1', x: 7, z: 11.5, yaw: 1.2, n: 'Fiskare Napp', o: { cls: 'jagare', skin: 0, hair: 3, style: 0, chest: { look: 'lappar' } }, hatt: 'stra', prat: ['Inget napp i dag heller. Kan bero på sanden.'] },
@@ -66,7 +67,7 @@ export const FOLK = [
 export const Folk = {
   // ---- figurer ----
   folkNy(d) {
-    const f = { ...d, st: {}, bx: d.x, bz: d.z }; const b = P0[d.by]; if (b) { f.x = b.x + .5 + d.x; f.z = b.z + .5 + d.z; const s = this.t.world.fixed.find(s => s.id === d.by); f.y = s.y + 1 + (d.dy || 0); }
+    const f = { ...d, st: {}, bx: d.x, bz: d.z }; const b = P0[d.by]; if (b) { f.x = b.x + .5 + d.x; f.z = b.z + .5 + d.z; const s = this.t.world.fixed.find(s => s.id === d.by); f.y = s.y + 1 + (d.dy || 0); } else f.y = this.t.world.colH(fl(f.x), fl(f.z)) + 1;
     f.pr = { kind: 'folk', f, x: f.x, z: f.z, y: f.y, r: 2.9, label: 'Prata' }; this.props.push(f.pr); return f;
   },
   iBy() { const p = this.p; return BYAR.find(b => Math.hypot(b.x - p.x, b.z - p.z) < 36 && (!b.luft || p.y > b.luft - 3)) || (Math.hypot(VILLAGE.x - p.x, VILLAGE.z - p.z) < 26 ? { id: 'village', n: 'Halmbo' } : null) || LAGER.find(l => Math.hypot(l.x - p.x, l.z - p.z) < 17 && this.lagFri(l.id)) || null; },
@@ -85,13 +86,13 @@ export const Folk = {
   },
   // Vad personen vill just nu: ['klar'|'ny', uppdrag]
   folkVill(f) {
-    if (f.id === 'sigrid') return this.jaktRedo() ? ['ny', 'jakt'] : null;
+    if (f.id === 'sigrid') return this.jaktRedo() ? ['ny', 'jakt'] : null; if (f.id === 'sill') return this.sillVill();
     const S = this.s.upp; for (const k in UPP) if (UPP[k].vem === f.id && S[k] && S[k].st === 2) return ['klar', k];
     for (const k in S) if (S[k].st === 1 && UPP[k]) { const M = this.uppM(k); if (M.t === 'till' && M.steg[S[k].n] === f.id) return ['klar', k, 1]; if (M.t === 'prata' && M.med === f.id) return ['klar', k, 2]; if (M.t === 'tid' && UPP[k].vem === f.id && !this.tidGar(k)) return ['klar', k, 3]; }
     for (const k in UPP) if (UPP[k].vem === f.id && this.uppFinns(k)) return ['ny', k]; return null;
   },
   folkPrat(f) {
-    const s = this.s, h = this.hud, S = s.upp, v = this.folkVill(f), bod = () => f.bod && this.oppnaBod(f); play('talk'); if (f.id === 'sigrid') { this.sigridPrat(f); return; }
+    const s = this.s, h = this.hud, S = s.upp, v = this.folkVill(f), bod = () => f.bod && this.oppnaBod(f); play('talk'); if (f.id === 'sigrid') { this.sigridPrat(f); return; } if (f.id === 'sill') { this.sillPrat(); return; }
     if (v && v[0] === 'klar') {
       const k = v[1], U = UPP[k], M = this.uppM(k); if (!v[2]) { this.uppLamna(k); return; } if (v[2] === 2) { h.samtal(f.n, M.sag, () => this.uppFram(k)); return; } if (v[2] === 3) { h.samtal(f.n, M.hamta, () => this.tidStart(k)); return; }
       h.samtal(f.n, U.rep[f.id], () => { S[k].n++; if (S[k].n >= M.steg.length) { S[k].st = 2; h.toast(`Alla brev är framme. Tillbaka till ${uppInfo(U.vem).n}.`); } else h.toast(`Nästa brev går till ${uppInfo(M.steg[S[k].n]).n}.`); play('rare'); h.quest(this); this.persist(); }); return;

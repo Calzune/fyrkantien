@@ -5,6 +5,7 @@ import { BYAR, bygg } from './byar.js';
 import { LAGER, byggLager } from './lagerplats.js';
 import { EFTP, byggEft } from './efterplatser.js';
 import { djupIn, djupa, byggDjup } from './djuphal.js';
+import { iHav, havL, oar, havRaw, havBiom, havNamn, byggO } from './havet.js';
 export const CH = 32, H = 96, SEA = 18;
 
 export const B = {
@@ -92,7 +93,7 @@ export class World {
     for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = p[i]; p[i] = p[j]; p[j] = t; }
     this.virrCache = new Map(); this.p = new Uint8Array(512); for (let i = 0; i < 512; i++) this.p[i] = p[i & 255];
     this.w = new Float32Array(NB);
-    this.djupCache = new Map(); this.stampCache = new Map(); this.nearCache = new Map(); this.treeCache = new Map();
+    this.oCache = new Map(); this.oNara = new Map(); this.djupCache = new Map(); this.stampCache = new Map(); this.nearCache = new Map(); this.treeCache = new Map();
     this.fixed = [
       { kind: 'camp', x: CAMP.x, z: CAMP.z, r: 13, fix: true },
       { kind: 'tower', x: TOWER.x, z: TOWER.z, r: 20, fix: true },
@@ -125,7 +126,7 @@ export class World {
 
   // Fyller this.w med hur mycket av varje landskap som finns i punkten (summa 1)
   biome(x, z) {
-    if (z >= DJUP) { const w = this.w; w.fill(0); w[this.virr(x, z).b] = 1; return w; }
+    if (z >= DJUP) { const w = this.w; w.fill(0); w[this.virr(x, z).b] = 1; return w; } if (iHav(z)) return havBiom(this, x, z);
     const far = smooth(170, 380, Math.hypot(x, z + 110));
     const t = (this.n2(x / 430 + 3.7, z / 430 - 8.1) + .35 * this.n2(x / 120, z / 120 + 40)) * 1.5 * far;
     const m = (this.n2(x / 390 - 21.3, z / 390 + 5.9) + .3 * this.n2(x / 110 + 70, z / 110)) * 1.5 * far;
@@ -149,7 +150,7 @@ export class World {
 
   // Höjden utan platser som är utplanade
   raw(x, z) {
-    if (z >= DJUP) return VY + 19;
+    if (z >= DJUP) return VY + 19; if (iHav(z)) return havRaw(this, x, z);
     const d = Math.hypot(x, z), near = smooth(26, 150, d);
     const c = this.n2(x / 610 + 11, z / 610 + 5) * .62 + this.n2(x / 240 - 4, z / 240 + 17) * .38;
     let h = SEA + 5 + 4 * near + c * 15 * near;
@@ -208,7 +209,7 @@ export class World {
     s = { kind: 'grotta', virr: 1, ix, iz, x: ix * VRUTA + 128, z: DJUP + iz * VRUTA + 128, y: VY, r: 0, id: 'W' + ix + '_' + iz, seed: (hash2(ix, iz, 4711) * 1e9) | 0, b: ((ix % 10) + 10) % 10, stor: ((iz % 3) + 3) % 3, tva: iz >= VZ - 2 && iz < VZ ? 1 : 0, L: 1 }; this.virrCache.set(k, s); return s;
   }
   stampsNear(x, z) {
-    if (z >= DJUP) return [this.virr(x, z)];
+    if (z >= DJUP) return [this.virr(x, z)]; if (iHav(z)) return oar(this, x, z);
     const cx = Math.floor(x / STAMP_CELL), cz = Math.floor(z / STAMP_CELL), key = cx * 100003 + cz;
     let l = this.nearCache.get(key); if (l) return l;
     l = [];
@@ -235,7 +236,7 @@ export class World {
   }
   colH(x, z) { return Math.floor(this.heightF(x + .5, z + .5)); } // översta fasta klossen
 
-  regionLevel(x, z) { return z >= DJUP ? 1 : vL(this.regionLevel0(x, z), this.vw || 1); }
+  regionLevel(x, z) { return z >= DJUP ? 1 : iHav(z) ? vL(havL(z), this.vw || 1) : vL(this.regionLevel0(x, z), this.vw || 1); }
   regionLevel0(x, z) {
     const cx = Math.round(x / 130), cz = Math.round(z / 130), d = Math.hypot(cx * 130, cz * 130);
     let L = Math.max(1, Math.round(1 + d / 95 + (hash2(cx, cz, 91) - .5) * (d > 200 ? 2 : 0)));
@@ -246,7 +247,7 @@ export class World {
     } return L;
   }
   regionName(x, z, skip) {
-    if (z >= DJUP) return 'Virrhålet';
+    if (z >= DJUP) return 'Virrhålet'; if (iHav(z)) return havNamn(this, x, z);
     const cx = Math.round(x / 390), cz = Math.round(z / 390);
     for (const a of ALLA) if (Math.hypot(x - a.x, z - a.z) < 70) return a.n;
     for (const b of BYAR) if (!(skip && b.luft) && Math.hypot(x - b.x, z - b.z) < 34) return b.n;
@@ -397,7 +398,7 @@ export class World {
 
   buildStamp(s, set, far) {
     const { x, z } = s, y = s.y + 1, r = rngFrom(s.seed);
-    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; } if (s.kind === 'eft') { byggEft(s, set, y); return; } if (s.dj) { if (!far) byggDjup(s, set, this); return; }
+    if (s.kind === 'grotta') { hugg(s, set, y, far); return; } if (s.kind === 'by' || BYAR.S[s.kind]) { bygg(s, set, y, r); return; } if (s.kind === 'lager') { byggLager(s, set, y, r); return; } if (s.kind === 'eft') { byggEft(s, set, y); return; } if (s.dj) { if (!far) byggDjup(s, set, this); return; } if (s.kind === 'skar') return; if (s.kind === 'fyr' || s.kind === 'skans') { byggO(s, set, y); return; }
     const box = (a, b, c, w, h, d, t) => { for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) set(x + a + i, y + b + j, z + c + k, t); };
     const disc = (R, dy, t, f) => { for (let k = -R; k <= R; k++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, k); if (d <= R + .3 && (!f || f(i, k, d))) set(x + i, y + dy, z + k, t); } };
     // Ett hus med halmtak. (a,c) = hörn, dörr mot +z eller -z
