@@ -15,7 +15,7 @@ export const FAROR = {
   bitkista: { name: 'Bitkista', hp: 3, dmg: 1.5, sp: 4.6, r: .7, h: 1.3, range: 2.2, wind: .55, rec: 1.1, xp: 4, poise: 4, elite: 1, studs: 1, col: '#a5733f' },
   slemkub: { name: 'Slemkub', hp: 1.25, dmg: .9, sp: 3.6, r: .62, h: 1.2, range: 2, wind: .6, rec: 1.1, xp: 1, poise: 1.5, dela: 1, studs: 1, col: '#8fdc46' },
 };
-export const NATT = ['skuggvarg', 'skuggvarg', 'skuggvarg', 'skramlare', 'skramlare'];
+export const NATT = ['skuggvarg', 'skuggvarg', 'skuggvarg', 'skramlare', 'skramlare', 'myggling', 'blackis', 'askande', 'pepparkaka', 'bubblan'];
 // Vilka som bor i vilken grotta: vanliga, sedan tåliga
 export const HALFOLK = [['kottjon', 'skivling', 'surrfia', 'slemkub'], ['surrfia', 'knallfro', 'hornbagge', 'surrfia'], ['frusling', 'skuggvarg', 'kottjon', 'frusling'], ['skramlare', 'knallfro', 'skramlare', 'hornbagge'], ['slemkub', 'skivling', 'knallfro', 'skramlare']];
 
@@ -88,11 +88,17 @@ export const Faror = {
     if (e.smallt) return; e.smallt = 1; const { x, y, z } = e, R = e.T.bang * (e.mast ? 1.4 : 1), dm = this.eDmg(e.L) * e.T.dmg, L = e.L; if (!e.dead) { e.hp = 0; this.kill(e); }
     this.tell(0, x, this.t.floor(x, y + .5, z), z, R, R, 0, .32, () => { if (e.fj) this.boomFx(x, y, z, R, '#ff8a3c'); else this.boom(x, y, z, R, 1.6, '#ff8a3c', { n: 26, hit: { burn: 1 } }); const p = this.p; if (Math.hypot(p.x - x, p.z - z) < R + .2 && Math.abs(p.y - y) < 3) this.hurt(dm, null, { L }); });
   },
+  // Gift, eld eller kyla på den som blev träffad
+  smitt(e) { const p = this.p, k = e.T.smitt; if (k === 'is') { p.kall = 1.6; this.burst(p.x, p.y + 1, p.z, 8, e.T.col, 3); } else p.etter = { t: 2.6, n: .6, d: this.eDmg(e.L) * .13, L: e.L, col: k === 'eld' ? '#ff8a3c' : undefined }; },
+  lavaMark(p, dt) { // öppen lava: man bränner sig men hinner hoppa därifrån
+    if (this.riding || p.inv > 1.2) return; p.lavT = (p.lavT || 0) - dt; if (rnd() < dt * 24) this.burst(p.x, p.y + .2, p.z, 1, '#ff8a3c', 3, { e: 1 }); if (p.lavT > 0) return; p.lavT = .55; if (!this.s.sett.lava) { this.s.sett.lava = 1; this.hud.toast('Lava är varmt. Hoppa över eller spring fort.'); }
+    const h = Math.max(1, Math.round(this.st.hp * .07)); p.hp -= h; p.combat = Math.max(p.combat, 2); play('hurt'); this.hud.num(p.x, p.y + 2.3, p.z, h, 'me'); this.hud.hurt(); p.vy = Math.max(p.vy, 7); p.ground = false; if (p.hp <= 0) { p.hp = 1; this.hurt(9999, null, { fall: 0, tyst: 1, zon: 1 }); }
+  },
   // Sant = monstret var inte riktigt färdigt
   dor(e) {
-    const T = e.T; if (T.dubbel && !e.rest && !e.mini && !(e.burn > 0) && !e.add) { if (this.nat && !e.fj) this.natUt(['hog', e.nid]); e.rest = 1; e.hog = 2.6; e.hp = 1; e.st = 'chase'; e.t = 0; play('kross'); this.burst(e.x, e.y + .8, e.z, 14, '#e8dec4', 5); this.hud.num(e.x, e.y + e.h, e.z, 'Skrammel!', 'perf'); return true; }
+    const T = e.T; if (T.dubbel && !e.rest && !e.mini && !(e.burn > 0) && !e.add) { if (this.nat && !e.fj) this.natUt(['hog', e.nid]); e.rest = 1; e.hog = 2.6; e.hp = 1; e.st = 'chase'; e.t = 0; play('kross'); this.burst(e.x, e.y + .8, e.z, 14, T.col, 5); this.hud.num(e.x, e.y + e.h, e.z, e.type === 'pepparkaka' ? 'Smulor!' : 'Skrammel!', 'perf'); return true; }
     if (T.bang && !e.smallt) { const q = e; this.later(.01, () => this.small(q)); }
-    if (T.dela && !e.del) { const { x, y, z, L, b } = e; this.later(.15, () => { for (const k of [-1, 1]) { const q = this.spawn('slemkub', x + k * .9, z + k * .3, L, { b, y, sc: .62, del: 1, noDe: e.noDe, st: 'chase', agro: 1, rum: e.rum }); q.max = q.hp = q.max * .38; q.r *= .65; q.h *= .65; q.dmk = .7; q.vy = 6; q.kx = k * 7; } play('plopp'); }); }
+    if (T.dela && !e.del) { const { x, y, z, L, b } = e; this.later(.15, () => { for (const k of [-1, 1]) { const q = this.spawn(e.type, x + k * .9, z + k * .3, L, { b, y, sc: .62, del: 1, noDe: e.noDe, st: 'chase', agro: 1, rum: e.rum }); q.max = q.hp = q.max * .38; q.r *= .65; q.h *= .65; q.dmk = .7; q.vy = 6; q.kx = k * 7; } play('plopp'); }); }
     return false;
   },
   hogTick(e, dt) { // en hög ben som strax reser sig igen

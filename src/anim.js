@@ -16,9 +16,14 @@ export function animate(a, s, dt) {
     const A = .75 * W; p.fr.rotation.x = sn * A; p.bl.rotation.x = sn * A; p.fl.rotation.x = -sn * A; p.br.rotation.x = -sn * A; B.position.y = Math.abs(cs) * .05 * W; p.torso.rotation.x = 0;
     p.head.rotation.set(s.eat ? .9 : br * .05 + (s.bite ? -.6 + s.bite * 1.2 : 0), Math.sin(a.it * .5) * .25 * (1 - W), 0); if (p.tail) p.tail.rotation.set(.35 + br * .08 - W * .25, Math.sin(a.it * 5) * .35, 0); if (p.wL) { const f = Math.sin(a.it * (W > .2 || s.air ? 16 : 4)) * (W > .2 || s.air ? .7 : .2) + .25; p.wR.rotation.z = f; p.wL.rotation.set(0, Math.PI, f); }
     if (s.air) { p.fr.rotation.x = p.fl.rotation.x = -.9; p.br.rotation.x = p.bl.rotation.x = .9; }
+    if (a.boss) { const q = s.wind || 0, h = s.hit ? Math.min(1, s.hit * 3) : 0; p.torso.rotation.x = -.2 * q + .22 * h * (s.air ? 0 : 1) + br * .015; p.head.rotation.x = -.35 * q + .35 * h; B.position.y -= q * .5; }
   } else if (a.kind === 'fly') {
     const f = Math.sin(a.it * 46) * .55; if (p.wR) { p.wL.rotation.set(0, 0, .35 + f); p.wR.rotation.set(0, Math.PI, .35 + f); } B.position.y = br * .06; p.torso.rotation.set(.12 * W + (s.wind ? -.55 * s.wind : 0) + (s.hit ? .5 : 0), 0, 0); if (p.head) p.head.rotation.set(br * .06, Math.sin(a.it * .7) * .2 * (1 - W), 0);
     if (p.armR) { const q = a.it * 1.7; p.armR.position.y = p.armR.userData.rest[1] + Math.sin(q) * .08 + (s.wind || 0) * .5; p.armL.position.y = p.armL.userData.rest[1] + Math.cos(q) * .08 + (s.wind || 0) * .5; p.armR.rotation.y = p.armL.rotation.y = q; }
+  } else if (a.kind === 'mask') { // en kedja av ringar som svajar, reser sig och slår i marken
+    const q = s.wind || 0, h = s.hit ? Math.min(1, s.hit * 4) * Math.max(0, 1 - Math.max(0, s.hit - .85) * 6) : 0; ['torso', 's1', 's2', 's3', 'head'].forEach((k, i) => p[k].rotation.set((i ? .1 : 0) + Math.sin(a.it * 1.6 - i * .7) * .05 - .15 * q + .36 * h, 0, Math.sin(a.it * 1.1 - i * .8) * .07 * (1 - h))); p.head.rotation.x += .25 * (1 - h);
+  } else if (a.kind === 'klot') { // rullar åt det håll den tittar
+    a.rl = (a.rl || 0) + spd * dt / a.R; if (spd < .3) { const m = Math.round(a.rl / 6.283) * 6.283; a.rl = lerp(a.rl, m, 1 - Math.exp(-dt * 5)); } p.torso.rotation.set(a.rl - .2 * (s.wind || 0) + (s.hit ? .15 * Math.min(1, s.hit * 3) : 0), 0, br * .02); p.torso.position.y = p.torso.userData.rest[1] + br * .06;
   } else if (a.kind === 'klump') { // studsar fram
     const j = Math.abs(sn), q = 1 + (j - .5) * .22 * W + br * .02 * (1 - W) - (s.wind ? .3 * s.wind : 0) + (s.hit ? .25 * Math.max(0, 1 - s.hit * 2) : 0); p.torso.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); B.position.y = j * .42 * W; if (a.kaft) p.head.rotation.x = -(.12 + (s.wind ? .9 * s.wind : 0) + (s.hit ? .9 * Math.max(0, 1 - s.hit * 4) : 0) + .35 * j * W);
   } else if (a.kind === 'bug') {

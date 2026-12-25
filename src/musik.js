@@ -5,6 +5,7 @@ const rnd = Math.random, NOT = n => 440 * 2 ** ((n - 69) / 12);
 const DUR = [0, 2, 4, 5, 7, 9, 11], MOLL = [0, 2, 3, 5, 7, 8, 10], DOR = [0, 2, 3, 5, 7, 9, 10], LYD = [0, 2, 4, 6, 7, 9, 11], FRYG = [0, 1, 4, 5, 7, 8, 10];
 const ST = {
   gras: { g: 60, s: DUR, a: [0, 4, 5, 3], b: 92, mel: 'triangle', v: .9 }, guld: { g: 58, s: LYD, a: [0, 1, 4, 0], b: 86, mel: 'triangle', v: .85 }, sno: { g: 64, s: DOR, a: [0, 3, 6, 4], b: 74, mel: 'sine', v: 1 }, sten: { g: 57, s: FRYG, a: [0, 1, 0, 6], b: 84, mel: 'triangle', v: .85 }, svamp: { g: 55, s: LYD, a: [0, 1, 3, 1], b: 78, mel: 'sine', v: 1 },
+  trask: { g: 53, s: DOR, a: [0, 0, 3, 6], b: 68, mel: 'triangle', v: .95 }, kust: { g: 62, s: DUR, a: [0, 5, 3, 4], b: 100, mel: 'triangle', v: .9, hopp: 1 }, glod: { g: 52, s: FRYG, a: [0, 5, 1, 0], b: 80, mel: 'triangle', v: .95 }, godis: { g: 65, s: DUR, a: [0, 3, 1, 4], b: 118, mel: 'square', v: .75, hopp: 1 }, slat: { g: 59, s: LYD, a: [0, 4, 1, 5], b: 70, mel: 'sine', v: 1, eko: 1 },
   natt: { g: 57, s: MOLL, a: [0, 5, 3, 4], b: 62, mel: 'sine', v: .9 }, by: { g: 62, s: DUR, a: [0, 3, 0, 4], b: 108, mel: 'square', v: 1, hopp: 1 }, grotta: { g: 50, s: MOLL, a: [0, 0, 5, 4], b: 58, mel: 'sine', v: .9, eko: 1 }, strid: { g: 57, s: MOLL, a: [0, 5, 3, 4], b: 138, mel: 'square', v: .7, tr: 1 }, boss: { g: 50, s: FRYG, a: [0, 1, 0, 5], b: 150, mel: 'sawtooth', v: .7, tr: 2 },
 };
 export const musik = {
@@ -35,7 +36,7 @@ export const musik = {
   // Väljer stämning efter vad som händer
   tick(g, dt) {
     this.kt = (this.kt || 0) - dt; if (this.kt > 0) return; this.kt = .4; let k; const p = g.p, w = g.t.world;
-    if (g.title) k = 'gras'; else if (g.bossNu()) k = 'boss'; else { const el = g.en.some(e => !e.dead && !e.sleep && e.agro && (e.mast || e.T.elite) && Math.hypot(e.x - p.x, e.z - p.z) < 20), n = p.combat > 0 ? g.en.reduce((a, e) => a + (!e.dead && e.agro && Math.hypot(e.x - p.x, e.z - p.z) < 22 ? 1 : 0), 0) : 0; if ((el || n > 2 || g.hal && g.hal.some(G => G.bom)) && p.combat > 0) this.str = 5; this.str = Math.max(0, (this.str || 0) - .4); k = this.str > 0 ? 'strid' : g.cave > .5 ? 'grotta' : g.iBy() ? 'by' : g.natt > .6 ? 'natt' : ['gras', 'guld', 'sno', 'sten', 'svamp'][w.domBiome(p.x, p.z)]; }
+    if (g.title) k = 'gras'; else if (g.bossNu()) k = 'boss'; else { const el = g.en.some(e => !e.dead && !e.sleep && e.agro && (e.mast || e.T.elite) && Math.hypot(e.x - p.x, e.z - p.z) < 20), n = p.combat > 0 ? g.en.reduce((a, e) => a + (!e.dead && e.agro && Math.hypot(e.x - p.x, e.z - p.z) < 22 ? 1 : 0), 0) : 0; if ((el || n > 2 || g.hal && g.hal.some(G => G.bom)) && p.combat > 0) this.str = 5; this.str = Math.max(0, (this.str || 0) - .4); k = this.str > 0 ? 'strid' : g.cave > .5 ? 'grotta' : g.iBy() ? 'by' : g.natt > .6 ? 'natt' : ['gras', 'guld', 'sno', 'sten', 'svamp', 'trask', 'kust', 'glod', 'godis', 'slat'][w.domBiome(p.x, p.z)]; }
     if (k !== this.vill) { if (k === 'strid' || k === 'boss' || this.vill === 'strid' || this.vill === 'boss' || k === this.kand) { this.byt(k); this.kand = null; } else this.kand = k; }
   },
 };

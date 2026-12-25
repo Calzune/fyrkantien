@@ -81,7 +81,7 @@ export function dress(a, o) {
 // Monster, djur och folk ----------------------------------------------------
 export const MODELS = {
   skivling(t = 0) { // gående flugsvamp
-    const cap = ['#c8453c', '#8a5a3c', '#5f8fc8', '#c98a3a', '#a04ac0'][t], s = .085;
+    const cap = ['#c8453c', '#8a5a3c', '#5f8fc8', '#c98a3a', '#a04ac0', '#7a8a3c', '#ff7a5a', '#6a3a3a', '#ff7ab0', '#a89ee4'][t], s = .085;
     const c = cached('sv1' + t, () => { const v = new Vox(16, 9, 16); for (let j = 0; j < 8; j++) { const R = [7.6, 7.9, 7.6, 6.9, 6, 4.8, 3.2, 0][j]; if (R) for (let q = 0; q < 16; q++) for (let i = 0; i < 16; i++) { const d = Math.hypot(i - 7.5, q - 7.5); if (d < R && !(j === 0 && d < 5)) v.set(i, j, q, hash2(i >> 1, (q >> 1) + (j >> 1) * 31, 4) > .87 ? '#f6efe0' : shadeC(cap, 1 + (hash2(i, q + j, 3) - .5) * .12)); } } return v.geo(s, 8, 0, 8); });
     const b = cached('sv2', () => { const v = new Vox(9, 9, 8); v.box(0, 0, 0, 9, 9, 7, '#e8d8b8', .06); v.box(0, 0, 0, 9, 2, 7, '#d2bd96', .06); v.box(1, 4, 7, 2, 3, 1, '#3a2c28'); v.box(6, 4, 7, 2, 3, 1, '#3a2c28'); v.set(2, 6, 7, '#ffffff').set(6, 6, 7, '#ffffff'); v.box(0, 7, 7, 3, 1, 1, '#a88f68'); v.box(6, 7, 7, 3, 1, 1, '#a88f68'); v.box(3, 2, 7, 3, 1, 1, '#7a4038'); return v.geo(s, 4.5, 0, 3.5); });
     const arm = cached('sv3', () => new Vox(3, 6, 3).box(0, 0, 0, 3, 6, 3, '#e8d8b8', .06).geo(s, 1.5, 5, 1.5)), leg = cached('sv4', () => new Vox(3, 3, 4).box(0, 0, 0, 3, 3, 4, '#c9b28a', .06).geo(s, 1.5, 3, 1.5));
@@ -93,7 +93,7 @@ export const MODELS = {
     const a = new Actor([['legR', leg, -2.6 * s, 5 * s, 0], ['legL', leg, 2.6 * s, 5 * s, 0], ['torso', b, 0, 4 * s, 0], ['armR', arm, -7.4 * s, 9 * s, 0, 'torso'], ['armL', arm, 7.4 * s, 9 * s, 0, 'torso']]); a.kind = 'biped'; a.top = 1.95; return a;
   },
   hornbagge(t = 0) { // skalbagge som stångas
-    const c = ['#7a4030', '#a86a2c', '#5f7f98', '#8f3f30', '#5a3f80'][t], s = .085;
+    const c = ['#7a4030', '#a86a2c', '#5f7f98', '#8f3f30', '#5a3f80', '#4f6a30', '#c8604a', '#4a3038', '#b04a7a', '#6a6ab0'][t], s = .085;
     const b = cached('hb1' + t, () => { const v = new Vox(15, 11, 19); v.ball(7.5, 2, 9, 7.2, 8, 9.2, c, .14); v.box(7, 0, 0, 1, 11, 19, null); v.ball(7.5, 1, 9, 6.6, 7.2, 8.6, shadeC(c, .62)); v.box(0, 0, 0, 15, 1, 19, '#2b2226'); for (let i = 2; i < 16; i += 5) v.box(0, 1, i, 15, 1, 1, shadeC(c, .7)); return v.geo(s, 7.5, 0, 9); });
     const h = cached('hb2', () => { const v = new Vox(11, 13, 10); v.box(1, 0, 0, 9, 6, 6, '#2b2630', .1); v.box(2, 2, 6, 2, 2, 1, '#8ff0ff'); v.box(7, 2, 6, 2, 2, 1, '#8ff0ff'); for (const [x, d] of [[2, -1], [8, 1]]) { v.box(x, 6, 2, 1, 3, 2, '#1d1a22'); v.box(x + d, 8, 3, 1, 3, 2, '#1d1a22'); v.box(x, 10, 5, 1, 2, 2, '#1d1a22'); v.box(x + d, 9, 4, 1, 3, 1, '#1d1a22'); } v.glow('#8ff0ff'); return v.geo(s, 5.5, 1, 0); });
     const leg = cached('hb3', () => new Vox(4, 6, 2).box(0, 3, 0, 4, 2, 2, '#241f28').box(3, 0, 0, 1, 4, 2, '#1d1a22').geo(s, 0, 5, 1)), P = [['torso', b, 0, 4 * s, 0], ['head', h, 0, 3 * s, 8 * s, 'torso']];
@@ -101,7 +101,7 @@ export const MODELS = {
     const a = new Actor(P); for (let i = 0; i < 3; i++) a.p['r' + i].scale.set(1, 1, 1), a.p['r' + i].rotation.y = Math.PI; a.kind = 'bug'; a.top = 1.3; return a;
   },
   stenbuse(t = 0) { // stengolem
-    const c = ['#8d9198', '#b98a58', '#a8c0d4', '#b0623c', '#7a6a9a'][t], s = .115, m = shadeC(c, .8);
+    const c = ['#8d9198', '#b98a58', '#a8c0d4', '#b0623c', '#7a6a9a', '#6f7a4a', '#d8a890', '#5a4c5c', '#8a5638', '#c8c0e8'][t], s = .115, m = shadeC(c, .8);
     const b = cached('sb1' + t, () => { const v = new Vox(14, 13, 9); v.box(1, 3, 0, 12, 9, 9, c, .14); v.box(2, 0, 1, 10, 4, 7, m, .14); v.box(0, 8, 1, 14, 4, 7, c, .14); v.box(4, 5, 8, 6, 4, 1, m, .1); v.box(6, 6, 8, 2, 2, 1, '#8ff0ff'); v.box(1, 12, 1, 5, 1, 5, '#74a04a', .16); v.glow('#8ff0ff'); return v.geo(s, 7, 0, 4.5); });
     const h = cached('sb2' + t, () => { const v = new Vox(10, 8, 9); v.box(0, 0, 0, 10, 7, 8, c, .14); v.box(1, 7, 1, 8, 1, 6, m, .1); v.box(0, 5, 8, 10, 2, 1, m, .1); v.box(1, 3, 8, 3, 2, 1, '#8ff0ff'); v.box(6, 3, 8, 3, 2, 1, '#8ff0ff'); v.box(3, 1, 8, 4, 1, 1, '#4a4c54'); v.glow('#8ff0ff'); return v.geo(s, 5, 0, 4); });
     const arm = cached('sb3' + t, () => { const v = new Vox(6, 14, 6); v.box(1, 6, 1, 4, 8, 4, m, .14); v.box(0, 0, 0, 6, 7, 6, c, .14); return v.geo(s, 3, 12, 3); }), leg = cached('sb4' + t, () => new Vox(5, 6, 6).box(0, 0, 0, 5, 6, 6, m, .14).geo(s, 2.5, 6, 3));

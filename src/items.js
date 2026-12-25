@@ -69,8 +69,10 @@ export const HJARTA = {
   kungsbagge: L => ({ look: 'guld', hp: 34 + L * 6, name: 'Kungsbaggens hjärta', aff: [['atkp', 14], ['guld', 40], ['jatte', 15]] }),
   snofarfar: L => ({ look: 'is', hp: 34 + L * 7, name: 'Snöfarfars hjärta', aff: [['is', 5], ['kd', 18], ['skydd', 20]] }),
   hornkungen: L => ({ look: 'ur', hp: 34 + L * 8, name: 'Hörnkungens hjärta', aff: [['atkp', 22], ['krit', 12], ['snabb', 12], ['tur', 25]] }),
+  klafs: L => ({ look: 'trask', hp: 34 + L * 8, name: 'Mor Klafs hjärta', aff: [['gift', 7], ['livstjuv', 6], ['fart', 12], ['taggar', 50]] }), kaptenklo: L => ({ look: 'vrak', hp: 34 + L * 9, name: 'Kapten Klos hjärta', aff: [['atkp', 20], ['guld', 60], ['skydd', 25], ['kritd', 40]] }), slurp: L => ({ look: 'sand', hp: 34 + L * 9, name: 'Slurps hjärta', aff: [['livstjuv', 8], ['jatte', 25], ['atkp', 16], ['tur', 25]] }),
+  gele: L => ({ look: 'kola', hp: 34 + L * 10, name: 'Gelékungens hjärta', aff: [['kd', 22], ['mana', 40], ['snabb', 14], ['rav', 80]] }), smaltis: L => ({ look: 'magma', hp: 34 + L * 10, name: 'Smältmästarens hjärta', aff: [['eld', 9], ['atkp', 24], ['krit', 14], ['taggar', 70]] }), runde: L => ({ look: 'parla', hp: 34 + L * 11, name: 'Den Rundes hjärta', aff: [['atkp', 28], ['krit', 16], ['snabb', 16], ['kd', 25], ['livstjuv', 6]] }),
 };
-export const heart = (b, L) => ({ id: ++uid, slot: 'amulett', r: b === 'hornkungen' ? 5 : 4, L, up: 0, boss: 1, ...HJARTA[b](L) });
+export const heart = (b, L) => ({ id: ++uid, slot: 'amulett', r: b === 'hornkungen' || b === 'runde' ? 5 : 4, L, up: 0, boss: 1, ...HJARTA[b](L) });
 export const FIXA = 5, upM = it => 1 + it.up * .1;
 export const val = (it, k) => Math.round((it[k] || 0) * upM(it));
 export const affText = a => AFF[a[0]][0].replace('%', a[1]);

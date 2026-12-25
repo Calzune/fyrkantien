@@ -151,10 +151,10 @@ export const fxMat = mk({
 // Ljuspelare vid byten, varmluft och vattenfall
 export const beamMat = mk({
   transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
-  uniforms: { uBCol: { value: new T.Vector3(1, .8, .3) }, uBMode: { value: 0 }, uBA: { value: 1 } },
+  uniforms: { uBCol: { value: new T.Vector3(1, .8, .3) }, uBMode: { value: 0 }, uBA: { value: 1 }, uBF: { value: 1 } },
   vs: /* glsl */`${COMMON} out vec2 vU; out float vF; void main(){ vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vF=fogAt(length(mv.xyz)); gl_Position=projectionMatrix*mv; }`,
-  fs: /* glsl */`${COMMON} uniform vec3 uBCol; uniform float uBMode,uBA; in vec2 vU; in float vF; out vec4 o;
-  void main(){ float a; if(uBMode<.5){ a=pow(1.-vU.y,1.6)*.6; } else { vec2 c=floor(vec2(vU.x*28.,vU.y*46.-uTime*7.)); float r=h31(vec3(c.x,floor((c.y+h31(vec3(c.x,2.,1.))*40.)/5.),4.)); a=step(.82,r)*.34*smoothstep(0.,.08,vU.y)*smoothstep(1.,.7,vU.y)+.035; } o=vec4(uBCol*a*uBA*(1.-vF),1.); }`,
+  fs: /* glsl */`${COMMON} uniform vec3 uBCol; uniform float uBMode,uBA,uBF; in vec2 vU; in float vF; out vec4 o;
+  void main(){ float a; if(uBMode<.5){ a=pow(1.-vU.y,1.6)*.6; } else { vec2 c=floor(vec2(vU.x*28.,vU.y*46.-uTime*7.)); float r=h31(vec3(c.x,floor((c.y+h31(vec3(c.x,2.,1.))*40.)/5.),4.)); a=step(.82,r)*.34*smoothstep(0.,.08,vU.y)*smoothstep(1.,.7,vU.y)+.035; } o=vec4(uBCol*a*uBA*(1.-vF*uBF),1.); }`,
 });
 export const fallMat = mk({
   transparent: true, side: T.DoubleSide,

@@ -126,7 +126,7 @@ function vy(dt) {
   const q = ram(w, h, 0x33405a), x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(canvas, ...q, 0, 0, c.width, c.height);
 }
 hud.rita = k => { // en liten bild av ett djur, ritas en gång
-  try { const h = { snoboll: 1, kub: 1 }[k]; if (h) { const m = new T.Mesh(propGeo[k](), modelMat); m.onBeforeRender = plain; const g = new T.Group(); g.add(m); m.position.y = .7; m.scale.setScalar(k === 'kub' ? 1.3 : .75); ladda(g); } else ladda(MODELS[k]()); if (vO.root) animate(vO, {}, .01); vNu = ''; const t = h ? 1.5 : vO.top || 1.4; vG.rotation.set(0, .7, 0); vC.position.set(0, t * .75, t * 3.1); vC.lookAt(0, t * .47, 0); const c = document.createElement('canvas'); c.width = c.height = 128; const q = ram(128, 128, 0x33405a); c.getContext('2d').drawImage(canvas, ...q, 0, 0, 128, 128); return c.toDataURL(); } catch (e) { return ''; }
+  try { const h = !MODELS[k] && propGeo[k]; if (h) { const m = new T.Mesh(propGeo[k](), modelMat); m.onBeforeRender = plain; const g = new T.Group(); g.add(m); m.position.y = .7; m.scale.setScalar(k === 'kub' ? 1.3 : .75); ladda(g); } else ladda(MODELS[k]()); if (vO.root) animate(vO, {}, .01); vNu = ''; const t = h ? 1.5 : vO.top || 1.4; vG.rotation.set(0, .7, 0); vC.position.set(0, t * .75, t * 3.1); vC.lookAt(0, t * .47, 0); const c = document.createElement('canvas'); c.width = c.height = 128; const q = ram(128, 128, 0x33405a); c.getContext('2d').drawImage(canvas, ...q, 0, 0, 128, 128); return c.toDataURL(); } catch (e) { return ''; }
 };
 
 // ---- slingan ---------------------------------------------------------------------------------------

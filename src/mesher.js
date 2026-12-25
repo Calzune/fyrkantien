@@ -1,13 +1,13 @@
 // Gör trianglar av klossar. Ljus, skugga och skymda hörn bakas in här, så att telefonens
 // grafikkrets slipper räkna ut skuggor varje bildruta.
-import { CH, H, SEA, B, BIOME, hash2, FIXED_COLOR } from './world.js';
+import { CH, H, SEA, B, BIOME, hash2, FIXED_COLOR, rngFrom } from './world.js';
 
 const PAD = 20, W = CH + PAD * 2, WW = W * W;
 const SUN = [.52, .74, .42]; // samma riktning som i terrain.js
 { const l = Math.hypot(...SUN); for (let i = 0; i < 3; i++) SUN[i] /= l; }
 export const SUN_DIR = SUN;
 
-const EMI = new Uint8Array(64); EMI[B.GLOW] = EMI[B.RUNE] = EMI[B.LAVA] = EMI[B.HONEY] = EMI[B.GOO] = 1;
+const EMI = new Uint8Array(64); EMI[B.GLOW] = EMI[B.RUNE] = EMI[B.LAVA] = EMI[B.HONEY] = EMI[B.GOO] = EMI[B.GLASS] = 1;
 
 class Buf {
   constructor(n) { this.pos = new Uint8Array(n * 16); this.col = new Uint8Array(n * 16); this.ext = null; this.n = 0; this.cap = n; }
@@ -179,7 +179,7 @@ function decor(world, vox, cx, cz, g, out) {
       for (let q = 0; q < m; q++) { const a = hash2(wx * 7 + q, wz, 53), b = hash2(wx, wz * 7 + q, 54), h = 6 + hash2(wx + q, wz + q, 55) * 12 | 0; box(X + a * 14 | 0, base, Z + b * 14 | 0, 2, h, 2, dark, lite, base, sun); }
     } else if (r > .186 && patch > -.2) { // blomma
       const b = world.domBiome(wx, wz), px = X + 4 + (k * 6 | 0), pz = Z + 5, h = 7 + (k * 5 | 0);
-      const petals = [[[252, 250, 240], [250, 206, 70], [196, 130, 214], [252, 250, 240]], [[250, 120, 70], [250, 232, 120], [250, 250, 240], [230, 90, 90]], [[150, 200, 255], [255, 255, 255], [150, 200, 255], [220, 200, 255]], [[240, 110, 90], [250, 206, 70], [240, 110, 90], [250, 206, 70]], [[120, 220, 250], [250, 160, 220], [120, 220, 250], [250, 240, 255]]][b][hash2(wx >> 3, wz >> 3, 56) * 4 | 0];
+      const petals = [[[252, 250, 240], [250, 206, 70], [196, 130, 214], [252, 250, 240]], [[250, 120, 70], [250, 232, 120], [250, 250, 240], [230, 90, 90]], [[150, 200, 255], [255, 255, 255], [150, 200, 255], [220, 200, 255]], [[240, 110, 90], [250, 206, 70], [240, 110, 90], [250, 206, 70]], [[120, 220, 250], [250, 160, 220], [120, 220, 250], [250, 240, 255]], [[240, 150, 190], [252, 250, 240], [190, 220, 90], [240, 150, 190]], [[255, 140, 90], [255, 220, 90], [255, 120, 170], [120, 220, 250]], [[255, 140, 50], [255, 90, 40], [255, 140, 50], [255, 200, 80]], [[255, 255, 255], [240, 74, 96], [136, 228, 200], [255, 214, 90]], [[255, 255, 255], [190, 178, 240], [255, 255, 255], [170, 220, 255]]][b][hash2(wx >> 3, wz >> 3, 56) * 4 | 0];
       box(px + 2, base, pz + 2, 1, h, 1, dark, lite, base, sun);
       box(px + 1, base + h, pz, 3, 1, 5, petals, petals, base, sun); box(px, base + h, pz + 1, 5, 1, 3, petals, petals, base, sun);
       const mid = petals[2] < 100 ? [250, 246, 220] : [246, 196, 60]; box(px + 1, base + h + 1, pz + 1, 3, 1, 3, mid, mid, base, sun);
@@ -208,7 +208,7 @@ export function meshFar(world, tx, tz) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const o = i + 1 + (j + 1) * P, h = hs[o], wx = x0 + i * FS + 2, wz = z0 + j * FS + 2;
     const slope = Math.max(Math.abs(h - hs[o + 1]), Math.abs(h - hs[o - 1]), Math.abs(h - hs[o + P]), Math.abs(h - hs[o - P])) / 2 | 0;
-    const t = world.surface(wx, wz, h - 1, slope), mesa = world.w[BIOME.MESA] > .5, cid = (i >> 3) + (j >> 3) * 4;
+    const t = world.surface(wx, wz, h - 1, slope), mesa = world.w[BIOME.MESA] > .5, inre = world.w[7] > .5 ? B.OBSID : world.w[8] > .5 ? B.CHOK : world.w[9] > .5 ? B.PARLA2 : 0, cid = (i >> 3) + (j >> 3) * 4;
     let sun = 7; for (let k = 1; k < 7; k++) { const a = i + 1 + Math.round(SUN[0] * k * 1.1), b = j + 1 + Math.round(SUN[2] * k * 1.1); if (a >= P || b >= P) break; if (hs[a + b * P] > h + k * 1.1 * FS * SUN[1] + 1) { sun = 1; break; } }
     const X = i * FS, Z = j * FS, X1 = X + FS, Z1 = Z + FS, c = v => world.color(t, x0 + v[0], h, z0 + v[2], rgb, g);
     quad([[X, h, Z], [X, h, Z1], [X1, h, Z1], [X1, h, Z]], 2, 3, 7, sun, cid, c);
@@ -218,7 +218,7 @@ export function meshFar(world, tx, tz) {
     for (let d = 0; d < 4; d++) {
       const [a, b] = DN[d], nh = hs[o + a + b * P], edge = (a > 0 && (i & 7) === 7) || (a < 0 && !(i & 7)) || (b > 0 && (j & 7) === 7) || (b < 0 && !(j & 7));
       const y = edge ? Math.min(nh, h - 5) : nh; if (y >= h) continue; const lo = Math.max(0, y);
-      const cut = Math.max(lo, h - 5), side = v => { if (mesa) world.color(B.MESA, x0 + v[0], v[1], z0 + v[2], rgb, g); else { const f = FIXED_COLOR[t === B.STONE || v.deep ? B.STONE : t === B.SAND ? B.SAND : B.DIRT]; rgb[0] = f[0]; rgb[1] = f[1]; rgb[2] = f[2]; } };
+      const cut = Math.max(lo, h - 5), side = v => { if (mesa) world.color(B.MESA, x0 + v[0], v[1], z0 + v[2], rgb, g); else { const f = FIXED_COLOR[inre ? inre : t === B.STONE || v.deep ? B.STONE : t === B.SAND ? B.SAND : B.DIRT]; rgb[0] = f[0]; rgb[1] = f[1]; rgb[2] = f[2]; } };
       const strip = (y0, y1, deep) => {
         const q = a > 0 ? [[X1, y0, Z], [X1, y1, Z], [X1, y1, Z1], [X1, y0, Z1]] : a < 0 ? [[X, y0, Z1], [X, y1, Z1], [X, y1, Z], [X, y0, Z]] : b > 0 ? [[X1, y0, Z1], [X1, y1, Z1], [X, y1, Z1], [X, y0, Z1]] : [[X, y0, Z], [X, y1, Z], [X1, y1, Z], [X1, y0, Z]];
         if (deep) for (const v of q) v.deep = 1; quad(q, d < 2 ? d : d + 2, 3, 6, sun, cid, side);
@@ -240,7 +240,16 @@ export function meshFar(world, tx, tz) {
     else if (t.kind === 'pine') { leaf = B.PINE; const h = 8 + Math.round(s * 8); cube(x - 3, t.y + 2, z - 3, 7, h * .45 | 0, 7, cid, col(B.PINE)); cube(x - 2, t.y + 2 + (h * .45 | 0), z - 2, 5, h * .35 | 0, 5, cid, col(B.PINE)); cube(x - 1, t.y + 2 + (h * .45 | 0) + (h * .35 | 0), z - 1, 3, 3, 3, cid, col(B.SNOW)); }
     else if (t.kind === 'acacia') { const h = 6 + Math.round(s * 5); cube(x, t.y - 1, z, 1, h, 1, cid, col(B.TRUNK)); cube(x - 5, t.y + h, z - 5, 11, 3, 11, cid, col(B.LEAF)); }
     else if (t.kind === 'shroom') { const h = 5 + Math.round(s * 8), R = Math.round(3.4 + s * 3); leaf = B.CAP; cube(x, t.y - 1, z, 1, h, 1, cid, col(B.STEM)); cube(x - R, t.y + h - 2, z - R, R * 2 + 1, 2, R * 2 + 1, cid, col(B.CAP)); cube(x - R + 1, t.y + h, z - R + 1, R * 2 - 1, 2, R * 2 - 1, cid, col(B.CAP)); }
-    else { const R = Math.round(1.6 + s * 2); leaf = 0; cube(x - R, t.y - 1, z - R, R * 2 + 1, R + 2, R * 2 + 1, cid, col(t.b === 3 ? B.MESA : B.STONE)); }
+    else if (t.kind === 'pil') { const h = 5 + Math.round(s * 4), R = Math.round(3 + s * 1.6); leaf = B.SLY; cube(x, t.y - 1, z, 1, h, 1, cid, col(B.TRUNK)); cube(x - R, t.y + h - 3, z - R, R * 2 + 1, 5, R * 2 + 1, cid, col(B.SLY)); }
+    else if (t.kind === 'stubbe') { leaf = 0; cube(x, t.y - 1, z, 3, 3 + s * 2 | 0, 3, cid, col(B.TRUNK)); }
+    else if (t.kind === 'palm') { const h = 7 + Math.round(s * 5); leaf = B.PALM; cube(x, t.y - 1, z, 1, h, 1, cid, col(B.STRAW)); cube(x - 3, t.y + h - 1, z - 3, 8, 1, 8, cid, col(B.PALM)); }
+    else if (t.kind === 'korall') { leaf = [B.KORALL, B.KORALL2, B.KORALL3][(rngFrom(t.seed)() * 3) | 0]; const n = 3 + Math.round(s * 4); cube(x, t.y - 1, z, 1, n + 2, 1, cid, col(leaf)); cube(x - 2, t.y + n - 1, z - 1, 2, n, 2, cid, col(leaf)); cube(x + 1, t.y + n - 2, z, 2, n, 2, cid, col(leaf)); }
+    else if (t.kind === 'kol' || t.kind === 'spets') { leaf = 0; const h = 5 + Math.round(s * 7); cube(x - 1, t.y - 1, z - 1, 2, h, 2, cid, col(B.OBSID)); cube(x, t.y + h - 1, z, 1, 2, 1, cid, col(B.LAVA)); }
+    else if (t.kind === 'klubba') { const h = 5 + Math.round(s * 5), R = Math.round(2.6 + s * 1.7); leaf = B.POLKA; cube(x, t.y - 1, z, 1, h + 1, 1, cid, col(B.SOCKER)); cube(x - R, t.y + h, z, R * 2 + 1, R * 2 + 1, 2, cid, col([B.POLKA, B.MINT, B.KORALL2, B.PINK][t.seed & 3])); }
+    else if (t.kind === 'polka') { leaf = 0; const h = 6 + Math.round(s * 5); cube(x, t.y - 1, z, 2, h + 2, 1, cid, col(B.POLKA)); }
+    else if (t.kind === 'glass') { leaf = 0; const R = Math.round(2.4 + s); cube(x - R, t.y - 1, z - R, R * 2 + 1, R + 1, R * 2 + 1, cid, col(B.PINK)); cube(x - 1, t.y + R, z - 1, 3, 4, 3, cid, col(B.STRAW)); }
+    else if (t.kind === 'boll') { const h = 4 + Math.round(s * 5), R = Math.round(2.4 + s * 2); cube(x, t.y - 1, z, 1, h + 1, 1, cid, col(B.PARLA)); cube(x - R + 1, t.y + h - 1, z - R + 1, R * 2 - 1, R * 2 + 1, R * 2 - 1, cid, col(B.LEAF)); cube(x - R, t.y + h, z - R, R * 2 + 1, R * 2 - 1, R * 2 + 1, cid, col(B.LEAF)); }
+    else { const R = Math.round(1.6 + s * 2); leaf = 0; cube(x - R, t.y - 1, z - R, R * 2 + 1, R + 2, R * 2 + 1, cid, col(t.b === 3 ? B.MESA : t.b === 7 ? B.OBSID : t.b === 8 ? B.CHOK : t.b === 9 ? B.PARLA2 : B.STONE)); }
     if (leaf) { world.color(leaf, t.x, 0, t.z, rgb, g); for (let k = 0; k < 3; k++) map[m * 3 + k] = rgb[k] * .85; }
   });
   // Byggnader i halv upplösning
