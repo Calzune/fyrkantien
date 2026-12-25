@@ -1,13 +1,14 @@
 // Kompisspelet i världen. Varje spelare räknar ut monstren som dök upp hos den själv, de andra ser dockor av dem.
 // Var och en kan bara själv ta skada, av det som syns på den egna skärmen. Därför känns slag och undanmanövrar rätt också på segt nät.
 import './klasser.js'; // figurerna måste finnas innan skotten får namn
+import { ELS } from './slag2.js';
 import { rum, mig, MAXV } from './nat.js';
 import { TYPES } from './game.js';
 import { hero, MODELS, LOOK, LOOKS, propGeo } from './models.js';
 import { NAT } from './vapen.js';
-import { CLASS, KIND, SLOTS, AFF, FORM, FIXA, xpNeed } from './items.js';
-import { UNIK, SETS, KLOSS, KTAK, MOD } from './unika.js';
-import { DJUR, RID } from './resor.js';
+import { CLASS, KIND, kanVapen, SLOTS, AFF, FORM, FIXA, xpNeed } from './items.js';
+import { UNIK, SETS, KLOSS, KTAK, MOD, STEN, HALMAX, KRAFT } from './unika.js';
+import { DJUR } from './resor.js';
 import { SEGEL } from './folk.js';
 import { rumI } from './grottor.js';
 import { MITT } from './halor.js';
@@ -15,14 +16,16 @@ import { animate } from './anim.js';
 import { play, eko } from './audio.js';
 import { SEA, VX, VZ } from './world.js';
 import { VIRR } from './virr.js';
+import { hinFig, hinRor, packaHin, packaUppHin } from './ridd.js';
+import { paAv, packa, packaUpp, platsAv } from './klader.js';
 
 const rnd = Math.random, PI = Math.PI, fl = Math.floor, clamp = (v, a, b) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, nu = () => performance.now() / 1000;
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; }, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const N = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, H = (v, a, b, d = 0) => Math.round(N(v, a, b, d)), har = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), W = 6e6;
 export const ren = (s, n = 26) => String(s ?? '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
-export const FRASER = ['Hit!', 'Hjälp!', 'Jätte här!', 'Tack!', 'Haha!', 'Vänta!'], VFARG = ['#ffd34d', '#ff8ad0', '#8df07a'];
+export const FRASER = ['Hit!', 'Hjälp!', 'Jätte här!', 'Tack!', 'Haha!', 'Vänta!'], ELF = { eld: '#ff9a3c', is: '#9be8ff', blixt: '#ffe66a', gift: '#a4e84a', runa: '#a7b2ff', natt: '#a06cff', ur: '#ff8a7a', guld: '#ffe9a0' }, VFARG = ['#ffd34d', '#ff8ad0', '#8df07a'];
 const ST = ['idle', 'chase', 'home', 'wind', 'strike', 'sleep', 'roar', 'walk', 'atk'], HORS = new Set(['swing', 'hit', 'crit', 'shot', 'cast', 'boom', 'slam', 'zap', 'roll', 'jump', 'frys', 'kross', 'splash', 'fyrv', 'heal', 'glide', 'level', 'legend', 'bite', 'surr', 'hona']);
-const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
+const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap', 'stot', 'kast', 'trum'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal', 'blad', 'kniv', 'bumr'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
 for (const k of GEO) if (propGeo[k]) { const f = propGeo[k]; propGeo[k] = (...a) => { const g = f(...a); if (!g.nm) g.nm = [k, ...a]; return g; }; } // så att en kompis kan rita samma pil
 
 // Saker från en annan telefon litar vi inte på: allt okänt stryks och siffrorna får rimliga tak
@@ -33,19 +36,22 @@ export function rensaSak(q) {
   if (q.slot === 'vapen') { if (!har(NAT, q.kind)) return null; it.kind = q.kind; it.v = H(q.v, 0, 5); it.atk = it.atk || 1; } else if (q.slot === 'hjalm') it.kind = HJ.includes(q.kind) ? q.kind : 'hjalm';
   if (q.slot !== 'vapen' && q.slot !== 'amulett' && !har(LOOK, it.look)) it.look = 'jarn';
   if (har(UNIK, q.u)) { const u = UNIK[q.u]; if (u.slot !== it.slot || u.kind && u.kind !== it.kind) return null; it.u = q.u; it.k = u.k; it.look = u.look; it.name = u.name; } else if (har(SETS, q.set)) { it.set = q.set; it.look = SETS[q.set].look; }
+  { const h = H(q.hal, 0, HALMAX[r]); if (h) { it.hal = h; if (Array.isArray(q.st)) { const st = q.st.slice(0, h).filter(a => Array.isArray(a) && har(STEN, a[0])).map(a => [a[0], H(a[1], 0, 5)]); if (st.length) it.st = st; } } }
+  if (q.slot === 'vapen' && r > 3 && har(KRAFT, q.k2) && it.k && q.k2 !== it.k) { it.k2 = q.k2; it.n2 = ren(q.n2, 40) || 'ett annat vapen'; }
   if (q.slot === 'vapen' && typeof q.bygg === 'string' && BYGG.test(q.bygg)) { it.bygg = q.bygg; if (q.bk && typeof q.bk === 'object') { const bk = {}; let n = 0; for (const k in KLOSS) { const v = Math.min(H(q.bk[k], 0, 12), KTAK[r] - n); if (v > 0) { bk[k] = v; n += v; } } if (n) it.bk = bk; } } return it;
 }
+const klUt = l => { let r = null; if (Array.isArray(l)) for (const q of l.slice(0, 5)) { const g = packaUpp(q); if (g) (r = r || {})[platsAv(g.t)] = g; } return r; };
 function rensaInfo(p) { // hur en kompis ser ut
   const cls = har(CLASS, p.cls) ? p.cls : 'krigare', u = p.u && typeof p.u === 'object' ? p.u : {}, pl = o => o && har(LOOK, o.look) ? { look: o.look, kind: HJ.includes(o.kind) ? o.kind : 'hjalm' } : null, w = u.w && typeof u.w === 'object' ? u.w : {};
-  return { namn: ren(p.namn, 14) || CLASS[cls].name, L: H(p.L, 1, 300, 1), cls, ord: N(p.ord, 0, 1e9, 1e9), borta: !!p.borta, va: typeof p.va === 'string' && /^[a-z]{2,10}$/.test(p.va) ? p.va : null, vb: H(p.vb, 0, 9), vh: Array.isArray(p.vh) && p.vh.length === 4 ? [H(p.vh[0], 0, VIRR.length - 1), H(p.vh[1], -VX, VX - 1), H(p.vh[2], 0, VZ - 1), H(p.vh[3], 1, 400, 1)] : null, pet: har(DJUR, p.pet) ? p.pet : null, hast: har(RID, p.hast) ? p.hast : null,
-    o: { cls, skin: H(u.skin, 0, LOOKS.skin - 1), hair: H(u.hair, 0, LOOKS.hair - 1), style: H(u.style, 0, LOOKS.style - 1), segel: har(SEGEL, u.seg) ? SEGEL[u.seg].col : undefined, helm: pl(u.he), chest: pl(u.ch), gloves: pl(u.gl), boots: pl(u.bo), weapon: { kind: KIND[cls], look: /^[a-z]{1,12}$/.test(w.look) ? w.look : 'rost', v: H(w.v, 0, 5), u: har(UNIK, w.u) ? w.u : undefined, bygg: typeof w.bygg === 'string' && BYGG.test(w.bygg) ? w.bygg : undefined } } };
+  return { namn: ren(p.namn, 14) || CLASS[cls].name, L: H(p.L, 1, 300, 1), cls, ord: N(p.ord, 0, 1e9, 1e9), borta: !!p.borta, va: typeof p.va === 'string' && /^[a-z]{2,10}$/.test(p.va) ? p.va : null, vb: H(p.vb, 0, 9), vh: Array.isArray(p.vh) && p.vh.length === 4 ? [H(p.vh[0], 0, VIRR.length - 1), H(p.vh[1], -VX, VX - 1), H(p.vh[2], 0, VZ - 1), H(p.vh[3], 1, 400, 1)] : null, pet: har(DJUR, p.pet) ? p.pet : null, hast: packaUppHin(p.hast),
+    o: { cls, skin: H(u.skin, 0, LOOKS.skin - 1), hair: H(u.hair, 0, LOOKS.hair - 1), style: H(u.style, 0, LOOKS.style - 1), segel: har(SEGEL, u.seg) ? SEGEL[u.seg].col : undefined, kl: klUt(u.kl), helm: pl(u.he), chest: pl(u.ch), gloves: pl(u.gl), boots: pl(u.bo), weapon: { kind: kanVapen(cls, w.kind) ? w.kind : KIND[cls], gl: H(w.gl, 0, 6), look: /^[a-z]{1,12}$/.test(w.look) ? w.look : 'rost', v: H(w.v, 0, 5), u: har(UNIK, w.u) ? w.u : undefined, bygg: typeof w.bygg === 'string' && BYGG.test(w.bygg) ? w.bygg : undefined } } };
 }
 
 export const Kompis = {
   mig,
   // ---- in och ut ur rummet ----
   natStart(kod, namn) {
-    this.natSlut(); this.nidN = 0; this.nidB = mig + rnd().toString(36).slice(2, 5); this.nid = new Map(); this.utX = []; this.skB = new Map(); this.fragat = new Map(); this.dodN = new Map(); this.platsD = new Map(); this.gavor = new Map(); this.medi = new Map(); this.n1 = this.n2 = this.n3 = this.n4 = 0; this.p.pid = mig; this.mittNamn = namn; this.infoS = ''; this.atkN = 0; this.atkK = [0, .4]; this.rad = null;
+    this.natSlut(); this.nidN = 0; this.nidB = mig + rnd().toString(36).slice(2, 5); this.nid = new Map(); this.utX = []; this.skB = new Map(); this.reB = new Map(); this.fragat = new Map(); this.dodN = new Map(); this.platsD = new Map(); this.gavor = new Map(); this.medi = new Map(); this.n1 = this.n2 = this.n3 = this.n4 = 0; this.p.pid = mig; this.mittNamn = namn; this.infoS = ''; this.atkN = 0; this.atkK = [0, .4]; this.rad = null;
     this.nat = rum(kod, { ny: (i, v) => this.vanNy(i, v), andrad: (i, v) => this.vanKla(i, v), borta: i => this.vanBort(i), data: (i, m) => this.natIn(i, m), snabb: (i, l) => { for (const m of l.slice(0, 6)) if (Array.isArray(m)) this.natIn(i, m); }, dod: w => { this.natSlut(); this.hud.natDott(w); }, uppe: ok => this.hud.natUppe(ok) });
     eko.fn = n => { if (this.egen && this.natNara && HORS.has(n)) this.utFx(['j', n]); }; this.natInfo();
   },
@@ -53,7 +59,7 @@ export const Kompis = {
     if (!this.nat) return; const r = this.nat; this.lamna(); this.nat = null; eko.fn = null; r.stang(); for (const g of this.vanner.values()) this.vanStad(g); this.vanner.clear(); for (const e of [...this.en]) if (e.fj) this.taBort(e); this.natAntal = 0; this.natNara = false; this.natRef = 0; this.rad = null; for (const it of this.gavor.values()) this.s.bag.push(it.it); this.gavor.clear(); if (this.st) this.recalc(); this.hud.natRita();
   },
   natInfo() { // hur jag ser ut. Skickas bara när något har ändrats
-    const s = this.s, e = s.eq, f = i => i ? { look: i.look, kind: i.kind } : 0, w = e.vapen, v = this.vader, p = { namn: this.mittNamn, L: s.level, cls: s.cls, pet: s.fox ? s.pet || 'rav' : 0, hast: s.hast || 0, borta: document.hidden ? 1 : 0, va: v && v.vill || 0, vb: this.t.world.domBiome(this.jag.x, this.jag.z), vh: this.vh || 0, u: { ...s.look, seg: s.segelNu, he: f(e.hjalm), ch: f(e.rustning), gl: f(e.handskar), bo: f(e.skor), w: w ? { look: w.look, v: w.v, u: w.u, bygg: w.bygg } : 0 } }, k = JSON.stringify(p); if (k === this.infoS) return; this.infoS = k; this.nat.visa(p);
+    const s = this.s, e = s.eq, f = i => i ? { look: i.look, kind: i.kind } : 0, w = e.vapen, v = this.vader, p = { namn: this.mittNamn, L: s.level, cls: s.cls, pet: s.fox ? s.pet || 'rav' : 0, hast: this.hinNu() ? packaHin(this.hinNu()) : 0, borta: document.hidden ? 1 : 0, va: v && v.vill || 0, vb: this.t.world.domBiome(this.jag.x, this.jag.z), vh: this.vh || 0, u: { ...s.look, seg: s.segelNu, kl: Object.values(paAv(s) || {}).map(packa), he: f(e.hjalm), ch: f(e.rustning), gl: f(e.handskar), bo: f(e.skor), w: w ? { kind: w.kind, gl: this.st ? this.st.glans : 0, look: w.look, v: w.v, u: w.u, bygg: w.bygg } : 0 } }, k = JSON.stringify(p); if (k === this.infoS) return; this.infoS = k; this.nat.visa(p);
   },
   natUt(m) { if (this.nat && this.vanner.size) this.nat.send([m]); },
   natTill(pid, m) { if (this.nat) this.nat.till(pid, [m]); },
@@ -67,10 +73,10 @@ export const Kompis = {
   },
   vanKla(pid, v) {
     const g = this.vanner.get(pid); if (!g) return; const i = rensaInfo(v.p), k = JSON.stringify(i.o), L0 = g.L; Object.assign(g, { namn: i.namn, L: i.L, cls: i.cls, ord: i.ord, borta: i.borta, va: i.va, vb: i.vb, vh: i.vh }); if (L0 && i.L > L0 && g.d < 60) { this.hud.toast(`${g.namn} gick upp till nivå ${i.L}!`); this.fx(0, g.x, g.y + .15, g.z, 5, '#ffe27a', .8); }
-    if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) this.scene.remove(y.root); a.root.visible = false; this.scene.add(a.root); g.a = a; }
-    if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } if (g.hast !== i.hast) { if (g.hm) this.scene.remove(g.hm.root || g.hm); g.hm = null; g.hast = i.hast; } this.hud.natRita();
+    if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) { this.svBort(y); this.scene.remove(y.root); } a.root.visible = false; g.elk = ELF[i.o.weapon.look] || '#ffffff'; this.scene.add(a.root); g.a = a; }
+    if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet]().slim(); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } { const hk = JSON.stringify(i.hast); if (g.hastK !== hk) { if (g.hm) this.scene.remove(g.hm.root); g.hm = null; g.hast = i.hast; g.hastK = hk; } } this.hud.natRita();
   },
-  vanStad(g) { this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar]) if (m) this.scene.remove(m.root || m); },
+  vanStad(g) { if (g.a) this.svBort(g.a); this.vanTruppBort(g); for (const m of [g.a, g.pa, g.hm, g.kar]) if (m) this.scene.remove(m.root || m); },
   vanBort(pid) {
     const g = this.vanner.get(pid); if (!g) return; this.vanStad(g); this.vanner.delete(pid); this.hud.toast(`${g.namn} gick hem.`);
     for (const e of this.en) { if (e.mal === g) e.mal = null; if (e.fj !== pid || e.dead) continue; let b = null; for (const q of this.allaP()) if (dist(q, e) < 95 && (!b || this.fore(q.pid, b.pid))) b = q; if (b === this.jag) this.taOver(e); else if (b) { e.fj = b.pid; e.tyst = 0; } } this.hud.natRita();
@@ -87,15 +93,14 @@ export const Kompis = {
       const F = g.f, sp = t < .4 ? Math.hypot(g.nvx, g.nvz) : 0, rid = F & 16, r = g.a.root; g.syns = g.d < 92 && this.t.ready(fl(g.x), fl(g.z)); r.visible = g.syns; if (g.dead) g.dead += dt; if (g.rollT > 0) g.rollT -= dt;
       if (!g.syns) { for (const m of [g.pa, g.hm, g.kar]) if (m) (m.root || m).visible = false; continue; }
       A.speed = F & 6 ? 0 : sp; A.air = !(F & 1) && !(F & 14); A.swim = !!(F & 8) && !rid; A.climb = F & 4 ? sp + Math.abs(g.nvy) > .6 ? 2 : 1 : 0; A.glide = !!(F & 2); A.lean = 0; A.dead = g.dead || undefined; A.roll = g.rollT > 0 ? 1 - g.rollT / .44 : -1; if (g.atkT !== undefined) { g.atkT += dt / g.atkD; A.atk = g.atkT < 1 ? { k: g.atkK, t: g.atkT } : null; if (g.atkT >= 1) g.atkT = undefined; }
-      A.ride = rid ? !(F & 512) && RID[g.hast]?.std || 1 : 0; const s = this.vanRid(g, dt, sp); r.position.set(g.x, g.y + s, g.z); r.rotation.y = g.yaw; r.scale.setScalar(g.sc || 1); g.a.p.glider.visible = !!(F & 2); g.a.flash = Math.max(0, (g.a.flash || 0) - dt * 6); g.sh = (g.sh || 0) - dt; if (g.sh <= 0) { g.sh = .3; g.shT = this.t.shade(g.x, g.y, g.z); } g.a.shade += ((g.shT ?? 1) - g.a.shade) * Math.min(1, dt * 8);
-      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.vanDjur(g, dt); this.vanTrupp(g, dt);
+      A.ride = rid ? !(F & 512) && g.hm && g.hm.std || 1 : 0; const s = this.vanRid(g, dt, sp); r.position.set(g.x, g.y + s, g.z); r.rotation.y = g.yaw; r.scale.setScalar(g.sc || 1); g.a.p.glider.visible = !!(F & 2); g.a.flash = Math.max(0, (g.a.flash || 0) - dt * 6); g.sh = (g.sh || 0) - dt; if (g.sh <= 0) { g.sh = .3; g.shT = this.t.shade(g.x, g.y, g.z); } g.a.shade += ((g.shT ?? 1) - g.a.shade) * Math.min(1, dt * 8);
+      if (g.borta) g.a.tint.set(.5, .55, .7, .6); else if (F & 1024) g.a.tint.set(.72, .74, .8, .85); else if (F & 2048) g.a.tint.set(1, .3, .22, .4); else g.a.tint.set(.5, .55, .7, F & 128 ? .7 : 0); animate(g.a, A, dt); this.sving(g.a, A, dt, g.elk || '#ffffff', 3); this.vanDjur(g, dt); this.vanTrupp(g, dt);
     }
   },
   vanRid(g, dt, sp) { // riddjuret eller badkaret under en kompis
-    const pa = g.f & 16, bat = pa && g.f & 512, R = RID[g.hast]; if (g.kar) g.kar.visible = !!bat; if (g.hm) (g.hm.root || g.hm).visible = !!pa && !bat; if (!pa) { g.a.p.torso.position.y = g.a.p.torso.userData.rest[1]; return 0; }
+    const pa = g.f & 16, bat = pa && g.f & 512, R = g.hast; if (g.kar) g.kar.visible = !!bat; if (g.hm) (g.hm.root || g.hm).visible = !!pa && !bat; if (!pa) { g.a.p.torso.position.y = g.a.p.torso.userData.rest[1]; return 0; }
     if (bat) { if (!g.kar) { g.kar = this.mesh(propGeo.badkar(), 0, 0, 0); g.kar.scale.setScalar(1.15); } g.kar.position.set(g.x, SEA + .28, g.z); g.kar.rotation.y = g.yaw; return SEA + .63 - g.y; } if (!R) return 0;
-    if (!g.hm) { if (MODELS[g.hast]) { g.hm = MODELS[g.hast](); g.hm.root.scale.setScalar(R.sc); this.scene.add(g.hm.root); } else { g.hm = this.mesh(propGeo[g.hast](), 0, 0, 0); g.hm.scale.setScalar(R.sc); } g.hs = {}; }
-    if (g.hm.root) { g.hm.root.position.set(g.x, g.y, g.z); g.hm.root.rotation.y = g.yaw; g.hm.shade = g.a.shade; g.hs.speed = sp; g.hs.air = !(g.f & 1); animate(g.hm, g.hs, dt); } else if (R.rull) { g.rl = (g.rl || 0) + sp * dt / R.rull; g.hm.position.set(g.x, g.y + R.rull, g.z); g.hm.rotation.set(g.rl, g.yaw, 0, 'YXZ'); } else { g.hm.position.set(g.x, g.y + .7 + Math.sin(this.time * 3) * .08, g.z); g.hm.rotation.set(sp * .008, g.yaw, 0, 'YXZ'); } return R.sits;
+    if (!g.hm) { g.hm = hinFig(R); this.scene.add(g.hm.root); } g.hm.shade = g.a.shade; return hinRor(g.hm, g.x, g.y, g.z, g.yaw, sp, !(g.f & 9), g.nvy || 0, dt);
   },
   vanDjur(g, dt) {
     if (!g.pa) return; const r = g.pa.root; if (g.d > 60 || g.f & 2) { r.visible = false; g.pp = null; return; } r.visible = true; const x = g.x - Math.sin(g.yaw - .6) * 1.9, z = g.z - Math.cos(g.yaw - .6) * 1.9; let P = g.pp; if (!P || Math.hypot(P.x - x, P.z - z) > 12) P = g.pp = { x, z, y: g.y, yaw: g.yaw };
@@ -143,7 +148,7 @@ export const Kompis = {
   },
   beskriv(e) { const s = e.a.root.scale.x; return ['sp', e.nid, e.type, e.L, r2(e.x), r2(e.y), r2(e.z), r2(e.yaw), e.hp / e.max, Math.round(e.max), { b: e.b, s: r2(s), r: r2(e.r), h: r2(e.h), hx: r2(e.hx), hz: r2(e.hz), nd: e.noDe ? 1 : 0, ru: e.rum, ad: e.add ? 1 : 0, dl: e.del ? 1 : 0, pl: e.plats, dk: e.dmk, sk: e.spk, m: e.mods, ma: e.mast, na: e.namn, re: e.rest ? 1 : 0, bo: e.boss ? 1 : 0, sid: e.sid, mi: e.mini ? 1 : 0, rk: e.rk, sl: e.sleep ? 1 : 0, ph: e.ph, n: e.n }]; },
   natS(e) { let q = this.skB.get(e); if (!q) this.skB.set(e, q = { d: 0 }); return q; }, // skada på en kompis monster samlas ihop
-  utSkada() { const T = nu(); for (const [e, q] of this.skB) { if (e.dead || !e.fj) continue; this.natTill(e.fj, ['sk', e.nid, Math.round(q.d), r2(q.kx || 0), r2(q.kz || 0), r2(q.stun || 0), q.chill || 0, r2(q.frys || 0), q.weak || 0, r2(q.hen || 0), e.burn > 0 ? 1 : 0, e.giftT > 0 ? 1 : 0]); (e.vantar = e.vantar || []).push([T, q.d]); } this.skB.clear(); },
+  utSkada() { const T = nu(); for (const [e, q] of this.skB) { if (e.dead || !e.fj) continue; this.natTill(e.fj, ['sk', e.nid, Math.round(q.d), r2(q.kx || 0), r2(q.kz || 0), r2(q.stun || 0), q.chill || 0, r2(q.frys || 0), q.weak || 0, r2(q.hen || 0), e.burn > 0 ? 1 : 0, e.giftT > 0 ? 1 : 0]); (e.vantar = e.vantar || []).push([T, q.d]); } this.skB.clear(); if (this.reB.size) { const l = [...this.reB].slice(0, 40); this.reB.clear(); this.natUt(['re', l]); } },
   natHot(e, pid, d) { const h = e.hot = e.hot || {}; h[pid] = (h[pid] || 0) + d; }, // vem har gjort mest skada?
   natDod(e, av) { if (!e.nid) return; const T = nu(); this.dodN.set(e.nid, T); if (e.plats) this.platsD.set(e.plats, T); this.natUt(['dod', e.nid, av || mig, r2(e.x), r2(e.y), r2(e.z)]); },
   andel(e, g) { // du var med i striden men hann svimma: en kompis fällde jätten åt er båda
@@ -226,6 +231,7 @@ export const Kompis = {
 };
 
 const IN = {
+  re(g, m) { if (Array.isArray(m[1])) for (const q of m[1].slice(0, 40)) { const e = Array.isArray(q) && this.nid.get(q[0]); if (!e || e.dead) continue; const v = e.vE || (e.vE = {}), b = H(q[1], 0, 31), T1 = this.time; ELS.forEach((k, i) => { if (b & 1 << i) v[k] = T1; }); if (b & 16) { e.reT = Math.max(e.reT || 0, T1 + 1.2); for (const k in v) v[k] = -99; } } }, // kompisens element på samma monster
   lag(g, m) { const l = this.lagNara(70); if (l && l.id === m[1]) this.lagBefria(l.id); }, ha(g, m) { this.handIn(g, m); }, ha1(g, m) { this.handNat(g, m); }, hag(g, m) { this.handNat(g, m); }, hst(g, m) { this.handNat(g, m); }, hsl(g, m) { this.handNat(g, m); },
   tr(g, m) { this.vanTruppIn(g, m[1]); }, sang(g, m) { this.sangIn(g, m[1], m[2]); },
   p(g, m) { this.inLage(g.pid, m); }, e(g, m) { this.inFiender(g.pid, m[1]); }, x(g, m) { this.inFx(g.pid, m[1]); }, sp(g, m) { this.nyDocka(g.pid, m); },

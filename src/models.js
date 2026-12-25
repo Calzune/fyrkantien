@@ -4,6 +4,7 @@ import { modelMat, modelU, benMat, benU, DELAR } from './gfx.js';
 import { hash2 } from './world.js';
 import { Vox, shadeC, cached } from './vox.js';
 import { weaponGeo } from './vapen.js';
+import { kladDel, kla } from './klader.js';
 
 
 const HEL = new Map();
@@ -33,14 +34,14 @@ export class Actor {
 const S = .078; // storleken på figurernas klossar
 export const LOOK = { // utseende på rustningar
   tyg: ['#3f7fc0', '#2f6296'], lappar: ['#8a7a58', '#6d5e42'], skinn: ['#9a6238', '#6f4326'], jarn: ['#9fb0c2', '#6d7f95'], guld: ['#e8b648', '#b07c26'], runa: ['#5a5fb0', '#3b3f80'], rot: ['#6a4a34', '#58a058'], ur: ['#a83048', '#ffb13c'], natt: ['#4a3d78', '#a06cff'], ros: ['#e8587a', '#ffffff'], is: ['#bfeeff', '#5fb4e8'], eld: ['#ff8a3c', '#a83020'],
-  eldset: ['#8a3a2a', '#ff9a3c'], snoset: ['#eef6fc', '#6fb0e0'], askset: ['#3b4f86', '#ffe14a'], storset: ['#f4ead2', '#e8505a'],
+  eldset: ['#8a3a2a', '#ff9a3c'], snoset: ['#eef6fc', '#6fb0e0'], askset: ['#3b4f86', '#ffe14a'], storset: ['#f4ead2', '#e8505a'], karrset: ['#4f6a34', '#b8e05a'], kapset: ['#2f3f66', '#e8b648'], slukset: ['#b8322a', '#ffd34d'], rundset: ['#f4f0ff', '#b9a0ff'],
 };
 const SKIN = ['#f0c39a', '#e0a878', '#b87a50', '#8a5636', '#f7d6b8'];
 const HAIR = ['#6b3d22', '#2e2320', '#d9a441', '#b5502a', '#8f8f98', '#5b7fb8'];
 export const LOOKS = { skin: SKIN.length, hair: HAIR.length, style: 5 };
 
 function headGeo(o) {
-  return cached('h' + JSON.stringify([o.skin, o.hair, o.style, o.helm]), () => {
+  const dolj = o.kl && o.kl.huvud ? 1 : 0; return cached('h' + JSON.stringify([o.skin, o.hair, o.style, dolj ? 0 : o.helm, dolj]), () => {
     const v = new Vox(13, 16, 13), sk = SKIN[o.skin], ha = HAIR[o.hair], hd = shadeC(ha, .82);
     v.box(2, 1, 2, 9, 9, 8, sk); v.box(3, 0, 3, 7, 1, 6, shadeC(sk, .9)); v.box(1, 4, 5, 1, 2, 2, shadeC(sk, .92)); v.box(11, 4, 5, 1, 2, 2, shadeC(sk, .92));
     for (const x of [3, 8]) { v.box(x, 4, 9, 2, 2, 1, '#ffffff'); v.set(x === 3 ? 4 : 8, 4, 9, '#2b4b7a').set(x === 3 ? 4 : 8, 5, 9, '#2b4b7a'); v.box(x, 7, 9, 2, 1, 1, hd); }
@@ -50,7 +51,7 @@ function headGeo(o) {
     if (o.style === 2) { for (let i = 0; i < 5; i++) v.box(2 + i * 2, 12, 2 + (i % 2) * 3, 1, 2, 4, ha, .12); v.box(3, 11, 9, 7, 2, 2, ha, .1); } // tofs
     if (o.style === 3) { v.box(4, 11, 0, 5, 4, 4, ha, .12); v.box(5, 2, 9, 3, 1, 2, null); } // knut
     if (o.style === 4) { v.box(3, 1, 9, 7, 2, 2, ha, .12); v.box(2, 1, 5, 1, 3, 5, ha, .1); v.box(10, 1, 5, 1, 3, 5, ha, .1); v.box(4, 0, 9, 5, 1, 2, ha, .12); } // skägg
-    const h = o.helm; if (h) {
+    const h = dolj ? null : o.helm; if (dolj) v.box(0, 11, 0, 13, 5, 13, null); if (h) {
       const [a, b] = LOOK[h.look] || LOOK.skinn;
       if (h.kind === 'gryta') { v.box(1, 8, 1, 11, 1, 10, b); v.box(1, 9, 1, 11, 4, 10, a, .06); v.box(2, 13, 2, 9, 1, 8, a); v.box(5, 14, 5, 3, 1, 3, b); v.box(0, 10, 5, 1, 1, 3, b); v.box(12, 10, 5, 1, 1, 3, b); }
       else if (h.kind === 'luva') { v.box(1, 7, 0, 11, 5, 10, a, .08); v.box(2, 12, 1, 9, 1, 8, a, .08); v.box(4, 13, 0, 5, 2, 4, a, .08); v.box(1, 1, 0, 11, 7, 3, a, .08); v.box(1, 7, 10, 11, 1, 1, b); }
@@ -68,23 +69,24 @@ export const gliderGeo = c => cached('gl' + c, () => { const v = new Vox(41, 5, 
 export const CLASS_COL = { krigare: '#3f7fc0', jagare: '#4f9450', magiker: '#7a55b8', skurk: '#3c3f52', nekro: '#4a3a5e', uppfinnare: '#c8702c', skald: '#c04a78' };
 export function hero(o) {
   const col = CLASS_COL[o.cls], ch = o.chest ? LOOK[o.chest.look] : [col, shadeC(col, .78)], gl = o.gloves ? LOOK[o.gloves.look][0] : null, bo = o.boots ? LOOK[o.boots.look] : ['#6f4326', '#58341d'], sk = SKIN[o.skin];
-  const tors = cached('t' + ch + (o.chest ? o.chest.look : ''), () => { const v = new Vox(12, 12, 12); v.box(2, 0, 4, 8, 10, 5, ch[0], .06); v.box(2, 0, 4, 8, 2, 5, ch[1], .06); v.box(2, 2, 4, 8, 1, 5, '#5b3a22'); v.box(5, 2, 9, 2, 1, 1, '#e8b648'); v.box(2, 9, 4, 8, 1, 5, ch[1]); v.box(3, 3, 9, 1, 7, 1, '#7a5029'); v.box(8, 3, 9, 1, 7, 1, '#7a5029'); if (o.chest && o.chest.look !== 'lappar') { v.box(1, 8, 4, 2, 2, 5, ch[1]); v.box(9, 8, 4, 2, 2, 5, ch[1]); v.box(4, 5, 9, 4, 4, 1, ch[1]); }
-    v.box(3, 1, 1, 6, 7, 3, '#a9793f', .08); v.box(3, 7, 1, 6, 2, 3, '#8c6032', .06); v.box(4, 2, 0, 4, 3, 1, '#8c6032'); v.box(5, 6, 0, 2, 2, 1, '#e8b648'); return v.geo(S, 6, 0, 6.5); });
-  const arm = k => cached('a' + ch + gl + sk, () => { const v = new Vox(4, 10, 4); v.box(0, 6, 0, 3, 4, 4, ch[0], .06); v.box(0, 5, 0, 3, 1, 4, ch[1]); v.box(0, 3, 0, 3, 2, 4, sk); v.box(0, 0, 0, 3, 3, 4, gl || sk, gl ? .06 : 0); if (gl) v.box(0, 3, 0, 3, 1, 4, shadeC(gl, .8)); return v.geo(S, 1.5, 9, 2); });
-  const leg = cached('l' + bo, () => { const v = new Vox(4, 9, 6); v.box(0, 3, 1, 4, 6, 4, '#4d3a30', .08); v.box(0, 0, 1, 4, 4, 4, bo[0], .06); v.box(0, 0, 5, 4, 2, 1, bo[1]); v.box(0, 3, 1, 4, 1, 4, bo[1]); return v.geo(S, 2, 9, 3); });
+  const kd = kladDel(o, sk, gl) || {}, pk = kd.pack ?? true;
+  const tors = kd.tors || cached('t' + pk + ch + (o.chest ? o.chest.look : ''), () => { const v = new Vox(12, 12, 12); v.box(2, 0, 4, 8, 10, 5, ch[0], .06); v.box(2, 0, 4, 8, 2, 5, ch[1], .06); v.box(2, 2, 4, 8, 1, 5, '#5b3a22'); v.box(5, 2, 9, 2, 1, 1, '#e8b648'); v.box(2, 9, 4, 8, 1, 5, ch[1]); v.box(3, 3, 9, 1, 7, 1, '#7a5029'); v.box(8, 3, 9, 1, 7, 1, '#7a5029'); if (o.chest && o.chest.look !== 'lappar') { v.box(1, 8, 4, 2, 2, 5, ch[1]); v.box(9, 8, 4, 2, 2, 5, ch[1]); v.box(4, 5, 9, 4, 4, 1, ch[1]); }
+    if (pk) v.box(3, 1, 1, 6, 7, 3, '#a9793f', .08); if (pk) { v.box(3, 7, 1, 6, 2, 3, '#8c6032', .06); v.box(4, 2, 0, 4, 3, 1, '#8c6032'); v.box(5, 6, 0, 2, 2, 1, '#e8b648'); } return v.geo(S, 6, 0, 6.5); });
+  const arm = k => kd.arm || cached('a' + ch + gl + sk, () => { const v = new Vox(4, 10, 4); v.box(0, 6, 0, 3, 4, 4, ch[0], .06); v.box(0, 5, 0, 3, 1, 4, ch[1]); v.box(0, 3, 0, 3, 2, 4, sk); v.box(0, 0, 0, 3, 3, 4, gl || sk, gl ? .06 : 0); if (gl) v.box(0, 3, 0, 3, 1, 4, shadeC(gl, .8)); return v.geo(S, 1.5, 9, 2); });
+  const leg = kd.ben || cached('l' + bo, () => { const v = new Vox(4, 9, 6); v.box(0, 3, 1, 4, 6, 4, '#4d3a30', .08); v.box(0, 0, 1, 4, 4, 4, bo[0], .06); v.box(0, 0, 5, 4, 2, 1, bo[1]); v.box(0, 3, 1, 4, 1, 4, bo[1]); return v.geo(S, 2, 9, 3); });
   const a = new Actor([
     ['legR', leg, -2 * S, 9 * S, 0], ['legL', leg, 2 * S, 9 * S, 0], ['torso', tors, 0, 9 * S, 0],
     ['armR', arm(0), -5.6 * S, 9.3 * S, 0, 'torso'], ['armL', arm(1), 5.6 * S, 9.3 * S, 0, 'torso'], ['head', headGeo(o), 0, 10 * S, 0, 'torso'],
     ['weapon', null, 0, -8 * S, .5 * S, 'armR'], ['off', null, 0, -8 * S, .5 * S, 'armL'], ['glider', gliderGeo(o.segel || (col === '#3c3f52' ? '#8a4a5a' : col)), 0, 17 * S, 0, 'torso'],
   ]);
-  a.p.glider.visible = false; dress(a, o); return a;
+  a.p.glider.visible = false; dress(a, o); kla(a, o); return a;
 }
 export function dress(a, o) {
   const w = o.weapon || { kind: 'svard', look: 'rost', v: 0 }; const left = w.kind === 'bage';
-  a.swap('weapon', left ? null : weaponGeo(w)); a.swap('off', left ? weaponGeo(w) : w.kind === 'dolk' ? weaponGeo(w) : w.kind === 'svard' ? shieldGeo(o.chest ? o.chest.look : 'skinn') : null);
+  a.swap('weapon', left ? null : weaponGeo(w)); a.swap('off', left ? weaponGeo(w) : w.kind === 'dolk' || w.kind === 'kastkniv' ? weaponGeo(w) : w.kind === 'svard' ? shieldGeo(o.chest ? o.chest.look : 'skinn') : null);
   a.wk = w.kind; const W = a.p.weapon, O = a.p.off;
-  W.rotation.set(w.kind === 'stav' || w.kind === 'lie' ? 0 : 1.25, 0, 0); O.rotation.set(0, 0, 0);
-  if (left) { O.rotation.set(.1, 0, 0); } else if (w.kind === 'dolk') O.rotation.set(1.25, 0, 0); else if (w.kind === 'svard') { O.rotation.set(0, 1.3, 0); O.position.set(2.4 * S, -5 * S, 1 * S); } else if (w.kind === 'luta') a.p.torso.add(W); // instrumentet hänger i en rem framför magen
+  W.rotation.set(w.kind === 'stav' || w.kind === 'lie' || w.kind === 'lykta' ? 0 : w.kind === 'spjut' ? .3 : 1.25, 0, 0); O.rotation.set(0, 0, 0);
+  if (left) { O.rotation.set(.1, 0, 0); } else if (w.kind === 'dolk' || w.kind === 'kastkniv') O.rotation.set(1.25, 0, 0); else if (w.kind === 'svard') { O.rotation.set(0, 1.3, 0); O.position.set(2.4 * S, -5 * S, 1 * S); } else if (w.kind === 'luta' || w.kind === 'trumma' || w.kind === 'bok') a.p.torso.add(W); // instrumentet hänger i en rem framför magen, boken svävar
 }
 
 // Monster, djur och folk ----------------------------------------------------
@@ -150,6 +152,7 @@ export const MODELS = {
   smed() { const a = hero({ cls: 'krigare', skin: 2, hair: 1, style: 4, chest: { look: 'skinn' }, gloves: { look: 'skinn' }, weapon: { kind: 'svard', look: 'jarn', v: 0 } }); a.swap('off', null); a.root.scale.setScalar(1.12); a.kind = 'biped'; a.top = 2.4; return a; },
 };
 export const propGeo = {
+  paket: (a, b) => cached('pk' + a + b, () => { const v = new Vox(9, 9, 9); v.box(0, 0, 0, 9, 6, 9, a, .06); v.box(0, 5, 0, 9, 1, 9, shadeC(a, .8)); v.box(4, 0, 0, 1, 6, 9, b); v.box(0, 0, 4, 9, 6, 1, b); v.box(2, 6, 4, 2, 2, 1, b); v.box(5, 6, 4, 2, 2, 1, b); v.box(4, 6, 4, 1, 1, 1, b); return v.geo(.075, 4.5, 0, 4.5); }),
   kista: r => cached('ki' + r, () => { const c = ['#a5733f', '#6fae4c', '#4f8fd8', '#a45ad0', '#f0a63c'][r], v = new Vox(14, 7, 10); v.box(0, 0, 0, 14, 7, 10, '#a5733f', .08); for (const x of [0, 6, 13]) v.box(x, 0, 0, x === 6 ? 2 : 1, 7, 10, c); v.box(0, 0, 0, 14, 1, 10, '#6d4526'); v.box(6, 4, 9, 2, 3, 1, '#f4d878'); return v.geo(.09, 7, 0, 5); }),
   lock: r => cached('kl' + r, () => { const c = ['#a5733f', '#6fae4c', '#4f8fd8', '#a45ad0', '#f0a63c'][r], v = new Vox(14, 4, 10); v.box(0, 0, 0, 14, 3, 10, '#b98248', .08); v.box(1, 3, 1, 12, 1, 8, '#b98248', .08); for (const x of [0, 6, 13]) v.box(x, 0, 0, x === 6 ? 2 : 1, 3, 10, c); v.box(6, 0, 9, 2, 1, 1, '#f4d878'); return v.geo(.09, 7, 0, 0); }),
   mynt: () => cached('my', () => { const v = new Vox(6, 6, 2); v.ball(3, 3, 1, 3.1, 3.1, 1.2, '#ffd34d'); v.box(2, 2, 0, 2, 2, 2, '#e8a020'); return v.geo(.055, 3, 0, 1); }),

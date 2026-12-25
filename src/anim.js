@@ -1,17 +1,45 @@
 // Rörelser. Allt räknas fram, inga färdiga animationer.
+import * as T from '../lib/three.js';
+import { klRor } from './klader.js';
 const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const key = (t, k) => { let i = 0; while (i < k.length - 2 && k[i + 1][0] <= t) i++; const a = k[i], b = k[i + 1], f = ease(Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])))); return a.slice(1).map((v, j) => lerp(v, b[j + 1], f)); };
 // Hugg: [tid, arm x, arm y, arm z, vapen x, bål y, bål x]
 // Bössan bärs med båda händerna, instrumentet hänger i en rem
 function tvahand(a, s, p, br) {
+  if (a.wk === 'trumma') { const w = p.weapon, u = .078, t = s.atk ? s.atk.t : -1, tr = s.atk && s.atk.k === 'trum'; if (s.glide || s.climb || s.swim || s.ride || s.roll >= 0) { w.position.set(0, 3 * u, -5 * u); w.rotation.set(-1.5, 0, 0); return; } w.position.set(0, 1.2 * u, 9.5 * u); w.rotation.set(.22 + br * .02, 0, 0); const q = tr ? Math.max(0, 1 - Math.abs(t - .4) * 4.5) : 0, l = tr ? Math.max(0, 1 - Math.abs(t - .15) * 6) : 0; p.armR.rotation.set(-1.5 + (tr ? .75 * q - .5 * l : Math.sin(a.it * 3) * .04), .3, 0); p.armL.rotation.set(-1.5 + (tr ? .75 * q - .3 * (1 - q) : -Math.sin(a.it * 3) * .04), -.3, 0); if (tr) p.torso.rotation.x = .16 * q; return; }
+  if (a.wk === 'bok') { const w = p.weapon, u = .078, t = s.atk && s.atk.k === 'cast' ? s.atk.t : -1; if (s.glide || s.climb || s.swim || s.ride || s.roll >= 0) { w.position.set(0, 3 * u, -5 * u); w.rotation.set(-1.4, 0, 0); return; } w.position.set(2.6 * u, (6.4 + br * .5) * u, (8.6 + (t >= 0 ? Math.sin(t * 3.14) * 1.6 : 0)) * u); w.rotation.set(.75, -.12, br * .05); p.armL.rotation.set(-1.15, .1, .05); return; }
   const u = .078, fri = s.glide || s.climb || s.swim || s.ride || s.roll >= 0, t = s.atk ? s.atk.t : -1, st = s.atk && s.atk.k === 'h3';
   if (a.wk === 'luta') { const w = p.weapon; if (fri) { w.position.set(0, 3 * u, -4.5 * u); w.rotation.set(0, 0, -.6); return; } w.position.set(-1.6 * u, 2.4 * u, 6.6 * u); w.rotation.set(-.12, 0, -1.12 + br * .02); const sl = t >= 0 ? Math.sin(t * (st ? 12 : 26)) * (st ? .55 : .3) * (1 - t) : Math.sin(a.it * 5) * .05; p.armR.rotation.set(-.85 + sl, 0, .42); p.armL.rotation.set(-1.25 + sl * .2, 0, .15 + Math.sin(a.it * 3) * .05); if (t >= 0) { p.torso.rotation.x = st ? -.3 * Math.sin(t * 3.14) : .06 * Math.sin(t * 9); if (st) w.rotation.z = -1.12 + .5 * Math.sin(t * 3.14); } return; }
   if (fri) return; const r = t >= 0 ? Math.max(0, 1 - Math.abs(t - .38) * 5) : 0; p.armR.rotation.set(t >= 0 ? -1.3 - r * .15 : -.75, -.25, 0); p.armL.rotation.set(t >= 0 ? -1.35 : -1.05, .75, 0); p.weapon.rotation.set(t >= 0 ? 2.87 - r * .22 : 2.25, 0, 0); if (t >= 0) p.torso.rotation.set(-.12 * r, .1, 0);
 }
+// Hugg med blad. Varje rad säger vart armen och bladet pekar: [tid, arm sida, arm höjd, blad sida, blad höjd, bål y, bål x].
+// Sida 0 är rakt fram och plus är åt vänster. Höjd 0 är vågrätt, över 1.57 är bakåt över huvudet
+const HUGG = {
+  h1: [[0, -.35, -1.15, -.15, .35, 0, 0], [.27, -1.55, .42, -2.3, .85, -.62, -.05], [.5, .7, -.12, .95, -.12, .55, .2], [.7, .95, -.32, 1.5, -.3, .66, .16], [1, -.35, -1.15, -.15, .35, 0, 0]],
+  h2: [[0, .8, -.3, 1.3, -.15, .5, .1], [.25, 1.05, .1, 2.15, .3, .78, 0], [.5, -.85, .02, -1.1, .02, -.55, .14], [.7, -1.15, -.1, -1.75, -.05, -.66, .1], [1, -.35, -1.15, -.15, .35, 0, 0]],
+  h3: [[0, -.9, -.2, -1.2, .2, -.4, 0], [.35, -.12, 1.3, 0, 2.5, -.12, -.3], [.51, .06, -.3, .06, -.42, .06, .5], [.76, .06, -.42, .06, -.55, .06, .46], [1, -.35, -1.15, -.15, .35, 0, 0]],
+  l1: [[0, -.5, -.7, -.5, .5, 0, 0], [.27, -1.25, -.2, -1.95, .3, -.7, -.04], [.5, .5, -.42, .85, -.1, .6, .22], [.7, .7, -.5, 1.25, -.12, .72, .18], [1, -.5, -.7, -.5, .5, 0, 0]],
+  l2: [[0, .5, -.45, 1.1, 0, .5, .12], [.25, .75, -.3, 1.85, .28, .8, 0], [.5, -.7, -.35, -.95, -.05, -.55, .16], [.7, -.95, -.45, -1.5, -.08, -.68, .12], [1, -.5, -.7, -.5, .5, 0, 0]],
+  leap: [[0, -.4, .2, -.6, .8, -.2, 0], [.3, -.05, 1.35, 0, 2.5, 0, -.28], [.62, -.05, 1.3, 0, 2.5, 0, -.3], [.78, .06, -.42, .06, -.55, 0, .52], [1, .06, -.42, .06, -.55, 0, .5]],
+};
+const VAK = [[0, -.35, -.55, -.1, .55], [.27, -.3, -.4, .1, .75], [.7, -.3, -.4, .1, .75], [1, -.35, -.9, -.1, .4]], mA = new T.Vector3(), mB = new T.Vector3(), mN = new T.Vector3(), mX = new T.Vector3(), mZ = new T.Vector3(), mM = new T.Matrix4(), qA = new T.Quaternion(), qW = new T.Quaternion(), NER = new T.Vector3(0, -1, 0);
+const rikt = (o, s, h, m) => o.set(Math.sin(s) * Math.cos(h) * m, Math.sin(h), Math.cos(s) * Math.cos(h));
+// Ställer arm och vapen efter riktningarna. m: -1 speglar till andra handen. sned: huggets plan, lie: bladet leder rörelsen
+function hall(arm, vap, v, m, upp, lie) {
+  rikt(mA, v[0], v[1], m); rikt(mB, v[2], v[3], m); qA.setFromUnitVectors(NER, mA); arm.quaternion.copy(qA); if (upp) mN.set(-m, 0, 0); else mN.set(0, 1, 0); mX.crossVectors(mB, mN); if (mX.lengthSq() < 1e-4) mX.set(1, 0, 0); mX.normalize(); mZ.crossVectors(mX, mB).normalize();
+  if (lie) { mN.copy(mX).multiplyScalar(lie); mX.crossVectors(mB, mN).normalize(); mZ.copy(mN); } mM.makeBasis(mX, mB, mZ); qW.setFromRotationMatrix(mM); vap.quaternion.copy(qA.invert().multiply(qW));
+}
+function hugg(a, k, t, p) {
+  const tv = a.wk === 'dolk' || a.wk === 'kastkniv', lie = a.wk === 'lie', upp = k === 'h3' || k === 'leap'; a.fri = 1;
+  if (tv && !upp) { const v = key(t, HUGG.h1), g = key(t, VAK), m = k === 'h2' ? -1 : 1; hall(p.armR, p.weapon, m > 0 ? v : g, 1); hall(p.armL, p.off, m > 0 ? g : v, -1); p.torso.rotation.y = v[4] * m; p.torso.rotation.x = v[5]; return; }
+  const v = key(t, HUGG[lie && k === 'h1' ? 'l1' : lie && k === 'h2' ? 'l2' : k]); if (tv) { const w = v.slice(); v[0] += .25 * Math.sin(Math.min(1, t * 1.6) * 3.14) - .1; v[2] -= .3; w[0] = v[0]; w[2] = v[2]; hall(p.armR, p.weapon, v, 1, 1); hall(p.armL, p.off, w, -1, 1); }
+  else { hall(p.armR, p.weapon, v, 1, upp, lie ? (upp ? 1 : k === 'h2' ? -1 : 1) : 0); if (lie || upp) { rikt(mA, v[0] * .6 + (upp ? -.35 : -.75), v[1] - .1, 1); p.armL.quaternion.setFromUnitVectors(NER, mA); } else p.armL.rotation.set(-.25 + v[4] * .5, 0, .35); }
+  p.torso.rotation.y = v[4]; p.torso.rotation.x = v[5];
+}
 const SLASH = {
   h1: [[0, -.4, 0, -.2, 1.25, 0, 0], [.28, -2.5, .2, -.5, .5, -.75, -.06], [.5, -1.2, -.7, .3, 1.7, .65, .2], [.72, -.75, -.9, .45, 1.8, .7, .16], [1, -.2, 0, 0, 1.25, 0, 0]],
-  h2: [[0, -.75, -.9, .45, 1.8, .5, .1], [.26, -1.4, -1.2, .6, 1.6, .85, 0], [.5, -1.4, .7, -.5, 1.6, -.75, .12], [.72, -1.2, .9, -.7, 1.6, -.8, .1], [1, -.2, 0, 0, 1.25, 0, 0]],
-  h3: [[0, -1.2, .9, -.7, 1.6, -.5, 0], [.36, -3.05, 0, -.1, .3, 0, -.28], [.52, -.95, 0, 0, 1.75, 0, .5], [.76, -.8, 0, 0, 1.8, 0, .46], [1, -.2, 0, 0, 1.25, 0, 0]],
+  stot: [[0, -.3, 0, -.1, 1.2, 0, 0], [.27, .6, 0, -.2, .95, -.7, -.05], [.44, -1.55, 0, .1, 3.05, .6, .28], [.7, -1.4, 0, .1, 2.9, .5, .2], [1, -.2, 0, 0, .5, 0, 0]],
+  kast: [[0, -.3, 0, 0, 1.25, 0, 0], [.25, -2.8, 0, -.35, .5, -.7, -.14], [.42, -1.15, 0, .25, 1.2, .6, .24], [.7, -.75, 0, .25, 1.2, .42, .1], [1, -.2, 0, 0, 1.25, 0, 0]],
   cast: [[0, -.3, 0, 0, 0, 0, 0], [.3, -2.3, 0, -.2, -.3, -.3, -.1], [.5, -1.45, 0, 0, .55, .2, .16], [.7, -1.4, 0, 0, .5, .1, .1], [1, -.2, 0, 0, 0, 0, 0]],
 };
 export function animate(a, s, dt) {
@@ -42,7 +70,8 @@ export function animate(a, s, dt) {
     p.legR.rotation.set(sn * A, 0, 0); p.legL.rotation.set(-sn * A, 0, 0); const by = Math.abs(cs) * (.03 + .06 * run) * W; const S = a.boss ? 6 : a.heavy ? 1.6 : 1;
     p.torso.position.y = p.torso.userData.rest[1] + by * S + br * .008 * S * (1 - W); p.torso.rotation.set(.05 * W + run * .16, sn * .1 * W, a.heavy ? sn * .05 * W : 0);
     p.armR.rotation.set(-sn * A * .9 - .08, 0, -.07 - br * .02); p.armL.rotation.set(sn * A * .9 - .08, 0, .07 + br * .02); if (p.head) p.head.rotation.set(-run * .1 + br * .015, Math.sin(a.it * .45) * .16 * (1 - W), 0);
-    if (p.weapon) p.weapon.rotation.x = a.wk === 'stav' || a.wk === 'lie' ? 0 : 1.25 + W * .1;
+    if (a.fri) { a.fri = 0; p.weapon.rotation.set(1.25, 0, 0); if (a.wk === 'dolk' || a.wk === 'kastkniv') p.off.rotation.set(1.25, 0, 0); }
+    if (p.weapon) p.weapon.rotation.x = a.wk === 'stav' || a.wk === 'lie' ? 0 : a.wk === 'spjut' ? .42 : 1.25 + W * .1;
     if (a.wk === 'bage' && !s.ride) { p.armL.rotation.x = lerp(p.armL.rotation.x, -.5, .6); }
     if (s.air && !s.ride) { p.legR.rotation.x = -.7; p.legL.rotation.x = .35; p.armR.rotation.z = -.9; p.armL.rotation.z = .9; }
     if (s.swim) { p.torso.rotation.x = .9 * W + .15; p.legR.rotation.x = Math.sin(a.it * 9) * .5 + .5 * W; p.legL.rotation.x = -Math.sin(a.it * 9) * .5 + .5 * W; p.armR.rotation.set(-1.6 + Math.sin(a.it * 4) * 1.1, 0, -.5); p.armL.rotation.set(-1.6 - Math.sin(a.it * 4) * 1.1, 0, .5); p.head.rotation.x = -.7 * W; }
@@ -55,14 +84,16 @@ export function animate(a, s, dt) {
     if (s.atk) {
       const t = s.atk.t, k = s.atk.k;
       if (k === 'shot') { const q = t < .45 ? t / .45 : Math.max(0, 1 - (t - .45) * 6); p.torso.rotation.y = -.9; p.head.rotation.y = .8; p.armL.rotation.set(-1.5, .9, 0); p.off.rotation.set(1.55, 0, 0); p.armR.rotation.set(-1.45, .35 - q * .7, -.3 * q); }
-      else if (k === 'spin') { B.rotation.y = -t * 6.283 * 2; p.armR.rotation.set(-1.45, 0, -1.2); p.armL.rotation.set(-1.45, 0, 1.2); p.weapon.rotation.x = 1.6; p.torso.rotation.x = .1; }
-      else if (k === 'leap') { const q = Math.min(1, t * 1.6); p.armR.rotation.set(-3.05 + (t > .7 ? 2.2 : 0), 0, 0); p.armL.rotation.set(-2.6 + (t > .7 ? 2 : 0), 0, .2); p.torso.rotation.x = t > .7 ? .5 : -.2; p.weapon.rotation.x = t > .7 ? 1.7 : .4; p.legR.rotation.x = -.9 * (1 - q); }
-      else { const K = SLASH[k] || SLASH.h1, v = key(t, K); p.armR.rotation.set(v[0], v[1], v[2]); p.weapon.rotation.x = v[3]; p.torso.rotation.y = v[4]; p.torso.rotation.x = v[5]; if (a.wk === 'dolk') { p.armL.rotation.set(k === 'h2' ? v[0] : -.8, -v[1], -v[2]); } if (a.wk === 'lie') { p.weapon.rotation.z = 0; p.weapon.rotation.y = k === 'h1' ? 1.57 : k === 'h2' ? -1.57 : 0; p.armL.rotation.set(v[0] * .8, -.5, .2); } }
+      else if (k === 'spin') { B.rotation.y = -t * 6.283 * 2; a.fri = 1; hall(p.armR, p.weapon, [-1.5, .05, -1.45, .04], 1, 0, a.wk === 'lie' ? 1 : 0); if (a.wk === 'dolk') hall(p.armL, p.off, [-1.5, .05, -1.45, .04], -1); else p.armL.rotation.set(-.4, 0, 1.3); p.torso.rotation.x = .1; }
+      else if (k === 'leap') { hugg(a, k, t, p); p.legR.rotation.x = -.9 * (1 - Math.min(1, t * 1.6)); }
+      else if (HUGG[k]) hugg(a, k, t, p);
+      else { const K = SLASH[k] || SLASH.h1, v = key(t, K); p.armR.rotation.set(v[0], v[1], v[2]); p.weapon.rotation.x = v[3]; p.torso.rotation.y = v[4]; p.torso.rotation.x = v[5]; if (a.wk === 'dolk' || a.wk === 'kastkniv') { p.armL.rotation.set(k === 'h2' ? v[0] : -.8, -v[1], -v[2]); } }
     } else if (a.wk === 'bage') p.off.rotation.set(.35, 0, 0); else if (a.wk === 'lie') { p.weapon.rotation.set(.1 - p.armR.rotation.x * .7, -.35, .2); p.armR.rotation.z -= .1; }
-    if (a.wk === 'luta' || a.wk === 'bossa') tvahand(a, s, p, br);
+    if (a.wk === 'luta' || a.wk === 'bossa' || a.wk === 'trumma' || a.wk === 'bok') tvahand(a, s, p, br); else if (a.wk === 'lykta') p.weapon.rotation.set(-p.armR.rotation.x - p.torso.rotation.x + Math.sin(a.it * 2.7) * .08, 0, -p.armR.rotation.z);
   }
   if (s.roll !== undefined && s.roll >= 0) { B.rotation.x = s.roll * 6.283; const h = .95; B.position.y = h - Math.cos(s.roll * 6.283) * h * .72 - .27 * Math.sin(s.roll * Math.PI) - (h - h * .72) * 1; B.position.z = -Math.sin(s.roll * 6.283) * h * .72; const c = Math.sin(s.roll * Math.PI); if (p.legR) { p.legR.rotation.x = -1.6 * c; p.legL.rotation.x = -1.6 * c; p.armR.rotation.x = -1.4 * c; p.armL.rotation.x = -1.4 * c; } }
   if (s.stun) { B.rotation.z = Math.sin(a.it * 9) * .08; if (p.head) p.head.rotation.z = Math.sin(a.it * 7) * .2; }
   if (s.dead !== undefined) { const q = Math.min(1, s.dead * 2.4); B.rotation.x = a.boss ? 0 : -1.45 * q; if (a.boss) { B.position.y = -s.dead * 3; B.rotation.z = Math.sin(a.it * 18) * .02; } }
   if (s.lean) B.rotation.z += s.lean;
+  if (a.kl) klRor(a, s, dt);
 }

@@ -1,5 +1,6 @@
 // Föremål: namn, värden och egenskaper. Allt du hittar behåller sitt värde överallt.
-import { UNIKA, UNIK, SETS, SETC, KTAK } from './unika.js';
+import { UNIKA, UNIK, SETS, SETC, KTAK, STEN, HALMAX, VAXP } from './unika.js';
+import { FORM2 } from './vapen2.js';
 import { tradStats } from './trad.js';
 export const SLOTS = ['vapen', 'hjalm', 'rustning', 'handskar', 'skor', 'amulett'];
 export const SLOT_NAME = { vapen: 'Vapen', hjalm: 'Huvud', rustning: 'Kropp', handskar: 'Händer', skor: 'Fötter', amulett: 'Hals' };
@@ -8,6 +9,8 @@ export const RARC = ['#e9edf2', '#7fd45a', '#5aa9f2', '#c07af0', '#ffb13c', '#ff
 export const colOf = it => it.set ? SETC : RARC[it.r], rarName = it => it.set ? 'Uppsättning' : RAR[it.r];
 const MUL = [1, 1.16, 1.36, 1.62, 1.98, 2.35];
 export const KIND = { krigare: 'svard', jagare: 'bage', magiker: 'stav', skurk: 'dolk', nekro: 'lie', uppfinnare: 'bossa', skald: 'luta' };
+export const KIND2 = { krigare: 'spjut', jagare: 'bumer', magiker: 'bok', skurk: 'kastkniv', nekro: 'lykta', uppfinnare: 'skift', skald: 'trumma' }; // varje klass andra vapensort
+export const kanVapen = (cls, k) => k === KIND[cls] || k === KIND2[cls];
 export const CLASS = {
   krigare: { name: 'Krigare', desc: 'Tål mest. Slår i breda svep och hoppar rakt in i bråket.', hp: 1.3, s1: 'Virvel', s2: 'Jättehopp', cd: 7, m: 30 },
   jagare: { name: 'Jägare', desc: 'Skjuter på håll. Lägger fällor och håller avståndet.', hp: 1, s1: 'Pilregn', s2: 'Fälla', cd: 8, m: 30 },
@@ -18,7 +21,7 @@ export const CLASS = {
   skald: { name: 'Skald', desc: 'Spelar så att monstren blir yra och kompisarna slår hårdare.', hp: 1.05, s1: 'Kampsång', s2: 'Vaggvisa', cd: 10, m: 35 },
 };
 // Vapnens grundformer, samma ordning som i vapen.js
-export const FORM = { svard: ['svärd', 'långsvärd', 'sågsvärd', 'bredsvärd', 'yxa', 'slägga'], bage: ['kortbåge', 'båge', 'jaktbåge', 'hornbåge', 'långbåge', 'vingbåge'], stav: ['stav', 'vandringsstav', 'gaffelstav', 'månstav', 'lyktstav', 'kristallstav'], dolk: ['knivar', 'dolkar', 'krokknivar', 'klor', 'sicklar', 'sågknivar'], lie: ['lie', 'slåtterlie', 'månlie', 'bredlie', 'dubbellie', 'taggig lie'], bossa: ['bultbössa', 'långbössa', 'dubbelbössa', 'trattbössa', 'ångbössa', 'kugghjulsbössa'], luta: ['ukulele', 'luta', 'banjo', 'mandolin', 'elgitarr', 'stjärngitarr'] };
+export const FORM = { svard: ['svärd', 'långsvärd', 'sågsvärd', 'bredsvärd', 'yxa', 'slägga'], bage: ['kortbåge', 'båge', 'jaktbåge', 'hornbåge', 'långbåge', 'vingbåge'], stav: ['stav', 'vandringsstav', 'gaffelstav', 'månstav', 'lyktstav', 'kristallstav'], dolk: ['knivar', 'dolkar', 'krokknivar', 'klor', 'sicklar', 'sågknivar'], lie: ['lie', 'slåtterlie', 'månlie', 'bredlie', 'dubbellie', 'taggig lie'], bossa: ['bultbössa', 'långbössa', 'dubbelbössa', 'trattbössa', 'ångbössa', 'kugghjulsbössa'], luta: ['ukulele', 'luta', 'banjo', 'mandolin', 'elgitarr', 'stjärngitarr'], ...FORM2 };
 const AN = {
   hjalm: ['grytlock', 'huva', 'vakthuva', 'riddarhuva', 'kungalock', 'urhjälm'], rustning: ['lapptäcksväst', 'lädertunika', 'ringbrynja', 'paradrustning', 'runskrud', 'urskal'],
   handskar: ['grytlappar', 'ridhandskar', 'järnnävar', 'guldgrepp', 'runhänder', 'urnävar'], skor: ['tofflor', 'vandrarkängor', 'järnskor', 'dansskor', 'runstövlar', 'urstövlar'], amulett: ['kapsyl på snöre', 'lyckosten', 'månbricka', 'solbricka', 'drakögon', 'urstenar'],
@@ -50,11 +53,12 @@ const helmK = cls => ({ krigare: 'gryta', jagare: 'luva', magiker: 'hatt', skurk
 const base = (it, L, m) => { const s = it.slot; if (s === 'vapen') it.atk = Math.round((5 + 2.3 * L) * m); else if (s === 'amulett') it.hp = Math.round((8 + 5 * L) * m); else { it.def = Math.round((2.5 + 1.3 * L) * m * (s === 'rustning' ? 1.7 : 1)); it.hp = Math.round((2 + 1.6 * L) * m); } return it; };
 export function makeUnik(id, L, r = 4) { const u = UNIK[id], it = base({ id: ++uid, slot: u.slot, r, L, up: 0, aff: [], u: id, k: u.k, look: u.look, name: u.name }, L, MUL[r] * (.98 + Math.random() * .1)); if (u.kind) it.kind = u.kind; affix(it, L, r, r > 4 ? 4 : 3, u.k === 'regn' ? EL : []); return it; }
 export function makeSet(k, slot, L) { const t = SETS[k], it = base({ id: ++uid, slot, r: 4, L, up: 0, aff: [], set: k, look: t.look, name: `${t.name} ${t.n[slot]}` }, L, 1.85 * (.98 + Math.random() * .1)); if (slot === 'hjalm') it.kind = t.helm; affix(it, L, 3, 2); return it; }
+const valjSet = L => { const l = Object.keys(SETS).filter(k => (SETS[k].L || 0) <= L + 2); return l[rnd(l.length)]; };
 export function makeItem(L, cls, o = {}) {
-  const r = o.r ?? rollR(o.s, o.luck), slot = o.slot || (Math.random() < .3 ? 'vapen' : SLOTS[1 + rnd(5)]), kind = KIND[o.kcls || cls];
+  const r = o.r ?? rollR(o.s, o.luck), slot = o.slot || (Math.random() < .3 ? 'vapen' : SLOTS[1 + rnd(5)]), kc = o.kcls || cls, kind = o.kind || (!o.from && L > 3 && Math.random() < .4 ? KIND2[kc] : KIND[kc]);
   if (r >= 4 && !o.plain) { // legendariskt: ett unikt föremål eller en del av en uppsättning
     const own = UNIKA.filter(u => u.slot === slot && (!u.from || u.from === o.from) && (slot !== 'vapen' || u.kind === kind));
-    if (slot !== 'vapen' && slot !== 'amulett' && Math.random() < .55 || !own.length) return makeSet(Object.keys(SETS)[rnd(4)], slot === 'amulett' ? 'hjalm' : slot, L);
+    if (slot !== 'vapen' && slot !== 'amulett' && Math.random() < .55 || !own.length) return makeSet(valjSet(L), slot === 'amulett' ? 'hjalm' : slot, L);
     const nya = o.s ? own.filter(u => !(o.s.sam || {})[u.id]) : [], l = nya.length && Math.random() < .6 ? nya : own; return makeUnik(l[rnd(l.length)].id, L, r);
   }
   const m = MUL[r] * (.93 + Math.random() * .14), it = base({ id: ++uid, slot, r, L, up: 0, aff: [] }, L, m);
@@ -76,19 +80,22 @@ export const HJARTA = {
   gele: L => ({ look: 'kola', hp: 34 + L * 10, name: 'Gelékungens hjärta', aff: [['kd', 22], ['mana', 40], ['snabb', 14], ['rav', 80]] }), smaltis: L => ({ look: 'magma', hp: 34 + L * 10, name: 'Smältmästarens hjärta', aff: [['eld', 9], ['atkp', 24], ['krit', 14], ['taggar', 70]] }), runde: L => ({ look: 'parla', hp: 34 + L * 11, name: 'Den Rundes hjärta', aff: [['atkp', 28], ['krit', 16], ['snabb', 16], ['kd', 25], ['livstjuv', 6]] }),
 };
 export const heart = (b, L) => ({ id: ++uid, slot: 'amulett', r: b === 'hornkungen' || b === 'runde' ? 5 : 4, L, up: 0, boss: 1, ...HJARTA[b](L) });
-export const FIXA = 5, upM = it => 1 + it.up * .1;
+export const FIXA = 10, upM = it => 1 + it.up * .1;
 export const val = (it, k) => Math.round((it[k] || 0) * upM(it));
 export const affText = a => AFF[a[0]][0].replace('%', a[1]);
 export const blockN = it => it.bk ? Object.values(it.bk).reduce((a, b) => a + b, 0) : 0, blockMax = it => KTAK[it.r];
-export const score = it => it ? val(it, 'atk') * 3 + val(it, 'def') * 1.6 + val(it, 'hp') * .5 + (it.u || it.set ? 24 + it.L * 1.5 : 0) + blockN(it) * 2 + it.aff.reduce((s, a) => s + ({ liv: a[1] * .5 }[a[0]] || 6 + it.L * .15), 0) : 0;
+export const score = it => it ? val(it, 'atk') * 3 + val(it, 'def') * 1.6 + val(it, 'hp') * .5 + (it.u || it.set ? 24 + it.L * 1.5 : 0) + (it.k2 ? 30 + it.L * 1.5 : 0) + blockN(it) * 2 + (it.st || []).reduce((a, q) => a + 6 + q[1] * 5, 0) + it.aff.reduce((s, a) => s + ({ liv: a[1] * .5 }[a[0]] || 6 + it.L * .15), 0) : 0;
 export const scrapOf = it => Math.round((2 + it.L) * [2, 4, 7, 12, 20, 40][it.r] * (1 + it.up * .4));
+export const upGuld = it => it.up < 5 ? 0 : Math.round((40 + it.L * 34) * (it.up - 4) * (it.r > 3 ? 1.5 : 1)); // från +6 vill smeden ha betalt
+export const halMax = it => HALMAX[it.r], halPris = it => [Math.round((30 + it.L * 9) * (1 + (it.hal || 0) * 1.6)), Math.round((60 + it.L * 40) * (1 + (it.hal || 0) * 1.6))];
+export const stenVal = ([k, g]) => STEN[k][4][g], stenText = ([k, g]) => STEN[k][3].replace('%', stenVal([k, g]));
 export const upCost = it => Math.round((4 + it.L * 2) * [1, 1.4, 2, 3, 4.5, 6][it.r] * (1 + it.up * .9));
 // Så många lika starka monster per nivå: fem i början, drygt hundra på nivå 20 och sedan flackare
-export const xpNeed = L => Math.round(8 * (1 + .28 * (L - 1)) * (L < 20 ? 1 + 4.4 * L ** 1.1 : 120 + 2.6 * (L - 20)));
+export const xpNeed = L => Math.round(8 * (1 + .28 * (L - 1)) * (L < 20 ? 1 + 4.4 * L ** 1.1 : 120 + 2.6 * (L - 20)) * (1 + .5 * Math.min(1, Math.max(0, L - 10) / 3))); // efter nivå 10 tar det en och en halv gång så lång tid
 
 export function stats(s) {
   const c = CLASS[s.cls], o = { atk: 6 + 1.7 * (s.level - 1), def: 0, hp: 62 + 14 * (s.level - 1), krit: s.cls === 'skurk' ? 14 : 6, livp: 0, skydd: 0, k: {}, set: {} }; for (const k in AFF) if (!(k in o)) o[k] = 0;
-  for (const k of SLOTS) { const it = s.eq[k]; if (!it) continue; o.atk += val(it, 'atk'); o.def += val(it, 'def'); o.hp += val(it, 'hp'); for (const [a, v] of it.aff) if (a === 'liv') o.hp += v; else o[a] = (o[a] || 0) + v; if (it.k) o.k[it.k] = it.r; if (it.set) o.set[it.set] = (o.set[it.set] || 0) + 1; }
+  for (const k of SLOTS) { const it = s.eq[k]; if (!it) continue; o.atk += val(it, 'atk'); o.def += val(it, 'def'); o.hp += val(it, 'hp'); for (const [a, v] of it.aff) if (a === 'liv') o.hp += v; else o[a] = (o[a] || 0) + v; if (it.k) o.k[it.k] = Math.max(o.k[it.k] || 0, it.r); if (it.k2) o.k[it.k2] = Math.max(o.k[it.k2] || 0, it.r); if (it.st) for (const q of it.st) o[STEN[q[0]][2]] = (o[STEN[q[0]][2]] || 0) + stenVal(q); if (it.set) o.set[it.set] = (o.set[it.set] || 0) + 1; }
   const b = s.eq.vapen && s.eq.vapen.bk; if (b) { for (const e of EL) o[e] += b[e] || 0; o.livstjuv += (b.hjarta || 0) * .6; o.krit += (b.tur || 0) * 1.4; }
   for (const k in o.set) if (o.set[k] > 1) for (const [a, v] of Object.entries(SETS[k].g)) if (a === 'liv') o.livp += v; else o[a] += v;
   o.t = tradStats(s, o); if (s.klar && s.klar.length) o.atkp += s.klar.length * 3;
@@ -99,5 +106,6 @@ export function stats(s) {
 export function migrate(s) {
   const fix = it => { if (!it) return; it.aff = it.aff.map(([k, v]) => k === 'studs' ? ['blixt', 4] : (k === 'eld' || k === 'is') && v === 1 ? [k, 4] : [k, v]).filter(a => AFF[a[0]]); };
   if (!s.tr) { for (const k in s.eq) fix(s.eq[k]); s.bag.forEach(fix); if (s.shop) s.shop = null; }
-  const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, folj: null, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k]; return s;
+  const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, folj: null, sten: {}, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [], trv: 0, kl: [], klp: {}, hin: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k];
+  if (s.trv < 2) { if (Object.keys(s.tr).length) s.sett.trny = 1; s.tr = {}; s.ult = null; s.trv = 2; if (s.level > 5 && !s.fa) s.fa = { gammal: 1 }; } return s; // trädet från 6.0: alla poäng tillbaka
 }

@@ -4,6 +4,7 @@ import { SEA } from './world.js';
 import { animate } from './anim.js';
 import { play } from './audio.js';
 import { input } from './input.js';
+import { hinFig, hinRor } from './ridd.js';
 const rnd = Math.random, fl = Math.floor, PI = Math.PI, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
 export const DJUR = {
@@ -56,14 +57,13 @@ export const Resor = {
   },
   dismount() { if (!this.riding) return; this.riding = 0; for (const m of [this.hm, this.kar]) if (m) (m.root || m).visible = false; this.a.p.torso.position.y = this.a.p.torso.userData.rest[1]; this.burst(this.p.x, this.p.y + .5, this.p.z, 8, '#e8e2d0', 3); },
   rideTick(dt) { // flyttar djuret under spelaren
-    const p = this.p, s = this.s; if (!this.riding) { this.sits = 0; return; } const boat = p.wet; if (!boat && !s.hast) { this.dismount(); return; }
-    if (!this.kar) { this.kar = this.mesh(propGeo.badkar(), 0, 0, 0); this.kar.scale.setScalar(1.15); } if (this.hk !== s.hast && s.hast) { if (this.hm) this.scene.remove(this.hm.root || this.hm); const R = RID[s.hast]; if (MODELS[s.hast]) { this.hm = MODELS[s.hast](); this.hm.root.scale.setScalar(R.sc); this.scene.add(this.hm.root); } else { this.hm = this.mesh(propGeo[s.hast](), 0, 0, 0); this.hm.scale.setScalar(R.sc); } this.hk = s.hast; this.hs = {}; }
-    const sp = Math.hypot(p.vx, p.vz), y = p.y - p.lift, bob = boat ? Math.sin(this.time * 2.4) * .06 : 0; this.kar.visible = boat; if (this.hm) (this.hm.root || this.hm).visible = !boat;
-    if (boat) { this.kar.position.set(p.x, SEA + .28 + bob, p.z); this.kar.rotation.set(bob * .5, p.yaw, bob); this.sits = SEA + .28 + bob + .35 - y; if (sp > 5 && rnd() < dt * 40) this.burst(p.x - Math.sin(p.yaw) * 1.4, SEA + .8, p.z - Math.cos(p.yaw) * 1.4, 1, '#e8f8ff', 2.4, { up: 2.4, w: 1 }); return; }
-    const R = RID[s.hast]; this.sits = R.sits; if (this.hm.root) { this.hm.root.position.set(p.x, y, p.z); this.hm.root.rotation.y = p.yaw; this.hm.shade = this.a.shade; this.hs.speed = sp; this.hs.air = !p.ground; animate(this.hm, this.hs, dt); this.sits += Math.abs(Math.sin(this.hm.ph)) * .1 * Math.min(1, sp / 6); }
-    else if (R.rull) { this.rl = (this.rl || 0) + sp * dt / R.rull; this.hm.position.set(p.x, y + R.rull, p.z); this.hm.rotation.set(this.rl, p.yaw, 0, 'YXZ'); } else { this.hm.position.set(p.x, y + .7 + Math.sin(this.time * 3) * .08, p.z); this.hm.rotation.set(sp * .008, p.yaw, 0, 'YXZ'); this.sits += Math.sin(this.time * 3) * .08; if (rnd() < dt * 20) this.burst(p.x, y + .2, p.z, 1, '#b98aff', 1, { e: 1, g: -1, w: 1 }); }
+    const p = this.p, s = this.s; if (!this.riding) { this.sits = 0; this.korn = null; return; } const h = this.hinNu(), boat = p.wet && !this.hinVat(); if (!boat && !h) { this.dismount(); return; }
+    if (!this.kar) { this.kar = this.mesh(propGeo.badkar(), 0, 0, 0); this.kar.scale.setScalar(1.15); } if (h && this.hk !== h) { if (this.hm) this.scene.remove(this.hm.root); this.hm = hinFig(h); this.scene.add(this.hm.root); this.hk = h; }
+    const sp = Math.hypot(p.vx, p.vz), y = p.y - p.lift, bob = p.wet ? Math.sin(this.time * 2.4) * .06 : 0; this.kar.visible = boat; if (this.hm) this.hm.root.visible = !boat;
+    if (p.wet && sp > 5 && rnd() < dt * 40) this.burst(p.x - Math.sin(p.yaw) * 1.4, SEA + .8, p.z - Math.cos(p.yaw) * 1.4, 1, '#e8f8ff', 2.4, { up: 2.4, w: 1 });
+    if (boat) { this.kar.position.set(p.x, SEA + .28 + bob, p.z); this.kar.rotation.set(bob * .5, p.yaw, bob); this.sits = SEA + .28 + bob + .35 - y; return; }
+    this.hm.shade = this.a.shade; this.sits = hinRor(this.hm, p.x, y + bob, p.z, p.yaw, sp, !p.ground && !p.wet, p.vy, dt) + bob; if (this.hm.slag === 'svav' && rnd() < dt * 20) this.burst(p.x, y + .2, p.z, 1, '#b98aff', 1, { e: 1, g: -1, w: 1 }); this.hinTick(dt, sp);
   },
-  giveRide(k) { const s = this.s; if (s.rid.includes(k)) return; s.rid.push(k); s.hast = k; this.hud.banner(RID[k].n + ' är din!', RID[k].txt); this.hud.toast('Tryck på hästskon för att rida. I vatten tar du badkaret.'); play('legend'); this.persist(); },
   // ---- snabbresor ----
   travel(i) { const r = this.rest[i], p = this.p, s = this.s; if (!r || p.dead) return; if (this.bossNu()) { this.hud.toast('Inte mitt i en jättestrid.'); return; } s.rest = i; this.flytta(r.x, r.z, r.y); },
   flytta(x, z, y) { const p = this.p; this.lamna(); this.dismount(); this.stall(x, z, y); this.camInit = 0; if (this.pet.on) { this.pet.x = p.x + 1; this.pet.z = p.z; this.pet.y = p.y; } this.lugna(); play('level'); this.persist(); },

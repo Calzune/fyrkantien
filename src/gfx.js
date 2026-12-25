@@ -170,6 +170,14 @@ export const fxMat = mk({
     else { if(d>1.) discard; a=(1.-d)*(1.-d)*(1.-uT)*1.3; }
     if(a<.02) discard; o=vec4(c,min(1.,a)*uFA); }`,
 });
+// Spåret efter ett blad: u är hur gammal biten är, v går från fäste till spets
+export const svepMat = mk({
+  transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+  uniforms: { uFCol: { value: new T.Vector3(1, 1, 1) }, uFA: { value: 1 } },
+  vs: /* glsl */`${COMMON} out vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fs: /* glsl */`${COMMON} uniform vec3 uFCol; uniform float uFA; in vec2 vU; out vec4 o;
+  void main(){ float v=(floor(vU.y*7.)+.5)/7.,u=vU.x,k=smoothstep(.02,.75,v)*(1.-u)*(1.-u*.6); float h=step(.8,v)*(1.-u); vec3 c=mix(uFCol,vec3(1.),h*.85); float a=(k*.8+h*.35)*uFA; if(a<.02) discard; o=vec4(c,min(1.,a)); }`,
+});
 // Ljuspelare vid byten, varmluft och vattenfall
 export const beamMat = mk({
   transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,

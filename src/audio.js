@@ -30,6 +30,7 @@ const S = {
   legend: () => { [392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) => { tone(f, f, .5, 'triangle', .13, i * .075); tone(f * 2, f * 2, .3, 'sine', .05, i * .075 + .03); }); tone(98, 98, .9, 'sine', .22); hiss(2000, 7000, .7, .06, 1, .35); }, plopp: () => tone(420 + Math.random() * 120, 700, .05, 'triangle', .07),
   ton0: () => klocka(392), ton1: () => klocka(494), ton2: () => klocka(587), ton3: () => klocka(784), fniss: () => [900, 1100, 980, 1250, 1050].forEach((f, i) => tone(f, f * 1.25, .06, 'triangle', .07, i * .075)),
   aska: () => { hiss(260, 40, 2.2, .5, .4, 0, 'lowpass'); hiss(900, 120, .5, .2, .4, .05, 'lowpass'); tone(60, 28, 1.6, 'sine', .25); },
+  blad: () => hiss(2600, 5200, .07, .12, .8), fanga: () => { hiss(900, 400, .06, .2, .7); tone(420, 260, .06, 'triangle', .09); }, dunk: () => { tone(150, 62, .16, 'sine', .34); hiss(700, 200, .05, .2, .6); },
   talk: () => tone(300 + Math.random() * 160, 260 + Math.random() * 120, .055, 'square', .035),
 };
 export function play(n, gap = .04, styrka = 1) { if (eko.fn && styrka === 1) eko.fn(n); if (!ac || snd.vol <= 0 || ac.state !== 'running') return; const t = ac.currentTime; if (last[n] && t - last[n] < gap) return; if (t - bT > .06) { bT = t; bN = 0; } if (++bN > 5) return; // i en stor strid räcker det med fem nya ljud åt gången
