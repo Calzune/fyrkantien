@@ -101,7 +101,7 @@ export const Virr = {
     else if (r.t === 'kopman') { sak({ kind: 'kbod', f: { id: 'k' + G.s.id, bod: 'Mullvaden Morgan', lyx: 1 }, x, y, z: z - 4.4, geo: propGeo.mullvad(), sc: 1.25, r: 4, label: 'Handla' }); }
   },
   virrFolk(G, R, r, x, y, z) { // monstren i virrhålens egna rum
-    const ring = (n, q, m = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + .8; this.halFi(G, R, x + Math.cos(a) * q, y, z + Math.sin(a) * q, i < m); } }, mer = this.natAntal ? 1 : 0;
+    const ring = (n, q, m = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + .8; this.halFi(G, R, x + Math.cos(a) * q, y, z + Math.sin(a) * q, i < m); } }, mer = this.natAntal + 1 >> 1;
     if (r.t === 'sal') { R.st = 1; ring(5 + mer, 8.5, 1); } else if (r.t === 'bro') { R.st = 1; for (const [a, b] of [[-6, -6], [6, 6], [6, -6], [0, 0]].slice(0, 3 + mer)) this.halFi(G, R, x + a, y, z + b); } else if (r.t === 'mork') { R.st = 1; ring(3 + mer, 3.6); }
     else if (r.t === 'mastare') { R.st = 1; const e = this.halFi(G, R, x, y, z - 1, 1); if (G.L > 7 && !e.dead && rnd() < .5 && e.mast < 2) { e.max = e.hp *= 1.5; } this.halFi(G, R, x - 3.4, y, z + 2.4); this.halFi(G, R, x + 3.4, y, z + 2.4); }
   },

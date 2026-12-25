@@ -1,8 +1,8 @@
 // Versionen visas på startsidan och i menyn. NYTT visas en gång efter en uppdatering
-export const VERSION = '6.7';
+export const VERSION = '6.8';
 export const NYTT = [
-  ['Fiske.', 'Stå stilla vid vattnet och tryck på Fiska. Ryck när flötet dyker, håll inne för att dra och släpp när fisken rusar. 26 sorter att fånga, och en som ingen har fått upp.'],
-  ['Dykning.', 'Mörka hål med en boj över finns i sjöar och hav. Simma dit och tryck på Dyk. Längst ner finns kistor och musslor med pärlor. Håll koll på luften.'],
-  ['Fiskeboken.', 'Finns under Samling. Där säljer du fångsten eller ger den till din följeslagare, som går upp i nivå av fisk.'],
-  ['Efterlysta.', 'Kom i 6.6: åtta jättar som vandrar, flyger, simmar och gömmer sig. Läs anslagstavlorna i byarna.'],
+  ['Tuffare ihop.', 'Ju fler ni är, desto mer tål monstren och desto hårdare slår de. De kommer i större flockar, och de går inte längre att hålla yra hela tiden.'],
+  ['Jättarna vilar mindre.', 'Med kompisar slår de tätare och hårdare. Kommer någon sent växer jätten, men skadan ni redan har gjort räknas.'],
+  ['Hårdare slag längre bort.', 'Från nivå 5 och uppåt biter monstren mer, också när du är ensam.'],
+  ['Nya kompisar hänger med.', 'Den som är ny får kraft efter den starkaste i trakten. Gå tillsammans till ett område som passar den som är på högst nivå.'],
 ];
