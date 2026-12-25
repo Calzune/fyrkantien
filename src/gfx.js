@@ -186,6 +186,14 @@ export const beamMat = mk({
   fs: /* glsl */`${COMMON} uniform vec3 uBCol; uniform float uBMode,uBA,uBF; in vec2 vU; in float vF; out vec4 o;
   void main(){ float a; if(uBMode<.5){ a=pow(1.-vU.y,1.6)*.6; } else { vec2 c=floor(vec2(vU.x*28.,vU.y*46.-uTime*7.)); float r=h31(vec3(c.x,floor((c.y+h31(vec3(c.x,2.,1.))*40.)/5.),4.)); a=step(.82,r)*.34*smoothstep(0.,.08,vU.y)*smoothstep(1.,.7,vU.y)+.035; } o=vec4(uBCol*a*uBA*(1.-vF*uBF),1.); }`,
 });
+// Ljusväggar, plattor och sköldar i tvillinggrottorna: 0 vägg, 1 platta, 2 sköld, 3 skenet över en platta
+export const glodMat = mk({
+  transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+  uniforms: { uGC: { value: new T.Vector3(1, 1, 1) }, uGA: { value: 1 }, uGM: { value: 0 } },
+  vs: /* glsl */`${COMMON} out vec2 vU; out float vF; void main(){ vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vF=fogAt(length(mv.xyz)); gl_Position=projectionMatrix*mv; }`,
+  fs: /* glsl */`${COMMON} uniform vec3 uGC; uniform float uGA,uGM; in vec2 vU; in float vF; out vec4 o;
+  void main(){ float a,k=max(abs(vU.x-.5),abs(vU.y-.5))*2.; if(uGM<.5){ vec2 c=floor(vU*vec2(39.,21.)); float r=h31(vec3(c.x,floor(c.y-uTime*(3.+4.*h31(vec3(c.x,1.,1.)))),2.)); a=.26+.34*step(.62,r)+.4*smoothstep(.16,0.,vU.y); } else if(uGM<1.5) a=.3+.6*step(.8,k); else if(uGM>2.5){ vec2 c=floor(vU*vec2(9.,14.)); a=.75*pow(1.-vU.y,1.6)*step(.35,h31(vec3(c.x,floor(c.y-uTime*(4.+3.*h31(vec3(c.x,2.,1.)))),3.))); } else { vec2 c=floor(vU*9.); a=.07+.45*step(.88,k)+.16*step(.8,h31(vec3(c,floor(uTime*4.)))); } o=vec4(uGC*a*uGA*(1.-vF),1.); }`,
+});
 export const fallMat = mk({
   transparent: true, side: T.DoubleSide,
   vs: /* glsl */`${COMMON} out vec2 vU; out float vF; out vec3 vL; void main(){ vU=uv; vec4 wp=modelMatrix*vec4(position,1.); vL=lit(vec3(0.,.6,.8),1.,1.,.8,wp.xyz); vec4 mv=viewMatrix*wp; vF=fogAt(length(mv.xyz)); gl_Position=projectionMatrix*mv; }`,

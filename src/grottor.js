@@ -1,6 +1,7 @@
 // Grottorna: ritningen (vilka rum, dörrar och fällor) och hur de huggs ut ur berget.
 // Bara matematik, så att arbetstrådarna och spelet alltid är överens om hur det ser ut.
 import { B, hash2, rngFrom } from './world.js';
+import { tvaPlan, tvaRum, BP } from './tvaplan.js';
 
 export const GROTTOR = [
   { id: 'grotta1', n: 'Rotkällaren', x: 152, z: 142, b: 0, L: 4, skylt: ['Rotkällaren. Potatis till vänster, död till höger.', 'Någon har strukit över ”vänster”.'] },
@@ -13,7 +14,7 @@ const G1 = [['Rot', 'Mull', 'Mask', 'Grävlings', 'Källar'], ['Vax', 'Honungs',
   ['Göl', 'Klafs', 'Dy', 'Grod', 'Mygg'], ['Tång', 'Vrak', 'Korall', 'Krab', 'Snäck'], ['Glöd', 'Sot', 'Aska', 'Kol', 'Eld'], ['Socker', 'Kola', 'Karies', 'Pralin', 'Polka'], ['Boll', 'Klot', 'Rund', 'Kul', 'Bubbel']];
 const G2 = ['hålan', 'kammaren', 'gropen', 'schaktet', 'gången', 'källaren', 'grytan', 'magen', 'labyrinten', 'gömman'];
 const SK = [['Privat. Vi menar det.', 'Skrivet av någon som tydligen inte menade det tillräckligt.'], ['Välkommen in!', 'Skylten har tänder på baksidan.'], ['Se upp för trappan.', 'Det finns ingen trappa. Någon tog den.'], ['Här finns absolut ingen skatt.', 'Under med mindre text: ”sluta fråga”.'], ['Hittat: en stövel. Saknas: resten.', 'Någon har ritat en ledsen gubbe.'], ['Uthyres. Mörkt, fuktigt, många grannar.', 'Grannarna biter.']];
-export const grottNamn = s => s.n || G1[s.b][s.seed % 5] + G2[(s.seed >> 4) % (s.virr ? 10 : 6)];
+export const grottNamn = s => s.n || G1[s.b][s.seed % 5] + (s.tva ? 'tvillingarna' : G2[(s.seed >> 4) % (s.virr ? 10 : 6)]);
 export const grottSkylt = s => s.skylt || SK[(s.seed >> 7) % SK.length];
 
 export const RH = 7, BH = 11; // takhöjd i rum och bossal
@@ -25,7 +26,7 @@ export const rasad = s => s.virr ? 0 : RAS[s.id] || 0;
 
 // Ritningen. Alla mått är i klossar från grottans mitt.
 export function plan(s) {
-  const n = rasad(s); if (s.pl && s.pl.n === n) return s.pl; const P = s.virr ? virrPlan(s) : bergPlan(s, n); P.n = n; return s.pl = P;
+  const n = rasad(s); if (s.pl && s.pl.n === n) return s.pl; const P = s.tva ? tvaRit(s) : s.virr ? virrPlan(s) : bergPlan(s, n); P.n = n; return s.pl = P;
 }
 // Grottorna i bergen: fyra gånger fyra rutor under kullen. Var härskarens sal hamnar, hur gångarna går och vad som väntar är olika i varje.
 // Bygget är en slinga, en orm eller ett träd av rum. Nyckeln ligger långt från dörren och lönnrummet bakom en sprucken vägg.
@@ -58,6 +59,7 @@ function bergForsok(s, n, r, enkel) {
 }
 // Virrhålen: rummen växer ut på en ruta i taget, så ingen håla blir den andra lik.
 // Först en väg från A till väktaren M (inte i de små), sedan vidare till den låsta salen B. Nyckel, eld och annat hamnar på sidorna.
+const tvaRit = s => { const r = rngFrom(s.seed ^ 0x7a31b); return tvaPlan(s, () => bygge(s, r, () => true, 0), r); };
 export const REGLER = {
   guld: ['Guldfeber', 'Monstren tappar dubbelt så mycket mynt'], stor: ['Storvuxet', 'Allt som bor här är större, segare och värt mer'], smal: ['Smällnatt', 'Monstren smäller när de faller. Kliv undan!'],
   brad: ['Bråttom', 'Fäll härskaren inom åtta minuter så får du en extra kista'], mast: ['Mästerklass', 'Många mästare, och mer i kistorna'], kraft: ['Kraftkällan', 'Dina krafter laddar dubbelt så fort här inne'], latt: ['Lätt som luft', 'Du hoppar mycket högre här inne'],
@@ -135,11 +137,13 @@ export function hugg(s, set, y, far) {
       for (const [i, k] of lm) { box(r.x + i, 2, r.z + k, 1, 1, 1, T.p); box(r.x + i, 3, r.z + k, 1, 1, 1, T.l); }
     }
     for (const l of P.L) if (nara(l.x, l.z, 4)) { // gångar genom väggarna
+      if (l.t === 'fonster') { for (let q = -1; q <= 1; q++) for (let u = -2; u <= 2; u++) for (let j = 1; j < 4; j++) set(X + l.x + (l.ax ? u : q), y + j, Z + l.z + (l.ax ? q : u), B.AIR); continue; }
       for (let q = -2; q <= 2; q++) for (let u = -2; u <= 2; u++) { const a = l.x + (l.ax ? u : q), c = l.z + (l.ax ? q : u); for (let j = -1; j < 5; j++) set(X + a, y + j, Z + c, j < 0 ? (l.t === 'las' ? T.gold : golv(a, c)) : j < 4 || Math.abs(u) < 2 ? B.AIR : vagg(a, j, c)); }
     }
     for (const r of rum) {
       const bx = (i, j, k, w, h, d, t) => box(r.x + i, j, r.z + k, w, h, d, t);
-      if (r.t === 'lava') {
+      if (r.typ || r.t === 'tstart' || r.t === 'mote') tvaRum(r, bx, T, (a, b, c) => h2(r.x + a, r.z + b, c), RH);
+      else if (r.t === 'lava') {
         for (let k = -5; k <= 5; k++) for (let i = -5; i <= 5; i++) { bx(i, -1, k, 1, 1, 1, B.AIR); bx(i, -2, k, 1, 1, 1, T.liq); }
         for (const [i, k] of [[-1, -1], [-4, -1], [3, -1], [-1, -4], [-1, 3], [-5, 4], [4, -5], [-5, -5], [4, 4]]) bx(i, -2, k, 2, 2, 2, vagg(i, 1, k));
       } else if (r.t === 'spikar') { for (const k of [-5, -2, 1, 4]) kors(r) ? bx(k, -1, -5, 2, 1, 11, B.DARK) : bx(-5, -1, k, 11, 1, 2, B.DARK); }
@@ -165,7 +169,7 @@ export function hugg(s, set, y, far) {
       else if (r.t === 'boss') {
         for (let k = -13; k <= 13; k++) for (let i = -13; i <= 13; i++) { const d = Math.hypot(i, k); if (Math.abs(d - 11) < .6 || Math.abs(d - 4) < .6) bx(i, -1, k, 1, 1, 1, T.gold); }
         for (const [i, k] of [[-10, -10], [9, -10], [-10, 9], [9, 9]]) { bx(i, 0, k, 2, 8, 2, T.p); bx(i, 5, k, 2, 1, 2, T.l); bx(i - 1, 0, k - 1, 4, 1, 4, B.STONE); }
-        bx(-3, 0, -14, 7, 1, 3, T.gold); bx(-2, 1, -14, 5, 1, 2, T.gold); bx(-2, 2, -14, 1, 5, 1, T.p); bx(2, 2, -14, 1, 5, 1, T.p); bx(-1, 6, -14, 3, 2, 1, T.l);
+        bx(-3, 0, -14, 7, 1, 3, T.gold); bx(-2, 1, -14, 5, 1, 2, T.gold); bx(-2, 2, -14, 1, 5, 1, T.p); bx(2, 2, -14, 1, 5, 1, T.p); bx(-1, 6, -14, 3, 2, 1, T.l); if (s.tva) for (const [i, k] of BP) { bx(i - 1, -1, k - 1, 3, 1, 3, T.gold); bx(i, -1, k, 1, 1, 1, T.p); }
       }
     }
   }

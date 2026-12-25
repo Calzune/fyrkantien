@@ -205,7 +205,7 @@ export class World {
   virr(x, z) { return this.virrRuta(Math.floor(x / VRUTA), Math.floor((z - DJUP) / VRUTA)); }
   virrRuta(ix, iz) {
     const k = ix * 1009 + iz; let s = this.virrCache.get(k); if (s) return s;
-    s = { kind: 'grotta', virr: 1, ix, iz, x: ix * VRUTA + 128, z: DJUP + iz * VRUTA + 128, y: VY, r: 0, id: 'W' + ix + '_' + iz, seed: (hash2(ix, iz, 4711) * 1e9) | 0, b: ((ix % 10) + 10) % 10, stor: ((iz % 3) + 3) % 3, L: 1 }; this.virrCache.set(k, s); return s;
+    s = { kind: 'grotta', virr: 1, ix, iz, x: ix * VRUTA + 128, z: DJUP + iz * VRUTA + 128, y: VY, r: 0, id: 'W' + ix + '_' + iz, seed: (hash2(ix, iz, 4711) * 1e9) | 0, b: ((ix % 10) + 10) % 10, stor: ((iz % 3) + 3) % 3, tva: iz >= VZ - 2 && iz < VZ ? 1 : 0, L: 1 }; this.virrCache.set(k, s); return s;
   }
   stampsNear(x, z) {
     if (z >= DJUP) return [this.virr(x, z)];

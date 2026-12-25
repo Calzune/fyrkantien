@@ -3,6 +3,7 @@ import { MODELS, propGeo } from './models.js';
 import './saker.js';
 import { plan, rumI, grottNamn, grottSkylt, kors, GROTTOR, REGLER } from './grottor.js';
 import { MINI2 } from './smabossar.js';
+import { MINI3 } from './portvakt.js';
 import { DJUP, vL } from './world.js';
 import { HALFOLK } from './faror.js';
 import { play } from './audio.js';
@@ -20,7 +21,7 @@ export const MINI = [
   { id: 'overkylare', name: 'Överkylaren', hp: 50, dmg: 1.6, r: 1.7, h: 5.4, sp: 2.4, col: '#dfe9f2', add: 'frusling', tip: 'Hoppa över frostvågorna. Stäng dörren när den öppnas.', arg: ['Överkylaren sänker till minus fyrtio!', 'Någon har rört termostaten!'] },
   { id: 'farao', name: 'Farao Skramlotep', hp: 50, dmg: 1.6, r: 1.4, h: 5, sp: 2.8, col: '#ffcf3c', add: 'skramlare', tip: 'Hoppa över strålarna. Rör dig när golvet lyser.', arg: ['Faraon väcker sin personal!', 'Faraon är mycket torr nu!'] },
   { id: 'mogel', name: 'Professor Mögel', hp: 56, dmg: 1.6, r: 1.7, h: 4.6, sp: 2.8, col: '#c07af0', add: 'slemkub', tip: 'Stå inte i experimenten. Slå när han har tappat flaskan.', arg: ['”Nu blir det prov!”', '”Underkänd! Allihop!”'] },
-  ...MINI2,
+  ...MINI2, ...MINI3,
 ];
 
 
@@ -71,7 +72,7 @@ export const Halor = {
       else if (r.t === 'skatt') { const c = G.cid('s', r.k); this.chest(c, x, y, z + 2, V ? 2 : 3, { L: L + 1, yaw: PI }); if (!this.s.open.includes(c)) for (const [a, b] of [[-3, -1], [3, 1], [-2, 3]]) this.dropC('mynt', x + a, y + 1, z + b, 5 + L * 2); }
       this.virrRum(G, R, r, x, y, z, sak);
     }
-    if (V) this.virrInred(G, sak);
+    if (V) this.virrInred(G, sak); if (s.tva) this.tvInred(G, sak);
   },
   dorr(G, l, t) {
     const s = G.s, b = s.b, th = t === 'spricka' ? 1 : 0, x = s.x + l.x, z = s.z + l.z, m = this.mesh(t === 'las' ? propGeo.dorr(b) : t === 'spricka' ? propGeo.spricka(b) : propGeo.galler(), x + .5, G.Y, z + .5, l.ax ? 0 : PI / 2);
@@ -81,14 +82,14 @@ export const Halor = {
     return d;
   },
   oppna(d, ljud = 1) { if (d.opp) return; d.opp = 1; this.boxBort(d); if (d.sak) d.sak.off = 1; if (ljud) play('slam', .2); },
-  dorrTick(G, dt) { for (let i = G.dorr.length - 1; i >= 0; i--) { const d = G.dorr[i]; if (d.opp) { d.u += dt * (d.t === 'bom' ? 2.4 : 1.1); d.m.position.y = G.Y + d.u * 5; if (d.u > 1) { this.scene.remove(d.m); G.dorr.splice(i, 1); } } else if (d.t === 'bom') { d.u = Math.min(1, d.u + dt * 4); d.m.position.y = G.Y + 5 * (1 - d.u); } } },
+  dorrTick(G, dt) { for (let i = G.dorr.length - 1; i >= 0; i--) { const d = G.dorr[i]; if (d.tv) this.tvDorr(G, d, dt); else if (d.opp) { d.u += dt * (d.t === 'bom' ? 2.4 : 1.1); d.m.position.y = G.Y + d.u * 5; if (d.u > 1) { this.scene.remove(d.m); G.dorr.splice(i, 1); } } else if (d.t === 'bom') { d.u = Math.min(1, d.u + dt * 4); d.m.position.y = G.Y + 5 * (1 - d.u); } } },
   stang(G, k) { // bommar för alla öppna gångar till rummet
     if (G.bom) return; G.bom = []; G.bomR = G.s.id + ':' + k; G.bomT = 0; for (const l of G.P.L) if ((l.a === k || l.b === k) && !G.dorr.some(d => d.l === l && !d.opp)) G.bom.push(this.dorr(G, l, 'bom')); play('slam', .2); this.shake = Math.max(this.shake, .3);
     const f = this.pet; if (f.on) { f.x = this.p.x; f.z = this.p.z; f.y = this.p.y; }
   },
   slapp(G) { if (!G.bom) return; for (const d of G.bom) { this.oppna(d); if (d.sak) this.bort(d.sak); } G.bom = null; },
   krossa(x, y, z, r) { // slag mot spruckna väggar
-    if (!this.hal) return; for (const G of this.hal) for (const d of G.dorr) if (d.t === 'spricka' && !d.opp && Math.hypot(d.x - x, d.z - z) < r + 2.4 && y < G.Y + 6) {
+    if (!this.hal) return; if (this.G && this.G.tv) this.tvKrossa(this.G, x, y, z, r); for (const G of this.hal) for (const d of G.dorr) if (d.t === 'spricka' && !d.opp && Math.hypot(d.x - x, d.z - z) < r + 2.4 && y < G.Y + 6) {
       if (d.nasta > this.time) continue; d.nasta = this.time + .22; d.hp--; play('slam', .1); this.shake = Math.max(this.shake, .25); this.burst(d.x, G.Y + 2, d.z, 14, '#8d9198', 6, { s: .3, w: 3 });
       if (d.hp <= 0) { d.opp = 1; d.u = 2; this.boxBort(d); this.scene.remove(d.m); this.burst(d.x, G.Y + 2, d.z, 50, '#8d9198', 9, { s: .45, w: 4, t: 1 }); play('boom'); play('rare'); this.shake = .7; this.setGro(G, d.l.bit || LONN); this.hud.banner('Ett lönnrum!', 'Det syntes knappt'); }
     }
@@ -159,8 +160,8 @@ export const Halor = {
   // ---- småbossarna ----
   miniKom(G, L0, rk = 'B') { // rk: rummet. I stora virrhål står en annan småboss i vägen halvvägs
     if (this.boss) { if (!this.boss.sleep) return; const b = this.boss; this.scene.remove(b.a.root); this.en.splice(this.en.indexOf(b), 1); this.boss = null; }
-    const B = MINI[rk === 'M' ? G.P.mid : G.s.b], id = B.id, R = G.rum[rk], [x, y, z] = G.at(R.r), L = L0 || G.L + (G.k & (BOSS | TAGEN) ? 0 : 1), m = this.eHp(L) * B.hp * (.8 + .2 * Math.min(1, L / 10)) * (rk === 'M' ? .85 : G.s.virr ? 1.35 + G.s.stor * .15 : 1), a = MODELS[id](); this.scene.add(a.root);
-    this.boss = { boss: 1, mini: 1, noDe: 1, id, rk, sid: G.s.id, plats: 'm' + G.s.id + rk, G, rum: R.id, B, type: id, T: { name: B.name, dmg: B.dmg, xp: rk === 'M' ? 8 : 13, poise: 99, elite: 1 }, L, hp: m, max: m, x, y, z: z - 6, hx: x, hz: z, hx0: x, hz0: z - 6, vx: 0, vy: 0, vz: 0, r: B.r, h: B.h, lift: 0, yaw: 0, a, st: 'sleep', sleep: 1, t: 0, as: {}, kx: 0, kz: 0, col: B.col, ph: 0, n: 0 }; this.en.push(this.boss);
+    const B = MINI[rk === 'M' ? G.P.mid : G.s.tva ? 10 : G.s.b], id = B.id, R = G.rum[rk], [x, y, z] = G.at(R.r), L = L0 || G.L + (G.k & (BOSS | TAGEN) ? 0 : 1), m = this.eHp(L) * B.hp * (.8 + .2 * Math.min(1, L / 10)) * (rk === 'M' ? .85 : G.s.virr ? 1.35 + G.s.stor * .15 : 1), a = MODELS[id](); this.scene.add(a.root);
+    this.boss = { boss: 1, mini: 1, noDe: 1, id, rk, sid: G.s.id, plats: 'm' + G.s.id + rk, G, rum: R.id, B, type: id, T: { name: B.name, dmg: B.dmg, xp: rk === 'M' ? 8 : G.s.tva ? 26 : 13, poise: 99, elite: 1 }, L, hp: m, max: m, x, y, z: z - 6, hx: x, hz: z, hx0: x, hz0: z - 6, vx: 0, vy: 0, vz: 0, r: B.r, h: B.h, lift: 0, yaw: 0, a, st: 'sleep', sleep: 1, t: 0, as: {}, kx: 0, kz: 0, col: B.col, ph: 0, n: 0 }; this.en.push(this.boss);
   },
   halBoss(G, R, mitt) { const e = this.boss; if (e && e.mini && e.rum !== R.id) return; if (e && e.mini && e.sleep && mitt && !this.p.dead) this.bossWake(); if (e && e.mini && !e.sleep && !e.dead && this.p.dead > .5 && !e.fj && !(this.nat && this.vanI(R.id))) { this.slapp(G); this.bossReset(); } },
   miniDead(e) {

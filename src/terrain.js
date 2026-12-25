@@ -42,7 +42,7 @@ export class Terrain {
     m.frustumCulled = false; this.cloud = m; scene.add(m);
   }
   voxel(x, y, z) { // heltal; -1 = inte laddat
-    if (this.dorr.length) for (const d of this.dorr) if (x >= d[0] && x <= d[3] && z >= d[2] && z <= d[5] && y >= d[1] && y <= d[4]) return 3;
+    if (this.dorr.length) for (const d of this.dorr) if (x >= d[0] && x <= d[3] && z >= d[2] && z <= d[5] && y >= d[1] && y <= d[4] && (!d.ok || d.ok(x, z))) return 3;
     const cx = x >> 5, cz = z >> 5, c = this.chunks.get(key(cx, cz)); if (!c || !c.vox) return -1; if (y < 0) return 3; if (y >= H) return 0;
     return c.vox[(x & 31) + ((z & 31) << 5) + (y << 10)];
   }

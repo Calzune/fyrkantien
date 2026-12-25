@@ -8,11 +8,14 @@ import { play } from './audio.js';
 import { makeItem } from './items.js';
 import { KLOSS } from './unika.js';
 const rnd = Math.random, PI = Math.PI, fl = Math.floor;
-const J = 'Virrhålet ';
+const J = 'Virrhålet ', TV = 'Tvillinggrottan ';
 export const VIRR = [
   { id: 'v1', x: -75, z: 16, L: 3, n: J + 'vid Runporten' }, { id: 'v2', x: 113, z: 5, L: 5, n: J + 'öster om Halmbo' }, { id: 'v3', x: -18, z: -409, L: 8, n: J + 'bakom Rotringen' }, { id: 'v4', x: 515, z: -288, L: 11, n: J + 'vid Hornborgen' },
   { id: 'v5', x: -714, z: -525, L: 16, n: J + 'i Farfars skog' }, { id: 'v6', x: 225, z: 824, L: 22, n: J + 'vid Hörnsalen' }, { id: 'v7', x: -571, z: 1072, L: 28, n: J + 'i Klafsträsk' }, { id: 'v8', x: -1370, z: 324, L: 34, n: J + 'vid Vrakviken' },
   { id: 'v9', x: -1155, z: -800, L: 40, n: J + 'i Rostklyftan' }, { id: 'v10', x: -193, z: -1291, L: 46, n: J + 'i Godislandet' }, { id: 'v11', x: 1082, z: -1292, L: 52, n: J + 'i Glödlandet' }, { id: 'v12', x: 1581, z: 428, L: 58, n: J + 'i Slätlandet' },
+  // tvillinggrottorna: bara för två eller fler
+  { id: 't1', tva: 1, x: 241, z: -19, L: 6, n: TV + 'i Lummerskogen' }, { id: 't2', tva: 1, x: 20, z: 501, L: 13, n: TV + 'på Gyllenmon' }, { id: 't3', tva: 1, x: 397, z: 761, L: 19, n: TV + 'på Frosthöjden' },
+  { id: 't4', tva: 1, x: 735, z: -695, L: 31, n: TV + 'i Klafsträsket' }, { id: 't5', tva: 1, x: 670, z: 1086, L: 42, n: TV + 'i Glödlandet' }, { id: 't6', tva: 1, x: 1177, z: 371, L: 54, n: TV + 'på Slätlandet' },
 ];
 const STOR = ['en liten håla', 'en stor håla', 'en riktigt stor håla'];
 const TIPS = ['Leta upp nyckeln. Dörren till den stora salen är låst.', 'Spruckna väggar går att slå sönder.', 'Eldar i djupet minns dig. Svimmar du vaknar du vid den senaste.', 'Ingen håla ser ut som den förra.', 'Tre kistor i samma rum? Du får bara en.', 'Handlaren i källaren har dyra saker. Han har också ingen konkurrens.', 'Lyser det i väggen kommer det snart en pil.'];
@@ -40,7 +43,7 @@ export const Virr = {
     const k = VX / 10 | 0, ix = ((rnd() * k * 2 | 0) - k) * 10 + b, iz = (rnd() * (VZ / 3 | 0) | 0) * 3 + st; return [ix, iz];
   },
   virrUse(o) {
-    const v = o.v, i = VIRR.indexOf(v), g = this.virrVan(i); let [ix, iz] = g ? [g.vh[1], g.vh[2]] : this.virrSlump(v); const L = g ? g.vh[3] : this.virrL(v), s = this.t.world.virrRuta(ix, iz), P = plan(s), m = P.R.M ? ` och ${MINI[P.mid].name} halvvägs` : '', r = REGLER[P.regel]; play('surr');
+    const v = o.v, i = VIRR.indexOf(v), g = this.virrVan(i); if (v.tva) { this.tvaUse(o, v, i, g); return; } let [ix, iz] = g ? [g.vh[1], g.vh[2]] : this.virrSlump(v); const L = g ? g.vh[3] : this.virrL(v), s = this.t.world.virrRuta(ix, iz), P = plan(s), m = P.R.M ? ` och ${MINI[P.mid].name} halvvägs` : '', r = REGLER[P.regel]; play('surr');
     const L2 = [g ? `${g.namn} är redan där nere, i ${grottNamn(s)}. Nivå ${L}.` : `Det viskar om ${grottNamn(s)}, ${STOR[s.stor]}. Nivå ${L}. Den här hålan har ingen gått i förut.`, `Där nere väntar ${MINI[s.b].name}${m}.${r ? ` Och en regel gäller: ${r[0]}. ${r[1]}.` : ''}`];
     this.hud.samtal(v.n, L2, null, [['Hoppa in', () => this.virrGa(i, ix, iz, L)], ['Inte nu', () => {}]]);
   },
@@ -75,12 +78,12 @@ export const Virr = {
     if (p.y > G.Y + 12.5 && !this.vant) { const t = this.vTrygg; if (t && t.G === G) this.stall(t.x, t.z, t.y + .05); else { const [x, y, z] = G.at(G.rum.A.r); this.stall(x + 2, z + 2, y + .05); } p.inv = 1; } else if (p.ground && this.rumNu && (this.vtT = (this.vtT || 0) - dt) < 0) { this.vtT = .5; if (!this.hits(p.x, p.y + .02, p.z, p.r, p.h)) this.vTrygg = { x: p.x, y: p.y, z: p.z, G }; for (const e of this.en) if (e.rum && !e.dead && !e.fj && e.y > G.Y + 12) { const R = G.rum[e.rum.split(':')[1]]; if (R) { [e.x, e.y, e.z] = G.at(R.r); e.vy = 0; } } }
     // två som hoppar in samtidigt hamnar hos samma håla
     if (this.nat && this.time - this.vIn < 7) { const g = this.virrVan(this.vh[0]); if (g && (g.vh[1] !== this.vh[1] || g.vh[2] !== this.vh[2]) && this.fore(g.pid, this.mig)) { this.virrGa(...g.vh); return; } }
-    const r = G.regel; if (r === 'kraft') { p.cd2 = Math.max(0, (p.cd2 || 0) - dt); p.cdU = Math.max(0, (p.cdU || 0) - dt); if (!p.dead) p.mp = Math.min(100, p.mp + dt * 4); } if (r === 'latt' && !p.ground && !p.climb && !p.glide && !p.dead) p.vy += dt * 13;
+    if (G.tv) this.tvTick(G, dt); const r = G.regel; if (r === 'kraft') { p.cd2 = Math.max(0, (p.cd2 || 0) - dt); p.cdU = Math.max(0, (p.cdU || 0) - dt); if (!p.dead) p.mp = Math.min(100, p.mp + dt * 4); } if (r === 'latt' && !p.ground && !p.climb && !p.glide && !p.dead) p.vy += dt * 13;
     if (r === 'brad' && !this.vant && !(G.k & BOSS)) { const f = this.vTid; this.vTid += dt; if (f < 420 && this.vTid >= 420) this.hud.toast('En minut kvar!'); if (f < 480 && this.vTid >= 480) { this.hud.toast('Tiden är ute. Extrakistan låste sig själv.'); play('no'); } }
   },
-  virrPort(o) { o.geo = propGeo.virring(); this.prop(o); o.lid = this.mesh(propGeo.virrskiva(), o.x, o.y + 2.87, o.z, 0); o.lid.scale.setScalar(.95); (this.vPort = (this.vPort || []).filter(q => this.props.includes(q))).push(o); return o; },
+  virrPort(o) { const tv = o.v && o.v.tva || this.G && this.G.tv, k = o.v && o.v.tva ? 1.35 : 1; o.geo = propGeo.virring(); o.sc = k; this.prop(o); o.lid = this.mesh(tv ? propGeo.tvaskiva() : propGeo.virrskiva(), o.x, o.y + 2.87 * k, o.z, 0); o.lid.scale.setScalar(.95 * k); (this.vPort = (this.vPort || []).filter(q => this.props.includes(q))).push(o); return o; },
   virrMal() { // vad som står i rutan uppe till vänster
-    const G = this.G, P = G.P, B = MINI[G.s.b], r = REGLER[G.regel], [bx, by, bz] = G.at(G.rum.B.r), kvar = Math.max(0, 480 - this.vTid | 0), sub = G.regel === 'brad' && !(G.k & BOSS) && kvar ? `Bråttom: ${kvar / 60 | 0}.${String(kvar % 60).padStart(2, '0')} kvar` : r ? r[0] + ': ' + r[1].toLowerCase() : `${G.n}, nivå ${G.L}`;
+    if (this.G.tv) return this.tvMal(this.G); const G = this.G, P = G.P, B = MINI[G.s.b], r = REGLER[G.regel], [bx, by, bz] = G.at(G.rum.B.r), kvar = Math.max(0, 480 - this.vTid | 0), sub = G.regel === 'brad' && !(G.k & BOSS) && kvar ? `Bråttom: ${kvar / 60 | 0}.${String(kvar % 60).padStart(2, '0')} kvar` : r ? r[0] + ': ' + r[1].toLowerCase() : `${G.n}, nivå ${G.L}`;
     if (G.k & BOSS) return { t: 'Klart! Hoppa ut när du vill', sub: G.n, x: bx, z: bz - 7, y: by + 6 }; if (G.k & DORR) return { t: `Besegra ${B.name}`, sub, x: bx, z: bz, y: by + 5 };
     if (P.R.M && !(G.k & MITT) && [...G.sett].some(k => P.L.some(l => l.a === k && l.b === 'M'))) { const [x, y, z] = G.at(G.rum.M.r); return { t: `Besegra ${MINI[P.mid].name}`, sub, x, z, y: y + 5 }; }
     if (G.k & NYCKEL) { const l = P.L.find(l => l.t === 'las'); return { t: 'Lås upp dörren', sub, ...(G.sett.has(l.a) ? { x: G.s.x + .5 + l.x, z: G.s.z + .5 + l.z, y: by + 5 } : {}) }; } return { t: 'Leta upp nyckeln', sub };
@@ -101,6 +104,7 @@ export const Virr = {
     else if (r.t === 'kopman') { sak({ kind: 'kbod', f: { id: 'k' + G.s.id, bod: 'Mullvaden Morgan', lyx: 1 }, x, y, z: z - 4.4, geo: propGeo.mullvad(), sc: 1.25, r: 4, label: 'Handla' }); }
   },
   virrFolk(G, R, r, x, y, z) { // monstren i virrhålens egna rum
+    if (r.typ || r.t === 'mote') { this.tvFolk(G, R, r, x, y, z); return; }
     const ring = (n, q, m = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + .8; this.halFi(G, R, x + Math.cos(a) * q, y, z + Math.sin(a) * q, i < m); } }, mer = this.natAntal + 1 >> 1;
     if (r.t === 'sal') { R.st = 1; ring(5 + mer, 8.5, 1); } else if (r.t === 'bro') { R.st = 1; for (const [a, b] of [[-6, -6], [6, 6], [6, -6], [0, 0]].slice(0, 3 + mer)) this.halFi(G, R, x + a, y, z + b); } else if (r.t === 'mork') { R.st = 1; ring(3 + mer, 3.6); }
     else if (r.t === 'mastare') { R.st = 1; const e = this.halFi(G, R, x, y, z - 1, 1); if (G.L > 7 && !e.dead && rnd() < .5 && e.mast < 2) { e.max = e.hp *= 1.5; } this.halFi(G, R, x - 3.4, y, z + 2.4); this.halFi(G, R, x + 3.4, y, z + 2.4); }
@@ -117,6 +121,7 @@ export const Virr = {
   },
   // En småboss i ett virrhål har fallit
   virrDod(e) {
+    if (e.G.s.tva) { this.tvaDod(e); return; }
     const s = this.s, G = (this.hal || []).find(q => q.s.id === e.G.s.id) || e.G, { x, z } = e, y = e.y + 2, L = this.natL(e.L), mitt = e.rk === 'M', st = G.s.stor; play('roar'); this.shake = .9; this.slow = 1; this.hud.boss(null); for (const q of this.en) if (q.add && !q.dead) this.kill(q); for (const h of this.hj) if (h.bos) h.t = 99; this.slapp(G);
     this.drop(makeItem(L + 1, s.cls, { s, luck: mitt ? 4 : 5 + st * 3 }), x, y, z); this.dropB(x, y, z); for (let i = 0; i < 9; i++) this.dropC('mynt', x, y, z, 4 + L);
     if (mitt) { this.setGro(G, MITT); for (const d of G.dorr) if (d.t === 'galler') this.oppna(d); this.hud.banner(e.T.name + ' är besegrad!', 'Gallret längre in åker upp'); return; }

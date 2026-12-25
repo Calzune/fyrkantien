@@ -18,6 +18,7 @@ export const KRAFT = {
   tid: 'När livet tar slut nästan helt vrids tiden tillbaka tre sekunder, en gång i minuten.', spegel: 'Din spegelbild kliver fram och slåss i fem sekunder varje gång du använder en förmåga.', termos: 'Livsdrycken värmer alla i närheten och gör er 30 % tåligare i 8 sekunder.',
   gris: 'Sparar 12 % av skadan du gör. Kullerbyttan slår sönder grisen och allt kommer ut på en gång.', duva: 'Kullerbyttan skrämmer upp tre duvor som hackar på monster.', syd: 'Du bär med dig ovädret: var fjärde sekund i strid slår blixten ner i ett monster.',
   raket: 'Kullerbyttan lämnar en brinnande gata efter sig.', nio: 'Räddar dig från att svimma, en gång var 90:e sekund.', magnet: 'Drar till sig byten långt bortifrån och ger 25 % fler mynt.', spok: 'När du slår ihjäl något följer dess spöke med och slåss åt dig i 8 sekunder.',
+  par: 'Nära en kompis slår du 15 % hårdare och tar 15 % mindre skada.', stopp: 'Står du still tar du 35 % mindre skada och kan inte knuffas bort.', ding: 'Var tionde träff ringer klockan: du och kompisar nära får tillbaka 5 % av livet, och monster omkring dig blir yra.',
 };
 // slot, kind (vapen), namn, kraft, utseende, rad under namnet, var det finns
 const U = (id, slot, kind, name, k, look, txt, from) => ({ id, slot, kind, name, k, look, txt, from });
@@ -68,6 +69,7 @@ export const UNIKA = [
   U('termo', 'rustning', null, 'Termosvästen', 'termos', 'eld', 'Håller kaffet varmt i sju dagar och dig i åtta sekunder.'), U('spagr', 'amulett', null, 'Spargrisen', 'gris', 'ros', 'Den som spar, den smäller.'), U('duvf', 'skor', null, 'Duvfötterna', 'duva', 'jarn', 'Kommer gratis med torget.'), U('sydv', 'hjalm', 'hatt', 'Sydvästen', 'syd', 'guld', 'Det finns inget dåligt väder, bara dåliga hattar.'),
   U('tank', 'hjalm', 'hatt', 'Tänkarhatten', 'snal', 'natt', 'Den tänker. Du har den bara på dig.'), U('spokh', 'hjalm', 'horn', 'Spökhornen', 'spok', 'is', 'Bu, fast på riktigt.'), U('igel', 'rustning', null, 'Igelkottsvästen', 'igel', 'rot', 'Kramar undanbedes.'), U('box', 'handskar', null, 'Boxhandskarna', 'box', 'ros', 'Pling pling, första ronden.'),
   U('studs', 'skor', null, 'Studsskorna', 'studs', 'ros', 'Gummi från en mycket glad gummiko.'), U('raket', 'skor', null, 'Raketsockorna', 'raket', 'eld', 'Ett par. Det andra paret hittas i nästa by.'), U('nio', 'amulett', null, 'Nionde livet', 'nio', 'natt', 'Katten vill ha tillbaka det.'), U('magn', 'amulett', null, 'Kylskåpsmagneten', 'magnet', 'ros', 'Souvenir från Halmbo.'),
+  U('varsk', 'skor', null, 'Var sin sko', 'par', 'ros', 'Du har den högra. Den vänstra har någon annan.', 'portvakten'), U('dstop', 'handskar', null, 'Dörrstoppen', 'stopp', 'rot', 'Du ska ingenstans. Det ska inte de heller.', 'portvakten'), U('dklok', 'amulett', null, 'Dörrklockan', 'ding', 'guld', 'Pling plong. Det är till dig.', 'portvakten'),
   ...UNIKA2, ...UNIKA3,
 ];
 export const UNIK = Object.fromEntries(UNIKA.map(u => [u.id, u]));
