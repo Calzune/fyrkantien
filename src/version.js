@@ -1,5 +1,11 @@
 // Alla nyheter, nyast först. Lägg nästa version överst, då byter spelet nummer av sig självt
 export const NYHETER = [
+  ['7.3.2', 'Helskärm, namn och en städad lista', [
+    ['Helskärm.', 'Telefonen går till helskärm vid första trycket, och igen om den försvinner. Vill du inte ha det stänger du av det under Meny. Får webbläsarens rader ändå vara kvar ryms allt på den låga skärmen.'],
+    ['Ge figuren ett namn.', 'Namnet väljer du där du skapar figuren. Varje figur har sitt eget, och det går att byta under Vänner.'],
+    ['Listan städar sig själv.', 'Under Vänner står bara de som är inne nu. Den som lägger undan telefonen i två minuter går hem, och kommer tillbaka av sig själv när telefonen är framme igen.'],
+    ['En flik åt gången.', 'Öppnar du länken på nytt tar den nya fliken över. Förut var du med flera gånger, och flikarna kunde spara över varandra.'],
+  ]],
   ['7.3.1', 'Alla nyheter i en lista', [
     ['Har du missat något?', 'Här finns allt nytt sedan 5.2. Det som har kommit sedan du sist tittade är märkt med Nytt för dig.'],
   ]],
