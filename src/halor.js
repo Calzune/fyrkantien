@@ -1,7 +1,9 @@
 // Grottorna: dörrar, nycklar, fällor, bakhåll och småbossar. Ritningen finns i grottor.js. Blandas in i Game.
 import { MODELS, propGeo } from './models.js';
 import './saker.js';
-import { plan, rumI, grottNamn, grottSkylt, GROTTOR } from './grottor.js';
+import { plan, rumI, grottNamn, grottSkylt, kors, GROTTOR } from './grottor.js';
+import { MINI2 } from './smabossar.js';
+import { DJUP } from './world.js';
 import { HALFOLK } from './faror.js';
 import { play } from './audio.js';
 import { makeItem } from './items.js';
@@ -9,13 +11,15 @@ import { UPP } from './folk.js';
 const PI = Math.PI, rnd = Math.random, fl = Math.floor, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
 // Vad som är klart i en grotta sparas som ett tal: 1 nyckel, 2 dörr, 4 boss, 8 lönnrum
-export const NYCKEL = 1, DORR = 2, BOSS = 4, LONN = 8;
+// I virrhålen också 16 för mellanbossen och 32 och 64 för fler lönnrum
+export const NYCKEL = 1, DORR = 2, BOSS = 4, LONN = 8, MITT = 16;
 export const MINI = [
   { id: 'storkotten', name: 'Storkotten', hp: 40, dmg: 1.6, r: 1.7, h: 5, sp: 3, col: '#a8743f', add: 'kottjon', tip: 'Den rullar in i väggen och blir yr. Då är det din tur.', arg: ['Storkotten skakar på barren!', 'Storkotten är riktigt spetsig nu!'] },
   { id: 'drottning', name: 'Drottning Surr', hp: 44, dmg: 1.5, r: 1.6, h: 4, sp: 4.4, col: '#ffd23c', add: 'surrfia', tip: 'Kliv ur strecken när hon dyker. Hon måste vila sedan.', arg: ['Drottningen ringer i klockan!', 'Nu surrar det på allvar!'] },
   { id: 'overkylare', name: 'Överkylaren', hp: 50, dmg: 1.6, r: 1.7, h: 5.4, sp: 2.4, col: '#dfe9f2', add: 'frusling', tip: 'Hoppa över frostvågorna. Stäng dörren när den öppnas.', arg: ['Överkylaren sänker till minus fyrtio!', 'Någon har rört termostaten!'] },
   { id: 'farao', name: 'Farao Skramlotep', hp: 50, dmg: 1.6, r: 1.4, h: 5, sp: 2.8, col: '#ffcf3c', add: 'skramlare', tip: 'Hoppa över strålarna. Rör dig när golvet lyser.', arg: ['Faraon väcker sin personal!', 'Faraon är mycket torr nu!'] },
   { id: 'mogel', name: 'Professor Mögel', hp: 56, dmg: 1.6, r: 1.7, h: 4.6, sp: 2.8, col: '#c07af0', add: 'slemkub', tip: 'Stå inte i experimenten. Slå när han har tappat flaskan.', arg: ['”Nu blir det prov!”', '”Underkänd! Allihop!”'] },
+  ...MINI2,
 ];
 
 
@@ -25,33 +29,35 @@ export const Halor = {
   gro(id) { return (this.s.gro = this.s.gro || {})[id] || 0; },
   setGro(G, b, nat) { if (this.nat && !nat) this.natUt(['gro', G.s.id, b]); const g = this.s.gro = this.s.gro || {}; g[G.s.id] = G.k = (g[G.s.id] || 0) | b; this.persist(); },
   bort(o) { if (!o) return; if (o.m) this.scene.remove(o.m); if (o.lid) this.scene.remove(o.lid); const i = this.props.indexOf(o); if (i >= 0) this.props.splice(i, 1); },
-  halRensa(allt) { for (const G of [...(this.hal || [])]) if (allt || Math.hypot(G.s.x - this.p.x, G.s.z - this.p.z) > 128) this.halSlut(G); if (allt) { this.cave = 0; this.G = null; this.rumNu = null; this.tmpRest = null; } },
+  halRensa(allt) { for (const G of [...(this.hal || [])]) if (allt || (G.s.virr ? this.p.z < DJUP - 400 : Math.hypot(G.s.x - this.p.x, G.s.z - this.p.z) > 128)) this.halSlut(G); if (allt) { this.cave = 0; this.G = null; this.rumNu = null; this.tmpRest = null; } },
   halSlut(G) {
     for (const d of G.dorr) { this.scene.remove(d.m); this.boxBort(d); } for (const o of G.sak) this.bort(o); for (const f of G.fallor) for (const m of f.m) this.scene.remove(m);
     for (let i = this.en.length - 1; i >= 0; i--) { const e = this.en[i]; if (e.rum && e.rum.startsWith(G.s.id + ':')) { this.scene.remove(e.a.root); if (e.hm) this.scene.remove(e.hm.root); this.en.splice(i, 1); if (this.boss === e) { this.boss = null; this.hud.boss(null); } } }
-    this.placed.delete('g' + G.s.id); this.hal.splice(this.hal.indexOf(G), 1); if (this.G === G) this.G = null; if (this.tmpRest && this.tmpRest.G === G) this.tmpRest = null;
+    if (this.boss && this.boss.sid === G.s.id) { this.boss = null; this.hud.boss(null); } this.placed.delete('g' + G.s.id); this.hal.splice(this.hal.indexOf(G), 1); if (this.G === G) this.G = null; if (this.tmpRest && this.tmpRest.G === G) this.tmpRest = null;
   },
   boxBort(d) { const a = this.t.dorr, i = a.indexOf(d.box); if (i >= 0) a.splice(i, 1); },
 
   // ---- inredning ----
   halPlats(s) {
-    for (const [a, b] of [[-34, -34], [34, -34], [-34, 34], [34, 34], [0, 60]]) if (!this.t.ready(fl(s.x + a), fl(s.z + b))) { this.placed.delete('g' + s.id); return; }
-    const P = plan(s), L = s.L || Math.max(3, this.t.world.regionLevel(s.x, s.z) + 1), G = { s, P, L, Y: s.y + 1, k: this.gro(s.id), dorr: [], sak: [], fallor: [], rum: {}, n: grottNamn(s), sett: new Set() }; (this.hal = this.hal || []).push(G); if (this.nat) this.natUt(['hal?', s.id]);
+    const V = s.virr; if (!V) for (const [a, b] of [[-34, -34], [34, -34], [-34, 34], [34, 34], [0, 60]]) if (!this.t.ready(fl(s.x + a), fl(s.z + b))) { this.placed.delete('g' + s.id); return; }
+    const P = plan(s), L = s.L || Math.max(3, this.t.world.regionLevel(s.x, s.z) + 1), G = { s, P, L, Y: s.y + 1, k: this.gro(s.id), dorr: [], sak: [], fallor: [], rum: {}, n: grottNamn(s), sett: new Set(), regel: P.regel, cid: (t, k) => V ? s.id + '.' + t + k : s.id + t }; (this.hal = this.hal || []).push(G); if (this.nat) this.natUt(['hal?', s.id]);
     const X = s.x + .5, Z = s.z + .5, at = (r, a = 0, b = 0) => [X + r.x + a, G.Y, Z + r.z + b], sak = o => { G.sak.push(this.prop(o)); return o; }; G.at = at; G.saka = sak;
-    for (const l of P.L) if (l.t) { if (l.t === 'las' && !(G.k & DORR)) this.dorr(G, l, 'las'); if (l.t === 'galler' && !(G.k & BOSS)) this.dorr(G, l, 'galler'); if (l.t === 'spricka' && !(G.k & LONN)) this.dorr(G, l, 'spricka'); }
-    const ex = P.inx; sak({ kind: 'skylt', x: X + ex + 3.4, y: G.Y, z: Z + 51, yaw: -.3, geo: propGeo.skylt(), sc: .8, r: 2.6, label: 'Läs skylten', text: [G.n, ...grottSkylt(s)] });
+    for (const l of P.L) if (l.t) { if (l.t === 'las' && !(G.k & DORR)) this.dorr(G, l, 'las'); if (l.t === 'galler' && !(G.k & (l.bit || BOSS))) this.dorr(G, l, 'galler'); if (l.t === 'spricka' && !(G.k & (l.bit || LONN))) this.dorr(G, l, 'spricka'); }
+    const ex = P.inx; if (!V) sak({ kind: 'skylt', x: X + ex + 3.4, y: G.Y, z: Z + 51, yaw: -.3, geo: propGeo.skylt(), sc: .8, r: 2.6, label: 'Läs skylten', text: [G.n, ...grottSkylt(s)] });
     for (const r of P.rum) {
       const R = G.rum[r.k] = { r, id: s.id + ':' + r.k, st: 0 }, [x, y, z] = at(r);
-      if (r.t === 'spikar') { const m = [], kors = r.k === 'E'; for (const k of [-4, -1, 2, 5]) { const o = this.mesh(propGeo.spikar(), kors ? x - .5 + k : x, y - 1.3, kors ? z : z - .5 + k, kors ? PI / 2 : 0); m.push(o); } G.fallor.push({ t: 'spikar', r, m, kors, x, y, z }); }
-      else if (r.t === 'kula') { const m = [this.mesh(propGeo.stenkula(), x, y + 1, z), this.mesh(propGeo.stenkula(), x, y + 1, z)]; G.fallor.push({ t: 'kula', r, m, kors: r.k === 'E', x, y, z }); }
-      else if (r.t === 'lava') G.fallor.push({ t: 'lava', r, m: [], x, y, z });
+      if (r.t === 'spikar') { const m = [], K = kors(r); for (const k of [-4, -1, 2, 5]) { const o = this.mesh(propGeo.spikar(), K ? x - .5 + k : x, y - 1.3, K ? z : z - .5 + k, K ? PI / 2 : 0); m.push(o); } G.fallor.push({ t: 'spikar', r, m, kors: K, x, y, z }); }
+      else if (r.t === 'kula') { const m = [this.mesh(propGeo.stenkula(), x, y + 1, z), this.mesh(propGeo.stenkula(), x, y + 1, z)]; G.fallor.push({ t: 'kula', r, m, kors: kors(r), x, y, z }); }
+      else if (r.t === 'pil') { const m = [0, 1, 2, 3].map(() => { const o = this.mesh(propGeo.pil('#e8404a'), x, y - 9, z); o.scale.setScalar(1.5); return o; }); G.fallor.push({ t: 'pil', r, m, kors: kors(r), x, y, z }); }
+      else if (r.t === 'lava' || r.t === 'bro') G.fallor.push({ t: 'lava', r, m: [], x, y, z });
       else if (r.t === 'nyckel' && !(G.k & NYCKEL)) { sak({ kind: 'nyckel', G, R, x, y: y + .9, z, geo: propGeo.nyckel(), sc: 1.3, r: 2.4, label: 'Ta nyckeln', snurr: 1 }); }
       else if (r.t === 'vila') sak({ kind: 'vila', off: 1, x, y, z, G, r: 3.4, label: '' });
-      else if (r.t === 'gata' && !this.s.open.includes(s.id + 't')) this.tonGata({ id: s.id + 't', x, y, z, q: 4.5, n: 3 + (L > 10 ? 1 : 0), L, sak, rar: 2 });
-      else if (r.t === 'gata') this.chest(s.id + 't', x, y, z, 2, { L });
-      else if (r.t === 'skatt') { this.chest(s.id + 's', x, y, z + 2, 3, { L: L + 1, yaw: PI }); if (!this.s.open.includes(s.id + 's')) for (const [a, b] of [[-3, -1], [3, 1], [-2, 3]]) this.dropC('mynt', x + a, y + 1, z + b, 5 + L * 2); }
-      if (r.t === 'lava' || r.t === 'spikar' || r.t === 'kula') { const a = r.k === 'E' ? 0 : 5; this.chest(s.id + r.k, x + (r.x < 0 ? -5 : 5) * (a ? 1 : 0), y, z + (a ? 5 : -5.6), 1, { L, yaw: a ? PI : 0 }); }
+      else if (r.t === 'gata' && !this.s.open.includes(G.cid('t', r.k))) this.tonGata({ id: G.cid('t', r.k), x, y, z, q: 4.5, n: 3 + (L > 10 ? 1 : 0), L, sak, rar: 2 });
+      else if (r.t === 'gata') this.chest(G.cid('t', r.k), x, y, z, 2, { L });
+      else if (r.t === 'skatt') { const c = G.cid('s', r.k); this.chest(c, x, y, z + 2, V ? 2 : 3, { L: L + 1, yaw: PI }); if (!this.s.open.includes(c)) for (const [a, b] of [[-3, -1], [3, 1], [-2, 3]]) this.dropC('mynt', x + a, y + 1, z + b, 5 + L * 2); }
+      if (V) this.virrRum(G, R, r, x, y, z, sak); else if (r.t === 'lava' || r.t === 'spikar' || r.t === 'kula') { const a = r.k === 'E' ? 0 : 5; this.chest(s.id + r.k, x + (r.x < 0 ? -5 : 5) * (a ? 1 : 0), y, z + (a ? 5 : -5.6), 1, { L, yaw: a ? PI : 0 }); }
     }
+    if (V) this.virrInred(G, sak);
   },
   dorr(G, l, t) {
     const s = G.s, b = s.b, th = t === 'spricka' ? 1 : 0, x = s.x + l.x, z = s.z + l.z, m = this.mesh(t === 'las' ? propGeo.dorr(b) : t === 'spricka' ? propGeo.spricka(b) : propGeo.galler(), x + .5, G.Y, z + .5, l.ax ? 0 : PI / 2);
@@ -70,7 +76,7 @@ export const Halor = {
   krossa(x, y, z, r) { // slag mot spruckna väggar
     if (!this.hal) return; for (const G of this.hal) for (const d of G.dorr) if (d.t === 'spricka' && !d.opp && Math.hypot(d.x - x, d.z - z) < r + 2.4 && y < G.Y + 6) {
       if (d.nasta > this.time) continue; d.nasta = this.time + .22; d.hp--; play('slam', .1); this.shake = Math.max(this.shake, .25); this.burst(d.x, G.Y + 2, d.z, 14, '#8d9198', 6, { s: .3, w: 3 });
-      if (d.hp <= 0) { d.opp = 1; d.u = 2; this.boxBort(d); this.scene.remove(d.m); this.burst(d.x, G.Y + 2, d.z, 50, '#8d9198', 9, { s: .45, w: 4, t: 1 }); play('boom'); play('rare'); this.shake = .7; this.setGro(G, LONN); this.hud.banner('Ett lönnrum!', 'Det syntes knappt'); }
+      if (d.hp <= 0) { d.opp = 1; d.u = 2; this.boxBort(d); this.scene.remove(d.m); this.burst(d.x, G.Y + 2, d.z, 50, '#8d9198', 9, { s: .45, w: 4, t: 1 }); play('boom'); play('rare'); this.shake = .7; this.setGro(G, d.l.bit || LONN); this.hud.banner('Ett lönnrum!', 'Det syntes knappt'); }
     }
   },
   dorrUse(o) {
@@ -83,9 +89,9 @@ export const Halor = {
   vagTick(G, R, dt) { // den som leder bakhållet skickar in vågorna
     R.w -= dt; if (R.w > 0 || R.nu && this.lever(R)) return; if (R.nu < R.v) { R.w = .8; this.vagKom(G, R); } else { if (this.nat) this.natUt(['klar', G.s.id, R.r.k]); this.vagKlar(G, R); }
   },
-  vagKlar(G, R) { const [x, y, z] = G.at(R.r); R.st = 3; this.slapp(G); play('level'); if (R.kista) { this.burst(x, y + .8, z, 24, '#ffe27a', 5, { e: 1 }); this.chest(G.s.id + 'h', x, y, z, 1, { L: G.L }); } },
+  vagKlar(G, R) { const [x, y, z] = G.at(R.r); R.st = 3; this.slapp(G); play('level'); if (R.kista) { this.burst(x, y + .8, z, 24, '#ffe27a', 5, { e: 1 }); this.chest(G.cid('h', R.r.k), x, y, z, 1, { L: G.L }); } },
   vagKom(G, R) { const n = 3 + (G.L > 9 ? 1 : 0), [x, y, z] = G.at(R.r); R.nu++; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(), X = x + Math.cos(a) * 4.3, Z = z + Math.sin(a) * 4.3; this.burst(X, y + .6, Z, 16, '#b98aff', 4, { e: 1 }); this.halFi(G, R, X, y, Z, i === 0 && R.nu === R.v && G.L > 4, 1); } play('surr'); },
-  halFi(G, R, x, y, z, mast, arg) { const F = HALFOLK[G.s.b], e = this.spawn(F[rnd() * F.length | 0], x, z, Math.max(1, G.L + (rnd() * 2 | 0) - 1), { y, b: G.s.b, noDe: 1, rum: R.id, plats: arg ? undefined : R.id + ':' + (R.nr = (R.nr || 0) + 1) }); if (mast) this.mast(e, 1); if (arg) { e.st = 'chase'; e.agro = 1; e.t = 0; e.cd = .6 + rnd(); } return e; },
+  halFi(G, R, x, y, z, mast, arg) { const F = HALFOLK[G.s.b], e = this.spawn(F[rnd() * F.length | 0], x, z, Math.max(1, G.L + (rnd() * 2 | 0) - 1), { y, b: G.s.b, noDe: 1, rum: R.id, plats: arg ? undefined : R.id + ':' + (R.nr = (R.nr || 0) + 1) }); if (G.regel === 'stor') { e.max = e.hp *= 1.5; e.dmk = 1.15; e.a.root.scale.multiplyScalar(1.35); e.r *= 1.2; e.h *= 1.35; } if (!mast && G.regel === 'mast' && rnd() < .3) mast = 1; if (mast) this.mast(e, 1); if (arg) { e.st = 'chase'; e.agro = 1; e.t = 0; e.cd = .6 + rnd(); } return e; },
   mimik(G, R, x, y, z, yaw, r) { const c = G.saka({ kind: 'mimik', G, R, x, y, z, yaw, rar: r, geo: propGeo.kista(r), r: 2.2, label: 'Öppna kistan' }); c.lid = this.mesh(propGeo.lock(r), x - Math.sin(yaw) * .45, y + .63, z - Math.cos(yaw) * .45, yaw); return c; },
   mimikUse(o) { const { x, y, z, G, R } = o; this.bort(o); const e = this.spawn('bitkista', x, z, G.L + 1, { y, noDe: 1, rum: R && R.id, b: o.rar, st: 'chase', agro: 1, cd: .7 }); e.yaw = Math.atan2(this.p.x - x, this.p.z - z); play('bite'); play('roar'); this.shake = .4; this.hud.num(x, y + 2, z, 'HAPS!', 'alert'); this.burst(x, y + .8, z, 20, '#a5733f', 6); },
   lever(R) { return this.en.some(e => e.rum === R.id && !e.dead); },
@@ -95,35 +101,37 @@ export const Halor = {
     const p = this.p; if (!this.hal || !this.hal.length) { this.cave = Math.max(0, (this.cave || 0) - dt * 2); this.rumNu = null; this.G = null; return; }
     let inne = 0, G0 = null, rum = null;
     for (const G of this.hal) {
-      const s = G.s, dx = p.x - s.x - .5, dz = p.z - s.z - .5; if (Math.hypot(dx, dz) > 84) continue; this.dorrTick(G, dt);
+      const s = G.s, dx = p.x - s.x - .5, dz = p.z - s.z - .5; if (s.virr) { this.dorrTick(G, dt); const r = rumI(s, p.x, p.z); if (r) rum = G.rum[r.k]; G0 = G; inne = 1; this.fallTick(G, dt); continue; } if (Math.hypot(dx, dz) > 84) continue; this.dorrTick(G, dt);
       if (p.y < G.Y + 11 && p.y > G.Y - 2.5) { const r = rumI(s, p.x, p.z); if (r) { rum = G.rum[r.k]; G0 = G; inne = 1; } else if (Math.abs(dx) < 41 && Math.abs(dz) < 40 && this.roof(p)) { inne = 1; G0 = G; } else if (Math.abs(dx - G.P.inx) < 3.2 && dz > 30 && dz < 47) { inne = clamp((47 - dz) / 12, 0, 1); G0 = G; } }
       if (Math.hypot(dx, dz) < 62) this.fallTick(G, dt);
     }
-    for (const G of this.hal) if (G.bom) { const B = G.rum[G.bomR.split(':')[1]], van = this.nat && this.vanI(G.bomR); if (B.st === 2 && (rum === B || van)) { if (van) this.valjLed(B, rum === B, dt); if (!this.nat || B.led === this.mig) this.vagTick(G, B, dt); if (!G.bom) continue; } if (rum && rum.id === G.bomR || van) G.bomT = 0; else if ((G.bomT += dt) > 1.5) { const R = G.rum[G.bomR.split(':')[1]]; this.slapp(G); if (R.st === 2) R.st = 0; for (const e of this.en) if (e.rum === R.id && !e.boss && !e.dead && !e.fj) { e.hp = 0; e.dead = .5; } if (this.boss && this.boss.mini && !this.boss.sleep && !this.boss.dead) this.bossReset(); } }
+    for (const G of this.hal) if (G.bom) { const B = G.rum[G.bomR.split(':')[1]], van = this.nat && this.vanI(G.bomR); if (B.st === 2 && (rum === B || van)) { if (van) this.valjLed(B, rum === B, dt); if (!this.nat || B.led === this.mig) this.vagTick(G, B, dt); if (!G.bom) continue; } if (rum && rum.id === G.bomR || van || Math.max(Math.abs(p.x - G.s.x - .5 - B.r.x), Math.abs(p.z - G.s.z - .5 - B.r.z)) < B.r.h + 2.6 && Math.abs(p.y - G.Y) < 14) G.bomT = 0; else if ((G.bomT += dt) > 1.5) { const R = G.rum[G.bomR.split(':')[1]]; this.slapp(G); if (R.st === 2) R.st = 0; for (const e of this.en) if (e.rum === R.id && !e.boss && !e.dead && !e.fj) { e.hp = 0; e.dead = .5; } if (this.boss && this.boss.mini && !this.boss.sleep && !this.boss.dead) this.bossReset(); } }
     this.cave = (this.cave || 0) + clamp(inne - (this.cave || 0), -dt * 2.2, dt * 2.2); this.G = G0; this.rumNu = rum ? rum.id : null; if (!G0) return; const G = G0;
-    if (rum && !G.sett.has(rum.r.k)) { G.sett.add(rum.r.k); if (rum.r.k === 'A' && !(G.k & BOSS)) { this.s.sett.grotta || this.later(1, () => this.hud.toast('Leta upp nyckeln. Spruckna väggar går att slå sönder.')); this.s.sett.grotta = 1; } }
+    if (rum && !G.sett.has(rum.r.k)) { G.sett.add(rum.r.k); if (rum.r.k === 'A' && !(G.k & BOSS) && !G.s.virr) { this.s.sett.grotta || this.later(1, () => this.hud.toast('Leta upp nyckeln. Spruckna väggar går att slå sönder.')); this.s.sett.grotta = 1; } }
     // monster dyker upp i rummen man närmar sig
     for (const k in G.rum) { const R = G.rum[k], r = R.r, [x, y, z] = G.at(r); if (R.st || Math.hypot(p.x - x, p.z - z) > 25) continue; if (this.nat && r.t !== 'horde' && r.t !== 'boss') this.natUt(['rum', G.s.id, k]);
       if (r.t === 'strid') { R.st = 1; const n = 3 + (G.L > 7 ? 1 : 0); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + .8; this.halFi(G, R, x + Math.cos(a) * 3.6, y, z + Math.sin(a) * 3.6); } }
       else if (r.t === 'nyckel') { R.st = 1; if (!(G.k & NYCKEL)) { this.halFi(G, R, x - 3.5, y, z + 1, G.L > 3); this.halFi(G, R, x + 3.5, y, z + 1); } }
-      else if (r.t === 'gata' || r.t === 'kula' || r.t === 'spikar') { R.st = 1; if (rnd() < .6) this.halFi(G, R, x + 4 * Math.sign(rnd() - .5), y, z + 1); }
+      else if (r.t === 'gata' || r.t === 'kula' || r.t === 'spikar' || r.t === 'pil') { R.st = 1; if (rnd() < .6) this.halFi(G, R, x + 4 * Math.sign(rnd() - .5), y, z + 1); }
       else if (r.t === 'lava') { R.st = 1; for (const q of [-1, 1]) this.spawn(G.s.b === 2 ? 'frusling' : 'surrfia', x + q * 3.6, z - 4.4, G.L, { y: y + .5, b: G.s.b, noDe: 1, rum: R.id, plats: R.id + ':' + q }); }
-      else if (r.t === 'skatt') { if (G.k & LONN && !this.s.open.includes(G.s.id + 's')) { R.st = 1; this.mimik(G, R, x - 3.4, y, z + 3, PI * .8, 2); } } }
+      else if (r.t === 'skatt') { const l = G.P.L.find(l => l.b === k || l.a === k); if (G.k & (l && l.bit || LONN) && !this.s.open.includes(G.cid('s', k))) { R.st = 1; if (!G.s.virr || rnd() < .5) this.mimik(G, R, x - 3.4, y, z + 3, PI * .8, 2); } } else if (G.s.virr) this.virrFolk(G, R, r, x, y, z); }
     if (rum) {
       const r = rum.r, [x, y, z] = G.at(r), mitt = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) < r.h - 1.4;
-      if (r.t === 'horde' && !rum.st && mitt && !p.dead) { if (this.s.open.includes(G.s.id + 'h')) { rum.st = 3; this.chest(G.s.id + 'h', x, y, z, 1, {}); } else { this.hud.banner('Bakhåll!', 'Gångarna stängs'); this.bakhall(G, rum, 2, 1); } }
-      if (r.t === 'vila' && Math.hypot(p.x - x, p.z - z) < 3.2 && (!this.tmpRest || this.tmpRest.G !== G)) { this.tmpRest = { x: x + 1.6, y, z: z + 1.6, n: 'elden i ' + G.n, G }; if (this.s.pot < 3) { this.s.pot = 3; } play('heal'); this.hud.toast('Elden värmer. Svimmar du här inne vaknar du vid den.'); }
+      if (r.t === 'horde' && !rum.st && mitt && !p.dead) { const c = G.cid('h', r.k); if (this.s.open.includes(c)) { rum.st = 3; this.chest(c, x, y, z, 1, {}); } else { this.hud.banner('Bakhåll!', 'Gångarna stängs'); this.bakhall(G, rum, 2, 1); } }
+      if (r.t === 'vila' && Math.hypot(p.x - x, p.z - z) < 3.2 && (!this.tmpRest || this.tmpRest.G !== G || !this.tmpRest.eld)) { this.tmpRest = { eld: 1, x: x + 1.6, y, z: z + 1.6, n: 'elden i ' + G.n, G }; if (this.s.pot < 3) { this.s.pot = 3; } play('heal'); this.hud.toast('Elden värmer. Svimmar du här inne vaknar du vid den.'); }
       if (r.t === 'boss') this.halBoss(G, rum, mitt);
       if (p.dead && G.bom && !(this.nat && this.vanI(rum.id))) { this.slapp(G); for (const e of this.en) if (e.rum === rum.id && !e.boss && !e.fj) { e.hp = 0; e.dead = .5; } if (rum.st === 2) rum.st = 0; }
     }
+    if (G.P.mid !== undefined && G.rum.M && !(G.k & MITT)) { if (!(this.boss && this.boss.mini) && this.cave > .8) this.miniKom(G, 0, 'M'); return; } if (G.s.virr && G.k & BOSS) return;
     if (!(this.boss && this.boss.mini) && G.k & DORR && this.cave > .8 && !((this.halBack || {})[G.s.id] > this.time)) this.miniKom(G);
   },
   fallTick(G, dt) {
     const p = this.p, t = this.time; for (const f of G.fallor) {
-      const dx = p.x - f.x, dz = p.z - f.z, i0 = Math.max(Math.abs(dx), Math.abs(dz)) < 7 && Math.abs(p.y - f.y) < 4, dm = this.eDmg(G.L);
+      const dx = p.x - f.x, dz = p.z - f.z; if (Math.abs(dx) + Math.abs(dz) > 60) continue; const i0 = Math.max(Math.abs(dx), Math.abs(dz)) < f.r.h + 1 && Math.abs(p.y - f.y) < 4, dm = this.eDmg(G.L);
       if (f.t === 'spikar') f.m.forEach((m, i) => { const u = (t / 2.7 + i * .25) % 1, h = u < .12 ? .25 : u < .2 ? .25 + (u - .12) * 12 : u < .52 ? 1.2 : Math.max(0, 1.2 - (u - .52) * 10); m.position.y = f.y - 1.3 + h; if (i0 && u > .17 && u < .5) { const q = (f.kors ? dx : dz) + .5 - [-4, -1, 2, 5][i]; if (Math.abs(q) < 1.15 && Math.abs(f.kors ? dz : dx) < 5.6 && p.y < f.y + .8) this.hurt(dm * .8, null, { L: G.L }); } if (i0 && u > .12 && u < .16 && !f['s' + i]) { f['s' + i] = 1; play('swing', .2); } if (u > .6) f['s' + i] = 0; });
       else if (f.t === 'kula') f.m.forEach((m, i) => { const T = 11, u = (t * 6.6 + i * 7) % (T * 2), q = u < T ? u - T / 2 : T * 1.5 - u, k = i ? 3.5 : -3.5, x = f.kors ? f.x + k : f.x + q, z = f.kors ? f.z + q : f.z + k; m.position.set(x, f.y + 1, z); if (f.kors) m.rotation.x = q; else m.rotation.z = -q; if (i0) { if (rnd() < dt * 8) this.burst(x, f.y + .2, z, 1, '#b9bcc4', 2); const d = Math.hypot(p.x - x, p.z - z); if (d < 1.35 && p.y < f.y + 1.9 && this.hurt(dm * .9, null, { L: G.L }) !== 'dodge') { p.vx = (p.x - x) / (d || 1) * 13; p.vz = (p.z - z) / (d || 1) * 13; p.vy = 5; } } });
-      else if (f.t === 'lava' && i0 && p.y < f.y - .55 && !p.dead) { f.n = (f.n || 0) - dt; if (rnd() < dt * 20) this.burst(p.x, p.y + .2, p.z, 1, LIQ[G.s.b], 3, { e: 1 }); if (f.n <= 0) { f.n = .65; this.hurt(this.st.hp * .1, null, { fall: 'het' }); if (G.s.b === 1 || G.s.b === 0) p.kall = 1; else p.vy = 9.5; } }
+      else if (f.t === 'pil') f.m.forEach((m, i) => { const u = (t / 2.6 + (i & 1) * .5 + (i >> 1) * .12) % 1, k = [-4, -1, 2, 5][i], a = i & 1 ? 1 : -1; if (u > .72 && u < .75 && !f['s' + i]) { f['s' + i] = 1; this.burst(f.kors ? f.x + k : f.x - a * 5.4, f.y + 1.1, f.kors ? f.z - a * 5.4 : f.z + k, 5, '#ffcf3c', 2, { e: 1 }); } if (u < .06) { if (f['s' + i] === 1 && i0) play('shot', .3); f['s' + i] = 0; } const g = u < .3 ? (u / .3 * 11.6 - 5.8) * a : 0, x = f.kors ? f.x + k : f.x + g, z = f.kors ? f.z + g : f.z + k; m.visible = u < .3; m.position.set(x, f.y + 1.1, z); m.rotation.y = f.kors ? (a > 0 ? 0 : PI) : a * PI / 2; if (m.visible && i0 && Math.hypot(p.x - x, p.z - z) < .75 && p.y < f.y + 1.6 && p.y > f.y - 1) this.hurt(dm * .7, null, { L: G.L }); });
+      else if ((f.t === 'lava') && i0 && p.y < f.y - .55 && !p.dead) { f.n = (f.n || 0) - dt; if (rnd() < dt * 20) this.burst(p.x, p.y + .2, p.z, 1, LIQ[G.s.b], 3, { e: 1 }); if (f.n <= 0) { f.n = .65; this.hurt(this.st.hp * .1, null, { fall: 'het' }); if (![2, 3, 7].includes(G.s.b) || f.r.t === 'bro' && G.s.b === 4) p.kall = 1; else p.vy = 9.5; } }
     }
   },
   tonGata(o) { // Härma tonerna. Används också av de sjungande stenarna ute i världen
@@ -135,14 +143,14 @@ export const Halor = {
   tonSvar(o) { const g = o.g; if (g.klar || g.st === 'spelar') return; this.tonLjus(o); if (g.st !== 'svar') { this.hud.toast('Ställ dig i mitten och lyssna först.'); return; } if (g.seq[g.i] !== o.i) { g.st = 'vila'; play('no'); this.hud.toast(['Falskt! Stenen ryser.', 'Nästan. Fast inte alls.', 'Det där var jazz. Lyssna igen.'][rnd() * 3 | 0]); return; } if (++g.i === g.n) { g.klar = 1; for (const k of g.k) k.off = 1; g.c.off = 1; play('legend'); this.fx(0, g.x, g.y + .1, g.z, 6, '#fff6c8', .8); this.hud.banner('Rent spelat!', 'Kristallerna bugar'); this.later(.6, () => this.chest(g.id, g.x, g.y, g.z, g.rar, { L: g.L })); if (g.fin) g.fin(); } },
 
   // ---- småbossarna ----
-  miniKom(G, L0) {
+  miniKom(G, L0, rk = 'B') { // rk: rummet. I stora virrhål står en annan småboss i vägen halvvägs
     if (this.boss) { if (!this.boss.sleep) return; const b = this.boss; this.scene.remove(b.a.root); this.en.splice(this.en.indexOf(b), 1); this.boss = null; }
-    const B = MINI[G.s.b], id = B.id, R = G.rum.B, [x, y, z] = G.at(R.r), L = L0 || (G.k & BOSS ? Math.max(G.L, Math.min(this.s.level, G.L + 8)) : G.L + 1), m = this.eHp(L) * B.hp * (.8 + .2 * Math.min(1, L / 10)), a = MODELS[id](); this.scene.add(a.root);
-    this.boss = { boss: 1, mini: 1, noDe: 1, id, sid: G.s.id, plats: 'm' + G.s.id, G, rum: R.id, B, type: id, T: { name: B.name, dmg: B.dmg, xp: 13, poise: 99, elite: 1 }, L, hp: m, max: m, x, y, z: z - 6, hx: x, hz: z, hx0: x, hz0: z - 6, vx: 0, vy: 0, vz: 0, r: B.r, h: B.h, lift: 0, yaw: 0, a, st: 'sleep', sleep: 1, t: 0, as: {}, kx: 0, kz: 0, col: B.col, ph: 0, n: 0 }; this.en.push(this.boss);
+    const B = MINI[rk === 'M' ? G.P.mid : G.s.b], id = B.id, R = G.rum[rk], [x, y, z] = G.at(R.r), L = L0 || (G.k & BOSS ? Math.max(G.L, Math.min(this.s.level, G.L + 8)) : G.L + 1), m = this.eHp(L) * B.hp * (.8 + .2 * Math.min(1, L / 10)) * (rk === 'M' ? .85 : G.s.virr ? 1.35 + G.s.stor * .15 : 1), a = MODELS[id](); this.scene.add(a.root);
+    this.boss = { boss: 1, mini: 1, noDe: 1, id, rk, sid: G.s.id, plats: 'm' + G.s.id + rk, G, rum: R.id, B, type: id, T: { name: B.name, dmg: B.dmg, xp: rk === 'M' ? 8 : 13, poise: 99, elite: 1 }, L, hp: m, max: m, x, y, z: z - 6, hx: x, hz: z, hx0: x, hz0: z - 6, vx: 0, vy: 0, vz: 0, r: B.r, h: B.h, lift: 0, yaw: 0, a, st: 'sleep', sleep: 1, t: 0, as: {}, kx: 0, kz: 0, col: B.col, ph: 0, n: 0 }; this.en.push(this.boss);
   },
-  halBoss(G, R, mitt) { const e = this.boss; if (e && e.mini && e.sleep && mitt && !this.p.dead) this.bossWake(); if (e && e.mini && !e.sleep && !e.dead && this.p.dead > .5 && !e.fj && !(this.nat && this.vanI(R.id))) { this.slapp(G); this.bossReset(); } },
+  halBoss(G, R, mitt) { const e = this.boss; if (e && e.mini && e.rum !== R.id) return; if (e && e.mini && e.sleep && mitt && !this.p.dead) this.bossWake(); if (e && e.mini && !e.sleep && !e.dead && this.p.dead > .5 && !e.fj && !(this.nat && this.vanI(R.id))) { this.slapp(G); this.bossReset(); } },
   miniDead(e) {
-    const s = this.s, G = e.G, x = e.x, y = e.y + 2, z = e.z, first = !(G.k & BOSS), L = this.natL(e.L); play('roar'); this.shake = .9; this.slow = 1; this.hud.boss(null); (this.halBack = this.halBack || {})[G.s.id] = this.time + 600; for (const q of this.en) if (q.add && !q.dead) this.kill(q); for (const h of this.hj) if (h.bos) h.t = 99;
+    if (e.G.s.virr) { this.virrDod(e); return; } const s = this.s, G = e.G, x = e.x, y = e.y + 2, z = e.z, first = !(G.k & BOSS), L = this.natL(e.L); play('roar'); this.shake = .9; this.slow = 1; this.hud.boss(null); (this.halBack = this.halBack || {})[G.s.id] = this.time + 600; for (const q of this.en) if (q.add && !q.dead) this.kill(q); for (const h of this.hj) if (h.bos) h.t = 99;
     this.drop(makeItem(L + 1, s.cls, first ? { r: 3 } : { s, luck: 4 }), x, y, z); this.drop(makeItem(L + 1, s.cls, { s, luck: first ? 9 : 4 }), x, y, z); for (let i = 0; i < (first ? 3 : 1); i++) this.dropB(x, y, z); for (let i = 0; i < 9; i++) this.dropC('mynt', x, y, z, 4 + L); this.slapp(G);
     for (const d of G.dorr) if (d.t === 'galler') this.oppna(d); this.setGro(G, BOSS); this.hud.banner(e.T.name + ' är besegrad!', first ? `${G.n} är din` : 'Igen. Stackarn.'); if (first) { s.grottor = (s.grottor || 0) + 1; const [a, b, c] = G.at(G.rum.B.r); this.later(1.6, () => { this.burst(a, b + .8, c, 30, '#ffb13c', 6, { e: 1 }); this.chest(G.s.id, a, b, c, 3, { L: L + 1 }); }); this.uppHand('grotta', G.s.id); const g = GROTTOR.findIndex(q => q.id === G.s.id); if (g === 1) this.dropEgg('surrfia', x, y, z); if (g === 3) this.dropEgg('skramlare', x, y, z); if (g === 4) this.dropEgg('slemkub', x, y, z); if (g === 2) this.dropEgg('skuggvarg', x, y, z); if (g === 0) this.later(3, () => this.segel('rot')); } this.persist();
   },
@@ -192,4 +200,4 @@ export const Halor = {
     const w = .7 * tm; this.later(w, () => { for (let v = 0; v < (P2 ? 5 : 3); v++) this.later(v * .3, () => !e.dead && this.salva(e, 3, .7, 14, propGeo.kub(), '#c07af0', .5, .9)); }); this.hud.num(e.x, e.y + e.h + .6, e.z, ['Fråga ett!', 'Räck upp handen!', 'Fel!'][rnd() * 3 | 0], 'alert'); return [w, 1.9, .9, 2];
   },
 };
-const LIQ = ['#8edc46', '#ffb830', '#ff7028', '#ff7028', '#8edc46'];
+const LIQ = ['#8edc46', '#ffb830', '#ff7028', '#ff7028', '#8edc46', '#8edc46', '#5fc8f0', '#ff7028', '#ffb830', '#8fc8ff'];

@@ -16,10 +16,11 @@ import { Vader } from './vader.js';
 import { packaUpp } from './spar.js';
 import { renKod, kodOk } from './nat.js';
 import { LAST } from './vanner.js';
+import { VERSION, NYTT } from './version.js';
 
 const $ = id => document.getElementById(id), store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* utan lagring går det ändå att spela */ } } };
 const KEY = 'fyrkantien.spel.1', HYL = 'fyrkantien.hylla.1', PLATS = 5, OPT = 'fyrkantien.val.1';
-const opt = Object.assign({ gfx: 'auto', cap: 60, sens: 1, vol: .7, mus: .55, fps: false }, store.get(OPT));
+const opt = Object.assign({ gfx: 'auto', cap: 60, sens: 1, vol: .7, mus: .55, fps: false, ui: input.touch ? .85 : 1, kn: input.touch ? .92 : 1 }, store.get(OPT));
 const touch = input.touch; if (touch) document.body.classList.add('touch');
 
 const canvas = $('duk'); let renderer;
@@ -56,7 +57,12 @@ function report() {
 
 // ---- startsida -------------------------------------------------------------------------------
 // installerat på telefonen: spelet hämtar själv nya versioner och byter vid startsidan
-let nytt = false; if ('serviceWorker' in navigator && !LAST && (location.protocol === 'https:' || new URLSearchParams(location.search).has('sw'))) { const sw = navigator.serviceWorker, had = !!sw.controller; sw.register('sw.js').then(r => { const kolla = () => { if (!document.hidden) r.update().catch(() => {}); }; kolla(); document.addEventListener('visibilitychange', kolla); }).catch(() => {}); if (had) sw.addEventListener('controllerchange', () => { nytt = true; if (game.title && !$('kort') && performance.now() < 15000) location.reload(); }); }
+let nytt = false; if ('serviceWorker' in navigator && !LAST && (location.protocol === 'https:' || new URLSearchParams(location.search).has('sw'))) { const sw = navigator.serviceWorker, had = !!sw.controller; sw.register('sw.js').then(r => { const kolla = () => { if (!document.hidden) r.update().catch(() => {}); }; kolla(); document.addEventListener('visibilitychange', kolla); setInterval(kolla, 240000); }).catch(() => {}); if (had) sw.addEventListener('controllerchange', () => { nytt = true; if (game.title && !$('kort') && performance.now() < 15000) location.reload(); else visaNy(); }); }
+// En ny version har kommit medan man spelar: visa en ruta, men avbryt ingenting
+function visaNy() { $('nyver').hidden = false; play('loot'); }
+$('b-uppd').onclick = () => { if (!game.title) game.persist(); const k = game.nat && game.nat.kod; if (k) history.replaceState(null, '', '#' + k); location.reload(); }; $('b-sen').onclick = () => { $('nyver').hidden = true; setTimeout(visaNy, 1200000); };
+for (const e of document.querySelectorAll('.ver')) e.textContent = VERSION;
+const visaNytt = () => { opt.sedd = VERSION; store.set(OPT, opt); hud.kort(`Nytt i version ${VERSION}`, `<ul class="nytt">${NYTT.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul>`, [['Okej', () => hud.kortBort(), 'bra']]); }; $('verrad').onclick = $('b-nytt').onclick = visaNytt;
 let look = { skin: 0, hair: 0, style: 0 }, cls = 'krigare', save = store.get(KEY); if (save && save.v !== 1) save = null;
 game.onSave = s => { if (!game.title) store.set(KEY, s); };
 function preview() { const s = game.newSave(cls, look); game.load(s); game.p.x = 3.5; game.p.z = 7.5; game.p.y = terrain.floor(3.5, 30, 7.5); game.p.yaw = Math.PI * .2; }
@@ -83,9 +89,9 @@ function figurer() {
 $('b-byt').onclick = () => { play('ui'); figurer(); };
 async function full() { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* vissa fönster tillåter inte helskärm */ } }
 function begin(s, fresh) {
-  unlock(); musik.start(); play('level'); if (touch) full(); game.halRensa(1); game.folkRensa(); for (const e of game.en) scene.remove(e.a.root); game.en.length = 0; game.boss = null; hud.boss(null); game.placed.clear(); const kvar = o => !o.kind || ['bar', 'npc', 'fox'].includes(o.kind); for (const o of game.props) if (!kvar(o)) { if (o.m) scene.remove(o.m); if (o.lid) scene.remove(o.lid); } game.props = game.props.filter(kvar); game.petProp.off = 0; Object.assign(game.pet, { x: 9.5, z: 1.5, y: game.petProp.y, on: false });
+  unlock(); musik.start(); play('level'); if (touch) full(); game.halRensa(1); game.vh = null; game.folkRensa(); for (const e of game.en) scene.remove(e.a.root); game.en.length = 0; game.boss = null; hud.boss(null); game.placed.clear(); const kvar = o => !o.kind || ['bar', 'npc', 'fox'].includes(o.kind); for (const o of game.props) if (!kvar(o)) { if (o.m) scene.remove(o.m); if (o.lid) scene.remove(o.lid); } game.props = game.props.filter(kvar); game.petProp.off = 0; Object.assign(game.pet, { x: 9.5, z: 1.5, y: game.petProp.y, on: false });
   game.dismount(); game.clearFx(); game.bossBack = {}; game.nioT = 0; for (const s of game.shots) scene.remove(s.m); game.shots.length = 0; for (const l of game.loot) { scene.remove(l.m); if (l.b) scene.remove(l.b); } game.loot.length = 0;
-  game.title = false; game.load(s); game.camInit = 0; game.pitch = .3; game.paused = false; input.on = true; input.q = {}; $('titel').hidden = true; $('spel').hidden = false; hud.start(); game.persist(); canvas.focus(); if (!fresh && !s.sett.v3 && s.quest > 1) { hud.toast('Nytt i världen: byar, grottor, uppdrag och hemligheter.'); hud.toast('Prata med folket i Halmbo. Gult utropstecken betyder uppdrag.'); } s.sett.v3 = 1; if (!fresh && !s.sett.v4) hud.toast('Nu går det att spela med kompisar. Tryck på figurerna uppe till höger.'); s.sett.v4 = 1; if (bjud) { hud.setNamn($('inbj-namn').value); hud.gaMed(bjud, 1); bjud = null; $('inbj').hidden = true; }
+  game.title = false; game.load(s); game.virrStad(); game.camInit = 0; game.pitch = .3; game.paused = false; input.on = true; input.q = {}; $('titel').hidden = true; $('spel').hidden = false; hud.start(); game.persist(); canvas.focus(); if (!fresh && !s.sett.v3 && s.quest > 1) { hud.toast('Nytt i världen: byar, grottor, uppdrag och hemligheter.'); hud.toast('Prata med folket i Halmbo. Gult utropstecken betyder uppdrag.'); } s.sett.v3 = 1; if (!fresh && !s.sett.v4) hud.toast('Nu går det att spela med kompisar. Tryck på figurerna uppe till höger.'); s.sett.v4 = 1; if (!fresh && !s.sett.v52 && s.level > 24) hud.toast('Kraftträdet har vuxit! Mästarkrafterna ligger längst ner.'); s.sett.v52 = 1; if (bjud) { hud.setNamn($('inbj-namn').value); hud.gaMed(bjud, 1); bjud = null; $('inbj').hidden = true; }
   if (fresh) { hud.toast(input.touch ? 'Vänster tumme går. Dra med höger tumme för att titta.' : 'WASD går, musen tittar, mellanslag hoppar, skift rullar.'); hud.toast(input.touch ? 'Hoppa och tryck en gång till i luften för att flyga.' : 'Tryck mellanslag en gång till i luften för att flyga.'); }
 }
 // ---- inbjudan och flyttade äventyr kommer i länken --------------------------------------------
@@ -99,8 +105,8 @@ addEventListener('hashchange', () => { if (game.title) lank(); else { const k = 
 $('b-cont').onclick = () => begin(save); $('b-go').onclick = () => { if (undan()) begin(game.newSave(cls, look), 1); };
 
 // ---- meny ----------------------------------------------------------------------------------------
-const putOpt = () => { store.set(OPT, opt); input.sens = +opt.sens; setVol(+opt.vol); musik.setVol(+opt.mus * Math.min(1, +opt.vol * 1.4)); $('fps').hidden = !opt.fps; };
-$('o-gfx').value = opt.gfx; $('o-cap').value = opt.cap; $('o-sens').value = opt.sens; $('o-vol').value = opt.vol; $('o-mus').value = opt.mus; $('o-mus').oninput = e => { opt.mus = +e.target.value; putOpt(); }; $('o-fps').checked = opt.fps; snd.vol = +opt.vol; putOpt();
+const putOpt = () => { store.set(OPT, opt); input.sens = +opt.sens; setVol(+opt.vol); musik.setVol(+opt.mus * Math.min(1, +opt.vol * 1.4)); $('fps').hidden = !opt.fps; const R = document.documentElement.style; R.setProperty('--ui', opt.ui); R.setProperty('--kn', opt.kn); hud.yt = null; };
+$('o-gfx').value = opt.gfx; $('o-cap').value = opt.cap; $('o-sens').value = opt.sens; for (const k of ['ui', 'kn']) { $('o-' + k).value = opt[k]; $('o-' + k).oninput = e => { opt[k] = +e.target.value; putOpt(); }; } $('o-vol').value = opt.vol; $('o-mus').value = opt.mus; $('o-mus').oninput = e => { opt.mus = +e.target.value; putOpt(); }; $('o-fps').checked = opt.fps; snd.vol = +opt.vol; putOpt();
 $('o-gfx').onchange = e => { opt.gfx = e.target.value; putOpt(); quality(); }; $('o-cap').onchange = e => { opt.cap = +e.target.value; putOpt(); }; $('o-sens').oninput = e => { opt.sens = +e.target.value; putOpt(); }; $('o-vol').oninput = e => { opt.vol = +e.target.value; putOpt(); }; $('o-fps').onchange = e => { opt.fps = e.target.checked; putOpt(); };
 $('b-full').onclick = full; $('b-rapport').onclick = async e => { const t = report(), b = e.target; try { await navigator.clipboard.writeText(t); b.textContent = 'Kopierad, klistra in i chatten'; } catch (_) { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.style.cssText = 'width:100%;height:120px;margin-top:10px'; b.after(a); a.select(); } setTimeout(() => { b.textContent = 'Kopiera mätrapport'; }, 3000); };
 $('b-stuck').onclick = () => { const p = game.p; p.x = 3; p.z = 7; p.y = terrain.world.colH(3, 7) + 1.1; p.vx = p.vy = p.vz = 0; p.glide = false; p.climb = 0; game.camInit = 0; hud.close(); }; $('b-title').onclick = () => { game.persist(); hud.close(); showTitle(); };
@@ -122,7 +128,7 @@ function vy(dt) {
   const byg = hud.panel === 'bygg', c = $(byg ? 'bygg-3d' : 'bag-3d'); if (!c) return; vT += dt; const w = c.clientWidth, h = c.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (!w || !h) return; if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
   if (byg) { const b = hud.by; byT -= dt; if (b.ny && byT < 0) { b.ny = 0; byT = .12; if (vO && vO.userData && vO.userData.eg) vO.userData.eg.dispose(); const g = b.v.geo(.078, 0, 0, 0), o = vapNat(g); o.userData.eg = g; ladda(o); vNu = 'bygg'; } }
   else { const v = hud.vy, k = v.t === 'jag' ? 'jag' + game.a.root.uuid : 'v' + v.it.id + (v.it.bygg || ''); if (k !== vNu) { vNu = k; if (v.t === 'jag') { const a = hero(game.heroOpt()); a.p.glider.visible = false; ladda(a); } else ladda(vapNat(weaponGeo(v.it))); } }
-  if (!vO) return; const A = w / h; if (vO.root) { animate(vO, {}, dt); vG.rotation.set(0, vT * .7, 0); vC.position.set(0, 1.35, 5.2 / Math.min(1, A * .8)); vC.lookAt(0, 1.02, 0); } else { const s = vO.userData.s; vO.rotation.set(0, vT * 1.1, 0); vG.rotation.set(0, 0, -1.35); vC.position.set(0, 0, Math.max(s * 2.35 / A, 2.3) + .5); vC.lookAt(0, 0, 0); }
+  if (!vO) return; const A = w / h; if (vO.root) { animate(vO, {}, dt); vG.rotation.set(0, vT * .7, 0); vC.position.set(0, 1.4, 6.1 / Math.min(1, A * .8)); vC.lookAt(0, 1.14, 0); } else { const s = vO.userData.s; vO.rotation.set(0, vT * 1.1, 0); vG.rotation.set(0, 0, -1.35); vC.position.set(0, 0, Math.max(s * 2.35 / A, 2.3) + .5); vC.lookAt(0, 0, 0); }
   const q = ram(w, h, 0x33405a), x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(canvas, ...q, 0, 0, c.width, c.height);
 }
 hud.rita = k => { // en liten bild av ett djur, ritas en gång
@@ -150,7 +156,7 @@ function frame(now) {
   renderer.info.reset(); if (!hud.panel) renderer.render(scene, cam); else if (hud.panel === 'bag' && hud.vy || hud.panel === 'bygg') vy(dt); measure(dt, performance.now() - c0);
 }
 // Grottmörker, oväder och dimma läggs ovanpå dygnets ljus
-const mix = (u, r, g, b, k) => { const v = u.value; v.x += (r - v.x) * k; v.y += (g - v.y) * k; v.z += (b - v.z) * k; }, GF = [[.05, .045, .03], [.09, .06, .015], [.05, .08, .12], [.1, .06, .03], [.05, .03, .09]];
+const mix = (u, r, g, b, k) => { const v = u.value; v.x += (r - v.x) * k; v.y += (g - v.y) * k; v.z += (b - v.z) * k; }, GF = [[.05, .045, .03], [.09, .06, .015], [.05, .08, .12], [.1, .06, .03], [.05, .03, .09], [.045, .06, .03], [.03, .08, .1], [.1, .035, .015], [.1, .05, .07], [.08, .08, .12]];
 function luft(dt) {
   const top = skyMat.uniforms.uTop, c = game.title ? 0 : game.cave || 0; let d0 = DIS[0], d1 = DIS[1];
   if (!game.title) { vader.tick(game, game.paused ? 0 : dt, cam); const g = vader.gr, q = vader.dc, n = 1 - U.uNight.value * .8, w = Math.max(g, vader.dis * .8); if (w > .01) { mix(U.uFogCol, q.x * n, q.y * n, q.z * n, w); mix(top, q.x * .8 * n, q.y * .82 * n, q.z * .86 * n, w); U.uSunCol.value.multiplyScalar(1 - g * .55); U.uSky.value.multiplyScalar(1 - g * .12); d0 *= 1 - vader.dis * .8; d1 *= 1 - vader.dis * .72; } if (vader.blixt > 0 && c < .5) { const f = vader.blixt * vader.blixt * .7; U.uSky.value.addScalar(f); mix(top, .9, .92, 1, f); } } else vader.m.visible = false;

@@ -4,6 +4,7 @@ import { ARENOR } from './world.js';
 import { BOSSAR } from './boss.js';
 import * as T from '../lib/three.js';
 import { beamMat, U } from './gfx.js';
+import { VIRR } from './virr.js';
 const num = c => parseInt(c.slice(1), 16);
 export const SAGA0 = 14, KAP = [
   { land: 'Klafsträsk', vag: 'långt söderut och lite åt väster', n: 12, av: 'Samla skärvor i Klafsträsk',
@@ -41,7 +42,7 @@ export const Saga = {
       for (const [k, x, z, col, A = 1, h = 60] of W.sort((a, b) => Math.hypot(a[1] - p.x, a[2] - p.z) - Math.hypot(b[1] - p.x, b[2] - p.z)).slice(0, 8)) { let f = L.find(f => f.k === k); if (!f) { f = L.find(f => !f.vill && f.a <= 0) || null; if (!f) { const m = new T.Mesh(this.fyGeo = this.fyGeo || fyrGeo(), beamMat.clone()); for (const q in U) m.material.uniforms[q] = U[q]; m.material.uniforms.uBF = { value: .55 }; m.renderOrder = 6; m.frustumCulled = false; this.scene.add(m); f = { m }; L.push(f); } f.a = .01; f.k = k; const c = num(col); f.m.material.uniforms.uBCol.value.set((c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); f.m.position.set(x, this.t.world.colH(Math.floor(x), Math.floor(z)), z); f.m.scale.y = h; f.x = x; f.z = z; } f.vill = A; } }
     for (const f of L) { const d = Math.hypot(f.x - p.x, f.z - p.z), v = f.vill ? f.vill * Math.min(1, Math.max(0, (d - 14) / 30)) : 0; f.a += Math.max(-dt, Math.min(dt, v - f.a)); f.m.visible = f.a > .02; f.m.material.uniforms.uBA.value = f.a; }
   },
-  fyrVill(W) { const p = this.p, w = this.t.world; if (this.s.quest > 4) for (const s of [...w.fixed, ...w.stampCache.values()]) if (s && s.kind === 'grotta' && !(this.gro(s.id) & 4) && Math.hypot(s.x - p.x, s.z - p.z) < 280) W.push([s.id, s.x + (s.pl ? s.pl.inx : 0) + .5, s.z + 50, '#c49aff', s.n ? 1 : .6]); },
+  fyrVill(W) { const p = this.p, w = this.t.world; if (this.s.quest > 4) for (const s of [...w.fixed, ...w.stampCache.values()]) if (s && s.kind === 'grotta' && !(this.gro(s.id) & 4) && Math.hypot(s.x - p.x, s.z - p.z) < 280) W.push([s.id, s.x + (s.pl ? s.pl.inx : 0) + .5, s.z + 50, '#c49aff', s.n ? 1 : .6]); if (this.s.quest > 4) for (const v of VIRR) if (Math.hypot(v.x - p.x, v.z - p.z) < 420) W.push([v.id, v.x + .5, v.z + .5, '#7a5cff', 1, 75]); },
   sagaNu() { const q = this.s.quest - SAGA0; return q < 0 || q >= KAP.length * 4 ? null : { c: q >> 2, st: q & 3, K: KAP[q >> 2], A: ARENOR[4 + (q >> 2)] }; },
   // Vilket steg man hamnar på när jätten b är besegrad: första jätten som fortfarande står
   sagaEfter() { const n = Object.keys(BOSSAR).findIndex(k => !this.s.klar.includes(k)); return n < 0 ? slut : n > 3 ? SAGA0 + (n - 4) * 4 : n ? 6 + n * 2 : 0; },
@@ -53,7 +54,7 @@ export const Saga = {
     return { t: `Besegra ${B.name}`, x: A.x, z: A.z, y: this.stA[A.id].y + 14, sub: s.level < A.L - 3 ? `Bäst från nivå ${A.L - 3}. Du är nivå ${s.level}` : 'Du är redo' };
   },
   sagaDod(e) { // ett monster i kapitlets trakt har fallit
-    const S = this.sagaNu(), s = this.s; if (!S || S.st < 1 || S.st > 2 || e.boss || e.add || Math.hypot(e.x - S.A.x, e.z - S.A.z) > 520) return;
+    const S = this.sagaNu(), s = this.s; if (!S || S.st < 1 || S.st > 2 || e.boss || e.add) return; const o = this.ytan(e, this.vh); if (Math.hypot(o.x - S.A.x, o.z - S.A.z) > 520) return;
     const n = S.st === 1 ? S.K.n : 2, k = S.st === 1 ? (e.mast ? 3 : 1) : e.mast ? 1 : 0; if (!k) return; s.qn = Math.min(n, s.qn + k); if (S.st === 1) { this.hud.num(e.x, e.y + e.h + 1.6, e.z, k > 1 ? `${k} skärvor` : 'Skärva', 'perf'); this.burst(e.x, e.y + e.h, e.z, 8 * k, '#e8dcff', 5, { e: 1 }); }
     if (s.qn >= n) { this.setQuest(s.quest + 1); this.hud.toast(S.st === 1 ? S.K.mitt[0] : S.K.boss[0]); } else this.hud.quest(this);
   },

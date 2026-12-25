@@ -9,9 +9,11 @@ import { UNIK, SETS, KLOSS, KTAK, MOD } from './unika.js';
 import { DJUR, RID } from './resor.js';
 import { SEGEL } from './folk.js';
 import { rumI } from './grottor.js';
+import { MITT } from './halor.js';
 import { animate } from './anim.js';
 import { play, eko } from './audio.js';
-import { SEA } from './world.js';
+import { SEA, VX, VZ } from './world.js';
+import { VIRR } from './virr.js';
 
 const rnd = Math.random, PI = Math.PI, fl = Math.floor, clamp = (v, a, b) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, nu = () => performance.now() / 1000;
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; }, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -34,7 +36,7 @@ export function rensaSak(q) {
 }
 function rensaInfo(p) { // hur en kompis ser ut
   const cls = har(CLASS, p.cls) ? p.cls : 'krigare', u = p.u && typeof p.u === 'object' ? p.u : {}, pl = o => o && har(LOOK, o.look) ? { look: o.look, kind: HJ.includes(o.kind) ? o.kind : 'hjalm' } : null, w = u.w && typeof u.w === 'object' ? u.w : {};
-  return { namn: ren(p.namn, 14) || CLASS[cls].name, L: H(p.L, 1, 300, 1), cls, ord: N(p.ord, 0, 1e9, 1e9), borta: !!p.borta, va: typeof p.va === 'string' && /^[a-z]{2,10}$/.test(p.va) ? p.va : null, vb: H(p.vb, 0, 9), pet: har(DJUR, p.pet) ? p.pet : null, hast: har(RID, p.hast) ? p.hast : null,
+  return { namn: ren(p.namn, 14) || CLASS[cls].name, L: H(p.L, 1, 300, 1), cls, ord: N(p.ord, 0, 1e9, 1e9), borta: !!p.borta, va: typeof p.va === 'string' && /^[a-z]{2,10}$/.test(p.va) ? p.va : null, vb: H(p.vb, 0, 9), vh: Array.isArray(p.vh) && p.vh.length === 4 ? [H(p.vh[0], 0, VIRR.length - 1), H(p.vh[1], -VX, VX - 1), H(p.vh[2], 0, VZ - 1), H(p.vh[3], 1, 400, 1)] : null, pet: har(DJUR, p.pet) ? p.pet : null, hast: har(RID, p.hast) ? p.hast : null,
     o: { cls, skin: H(u.skin, 0, LOOKS.skin - 1), hair: H(u.hair, 0, LOOKS.hair - 1), style: H(u.style, 0, LOOKS.style - 1), segel: har(SEGEL, u.seg) ? SEGEL[u.seg].col : undefined, helm: pl(u.he), chest: pl(u.ch), gloves: pl(u.gl), boots: pl(u.bo), weapon: { kind: KIND[cls], look: /^[a-z]{1,12}$/.test(w.look) ? w.look : 'rost', v: H(w.v, 0, 5), u: har(UNIK, w.u) ? w.u : undefined, bygg: typeof w.bygg === 'string' && BYGG.test(w.bygg) ? w.bygg : undefined } } };
 }
 
@@ -50,7 +52,7 @@ export const Kompis = {
     if (!this.nat) return; const r = this.nat; this.lamna(); this.nat = null; eko.fn = null; r.stang(); for (const g of this.vanner.values()) this.vanStad(g); this.vanner.clear(); for (const e of [...this.en]) if (e.fj) this.taBort(e); this.natAntal = 0; this.natNara = false; this.natRef = 0; this.rad = null; for (const it of this.gavor.values()) this.s.bag.push(it.it); this.gavor.clear(); if (this.st) this.recalc(); this.hud.natRita();
   },
   natInfo() { // hur jag ser ut. Skickas bara när något har ändrats
-    const s = this.s, e = s.eq, f = i => i ? { look: i.look, kind: i.kind } : 0, w = e.vapen, v = this.vader, p = { namn: this.mittNamn, L: s.level, cls: s.cls, pet: s.fox ? s.pet || 'rav' : 0, hast: s.hast || 0, borta: document.hidden ? 1 : 0, va: v && v.vill || 0, vb: this.t.world.domBiome(this.jag.x, this.jag.z), u: { ...s.look, seg: s.segelNu, he: f(e.hjalm), ch: f(e.rustning), gl: f(e.handskar), bo: f(e.skor), w: w ? { look: w.look, v: w.v, u: w.u, bygg: w.bygg } : 0 } }, k = JSON.stringify(p); if (k === this.infoS) return; this.infoS = k; this.nat.visa(p);
+    const s = this.s, e = s.eq, f = i => i ? { look: i.look, kind: i.kind } : 0, w = e.vapen, v = this.vader, p = { namn: this.mittNamn, L: s.level, cls: s.cls, pet: s.fox ? s.pet || 'rav' : 0, hast: s.hast || 0, borta: document.hidden ? 1 : 0, va: v && v.vill || 0, vb: this.t.world.domBiome(this.jag.x, this.jag.z), vh: this.vh || 0, u: { ...s.look, seg: s.segelNu, he: f(e.hjalm), ch: f(e.rustning), gl: f(e.handskar), bo: f(e.skor), w: w ? { look: w.look, v: w.v, u: w.u, bygg: w.bygg } : 0 } }, k = JSON.stringify(p); if (k === this.infoS) return; this.infoS = k; this.nat.visa(p);
   },
   natUt(m) { if (this.nat && this.vanner.size) this.nat.send([m]); },
   natTill(pid, m) { if (this.nat) this.nat.till(pid, [m]); },
@@ -63,7 +65,7 @@ export const Kompis = {
     const g = { pid, van: 1, x: 0, y: -60, z: 0, nx: 0, ny: -60, nz: 0, nvx: 0, nvy: 0, nvz: 0, vx: 0, vy: 0, vz: 0, r: .34, h: 1.75, yaw: 0, nyaw: 0, hp: 1, dead: 0, hide: 0, combat: 0, kall: 0, as: {}, atkN: 0, d: 999, at: 0, farg: VFARG[[0, 1, 2].find(i => ![...this.vanner.values()].some(q => q.farg === VFARG[i])) || 0] }; this.vanner.set(pid, g); this.vanKla(pid, v); this.hud.toast(`${g.namn} är med!`); play('level'); this.hud.natRita(); if (this.hal) for (const G of this.hal) this.natTill(pid, ['hal?', G.s.id]);
   },
   vanKla(pid, v) {
-    const g = this.vanner.get(pid); if (!g) return; const i = rensaInfo(v.p), k = JSON.stringify(i.o), L0 = g.L; Object.assign(g, { namn: i.namn, L: i.L, cls: i.cls, ord: i.ord, borta: i.borta, va: i.va, vb: i.vb }); if (L0 && i.L > L0 && g.d < 60) { this.hud.toast(`${g.namn} gick upp till nivå ${i.L}!`); this.fx(0, g.x, g.y + .15, g.z, 5, '#ffe27a', .8); }
+    const g = this.vanner.get(pid); if (!g) return; const i = rensaInfo(v.p), k = JSON.stringify(i.o), L0 = g.L; Object.assign(g, { namn: i.namn, L: i.L, cls: i.cls, ord: i.ord, borta: i.borta, va: i.va, vb: i.vb, vh: i.vh }); if (L0 && i.L > L0 && g.d < 60) { this.hud.toast(`${g.namn} gick upp till nivå ${i.L}!`); this.fx(0, g.x, g.y + .15, g.z, 5, '#ffe27a', .8); }
     if (g.k !== k) { g.k = k; const y = g.a; let a; try { a = hero(i.o); } catch (e) { try { a = hero({ ...i.o, weapon: undefined }); } catch (_) { a = hero({ cls: i.cls, skin: 0, hair: 0, style: 0 }); } } if (y) this.scene.remove(y.root); a.root.visible = false; this.scene.add(a.root); g.a = a; }
     if (g.petK !== i.pet) { if (g.pa) this.scene.remove(g.pa.root); g.pa = null; g.petK = i.pet; if (i.pet) { g.pa = MODELS[i.pet](); g.pa.root.scale.setScalar(DJUR[i.pet].sc); g.pa.root.visible = false; this.scene.add(g.pa.root); g.ps = {}; g.pp = null; } } if (g.hast !== i.hast) { if (g.hm) this.scene.remove(g.hm.root || g.hm); g.hm = null; g.hast = i.hast; } this.hud.natRita();
   },
@@ -138,7 +140,7 @@ export const Kompis = {
       } for (let i = 0; i < l.length; i += 24) this.nat.snabb(g.pid, [['e', l.slice(i, i + 24)]]);
     }
   },
-  beskriv(e) { const s = e.a.root.scale.x; return ['sp', e.nid, e.type, e.L, r2(e.x), r2(e.y), r2(e.z), r2(e.yaw), e.hp / e.max, Math.round(e.max), { b: e.b, s: r2(s), r: r2(e.r), h: r2(e.h), hx: r2(e.hx), hz: r2(e.hz), nd: e.noDe ? 1 : 0, ru: e.rum, ad: e.add ? 1 : 0, dl: e.del ? 1 : 0, pl: e.plats, dk: e.dmk, sk: e.spk, m: e.mods, ma: e.mast, na: e.namn, re: e.rest ? 1 : 0, bo: e.boss ? 1 : 0, sid: e.sid, mi: e.mini ? 1 : 0, sl: e.sleep ? 1 : 0, ph: e.ph, n: e.n }]; },
+  beskriv(e) { const s = e.a.root.scale.x; return ['sp', e.nid, e.type, e.L, r2(e.x), r2(e.y), r2(e.z), r2(e.yaw), e.hp / e.max, Math.round(e.max), { b: e.b, s: r2(s), r: r2(e.r), h: r2(e.h), hx: r2(e.hx), hz: r2(e.hz), nd: e.noDe ? 1 : 0, ru: e.rum, ad: e.add ? 1 : 0, dl: e.del ? 1 : 0, pl: e.plats, dk: e.dmk, sk: e.spk, m: e.mods, ma: e.mast, na: e.namn, re: e.rest ? 1 : 0, bo: e.boss ? 1 : 0, sid: e.sid, mi: e.mini ? 1 : 0, rk: e.rk, sl: e.sleep ? 1 : 0, ph: e.ph, n: e.n }]; },
   natS(e) { let q = this.skB.get(e); if (!q) this.skB.set(e, q = { d: 0 }); return q; }, // skada på en kompis monster samlas ihop
   utSkada() { const T = nu(); for (const [e, q] of this.skB) { if (e.dead || !e.fj) continue; this.natTill(e.fj, ['sk', e.nid, Math.round(q.d), r2(q.kx || 0), r2(q.kz || 0), r2(q.stun || 0), q.chill || 0, r2(q.frys || 0), q.weak || 0, r2(q.hen || 0), e.burn > 0 ? 1 : 0, e.giftT > 0 ? 1 : 0]); (e.vantar = e.vantar || []).push([T, q.d]); } this.skB.clear(); },
   natHot(e, pid, d) { const h = e.hot = e.hot || {}; h[pid] = (h[pid] || 0) + d; }, // vem har gjort mest skada?
@@ -173,7 +175,7 @@ export const Kompis = {
     const L = H(L0, 1, 400, 1), M = N(max, 1, 1e9, 1), hf = N(hp, 0, 1, 1); let e;
     if (o.bo) {
       const sid = String(o.sid).slice(0, 40); if (this.boss) { if (!this.boss.sleep && !this.boss.dead && dist(this.boss, this.jag) < 90) return; this.taBort(this.boss); }
-      if (o.mi) { const G = (this.hal || []).find(G => G.s.id === sid); if (!G) return; this.miniKom(G, L); } else { const s = this.t.world.stampsNear(X, Z).find(s => s.id === sid && s.kind === 'arena'); if (!s) return; this.wakeBoss(s, L); } e = this.boss; if (!e) return; e.ph = H(o.ph, 0, 2); e.n = H(o.n, 0, 1e6); if (!o.sl) { e.sleep = 0; e.st = 'walk'; e.t = 0; if (e.mini && !e.G.bom) this.stang(e.G, 'B'); }
+      if (o.mi) { const G = (this.hal || []).find(G => G.s.id === sid); if (!G) return; this.miniKom(G, L, o.rk === 'M' && G.rum.M ? 'M' : 'B'); } else { const s = this.t.world.stampsNear(X, Z).find(s => s.id === sid && s.kind === 'arena'); if (!s) return; this.wakeBoss(s, L); } e = this.boss; if (!e) return; e.ph = H(o.ph, 0, 2); e.n = H(o.n, 0, 1e6); if (!o.sl) { e.sleep = 0; e.st = 'walk'; e.t = 0; if (e.mini && !e.G.bom) this.stang(e.G, e.rk || 'B'); }
     } else {
       if (!har(TYPES, type)) return; e = this.spawn(type, X, Z, L, { b: H(o.b, 0, 9), y: Y, sc: N(o.s, .3, 4, 1), fj: pid, noDe: o.nd ? 1 : 0, hx: N(o.hx, -W, W, X), hz: N(o.hz, -W, W, Z), rum: typeof o.ru === 'string' ? o.ru.slice(0, 60) : undefined, add: o.ad ? 1 : undefined, del: o.dl ? 1 : undefined, rest: o.re ? 1 : undefined, plats: pl }); e.r = N(o.r, .1, 4, e.r); e.h = N(o.h, .2, 9, e.h); if (o.dk) e.dmk = N(o.dk, .2, 2, 1); if (o.sk) e.spk = N(o.sk, .5, 2, 1);
       if (o.ma && Array.isArray(o.m)) { e.mods = o.m.filter(k => har(MOD, k)).slice(0, 3); if (e.mods.length) { e.mast = H(o.ma, 1, 2, 1); e.namn = ren(o.na, 30); } }
@@ -206,7 +208,7 @@ export const Kompis = {
   // ---- in från nätet ----
   natIn(pid, m) { const g = this.vanner.get(pid); if (!g || !this.nat || this.title) return; const f = har(IN, m[0]) && IN[m[0]]; if (!f) return; try { f.call(this, g, m); } catch (e) { if (!this.natFel) { this.natFel = 1; console.warn('nät', m[0], e); } } },
   groNat(G, b, namn) { // en kompis har öppnat något i grottan
-    const ny = b & ~G.k & 11; if (!ny) return; this.setGro(G, ny, 1); if (ny & 1) { this.bort(G.sak.find(o => o.kind === 'nyckel' && this.props.includes(o))); if (namn) { this.hud.toast(`${namn} hittade nyckeln.`); play('loot'); } } for (const d of [...G.dorr]) if (ny & 2 && d.t === 'las') { this.oppna(d); if (namn) this.hud.toast(`${namn} låste upp dörren.`); } else if (ny & 8 && d.t === 'spricka' && !d.opp) { d.opp = 1; d.u = 2; this.boxBort(d); this.scene.remove(d.m); if (namn) { this.burst(d.x, G.Y + 2, d.z, 40, '#8d9198', 9, { s: .45, w: 4, t: 1 }); play('boom'); this.hud.banner('Ett lönnrum!', `${namn} slog hål på väggen`); } }
+    const ny = b & ~G.k & (G.s.virr ? 123 : 11); if (!ny) return; this.setGro(G, ny, 1); if (ny & 1) { this.bort(G.sak.find(o => o.kind === 'nyckel' && this.props.includes(o))); if (namn) { this.hud.toast(`${namn} hittade nyckeln.`); play('loot'); } } for (const d of [...G.dorr]) if (ny & 2 && d.t === 'las') { this.oppna(d); if (namn) this.hud.toast(`${namn} låste upp dörren.`); } else if (ny & MITT && d.t === 'galler') this.oppna(d); else if (d.t === 'spricka' && ny & (d.l.bit || 8) && !d.opp) { d.opp = 1; d.u = 2; this.boxBort(d); this.scene.remove(d.m); if (namn) { this.burst(d.x, G.Y + 2, d.z, 40, '#8d9198', 9, { s: .45, w: 4, t: 1 }); play('boom'); this.hud.banner('Ett lönnrum!', `${namn} slog hål på väggen`); } }
   },
   valjLed(R, inne, dt) { // den som ledde bakhållet är borta: någon annan tar över
     if (R.led === mig) return; const g = this.vanner.get(R.led); if (g && !g.borta && !g.dead && g.rum === R.id) { R.lt = 0; return; } R.lt = (R.lt || 0) + dt; if (R.lt < 2 || !inne || this.jag.dead) return; for (const q of this.vanner.values()) if (q.rum === R.id && !q.dead && !q.borta && this.fore(q.pid, mig)) return; R.led = mig; R.lt = 0; R.nu = Math.max(1, R.nu); const [sid, k] = [R.id.slice(0, R.id.lastIndexOf(':')), R.r.k]; this.natUt(['led', sid, k]);
@@ -217,7 +219,7 @@ export const Kompis = {
   nerTid() { const p = this.jag; if (p.gav > this.time - p.dead - .1) return 2.6; for (const g of this.vanner.values()) if (g.sett && !g.borta && !g.dead && dist(g, p) < 70) return 15; return 2.6; },
   natNear() { const j = this.jag, h = this.rad; for (const g of this.vanner.values()) if (g.dead && g.syns && dist(g, j) < 2.8 && Math.abs(g.y - j.y) < 3) { const o = g.pr = g.pr || { kind: 'van', g }; o.label = h && h.g === g ? `Hjälper ${g.namn} … ${Math.round(h.t / 1.3 * 100 / 20) * 20} %` : `Hjälp ${g.namn} upp`; return o; } return null; },
   hjalpTill(g) { if (!this.rad) { this.rad = { g, t: 0 }; play('ui'); } },
-  resTill(pid) { const g = this.vanner.get(pid), j = this.jag; if (!g || !g.sett || !g.fast || j.dead) return; if (this.bossNu()) { this.hud.toast('Inte mitt i en jättestrid.'); return; } this.flytta(...[g.fast[0], g.fast[2], g.fast[1] + .05]); j.inv = 2; this.hud.toast(`Du är hos ${g.namn}.`); this.burst(j.x, j.y + 1, j.z, 30, '#8fe3ff', 5, { e: 1 }); },
+  resTill(pid) { const g = this.vanner.get(pid), j = this.jag; if (!g || !g.sett || !g.fast || j.dead) return; if (this.bossNu()) { this.hud.toast('Inte mitt i en jättestrid.'); return; } if (this.djup({ z: g.fast[2] })) { if (!g.vh) return; if (this.vh && this.vh[1] === g.vh[1] && this.vh[2] === g.vh[2]) this.flytta(g.fast[0], g.fast[2], g.fast[1] + .05); else this.virrGa(...g.vh, [g.fast[0], g.fast[1] + .05, g.fast[2]]); } else this.flytta(...[g.fast[0], g.fast[2], g.fast[1] + .05]); j.inv = 2; this.hud.toast(`Du är hos ${g.namn}.`); this.burst(j.x, j.y + 1, j.z, 30, '#8fe3ff', 5, { e: 1 }); },
   ge(it, pid) { const g = this.vanner.get(pid), s = this.s, i = s.bag.indexOf(it); if (!g || i < 0 || g.d > 25) return false; s.bag.splice(i, 1); const id = Math.floor(rnd() * 1e9); this.gavor.set(id, { it, t: nu() }); const { new: _, ...q } = it; this.natTill(pid, ['gav', id, q]); this.hud.toast(`Du gav ${it.name} till ${g.namn}.`); play('loot'); this.persist(); return true; },
   fras(i) { if (!this.nat) return; const j = this.jag; j.sager = FRASER[i]; j.sagT = this.time + 3.5; this.natUt(['fr', i]); play('talk'); },
 };
@@ -243,12 +245,12 @@ const IN = {
   bv(g, m) { const e = this.nid.get(m[1]); if (e && e.fj && e.boss && e === this.boss) { e.max = N(m[2], 1, 1e9, e.max); e.hp = e.max; this.bossWake(1); } },
   br(g, m) { const e = this.nid.get(m[1]); if (e && e.fj && e.boss && e === this.boss && !e.dead) this.bossReset(1); },
   vack(g, m) { const e = this.nid.get(m[1]); if (e && !e.fj && e.sleep && e === this.boss) this.bossWake(); },
-  gro(g, m) { const G = (this.hal || []).find(G => G.s.id === m[1]); if (G) this.groNat(G, H(m[2], 0, 15), g.namn); },
+  gro(g, m) { const G = (this.hal || []).find(G => G.s.id === m[1]); if (G) this.groNat(G, H(m[2], 0, 127), g.namn); },
   rum(g, m) { const R = hittaR(this, m); if (R && !R.st) R.st = 1; },
   bak(g, m) { const R = hittaR(this, m); if (!R || R.st === 3) return; if (R.st === 2) { if (this.fore(g.pid, R.led)) R.led = g.pid; return; } this.bakhall(R.G, R, H(m[3], 1, 4, 1), m[4] ? 1 : 0, g.pid); if (this.rumNu === R.id) this.hud.banner('Bakhåll!', 'Gångarna stängs'); },
   led(g, m) { const R = hittaR(this, m); if (R) R.led = g.pid; }, klar(g, m) { const R = hittaR(this, m); if (R && R.st === 2) this.vagKlar(R.G, R); },
   'hal?'(g, m) { const G = (this.hal || []).find(G => G.s.id === m[1]); if (G) this.natTill(g.pid, ['hal', m[1], G.k, Object.values(G.rum).filter(R => R.st).map(R => [R.r.k, R.st, R.led || '', R.v || 0, R.kista ? 1 : 0])]); },
-  hal(g, m) { const G = (this.hal || []).find(G => G.s.id === m[1]); if (!G) return; this.groNat(G, H(m[2], 0, 15)); if (Array.isArray(m[3])) for (const q of m[3].slice(0, 12)) if (Array.isArray(q) && har(G.rum, q[0])) { const R = G.rum[q[0]]; if (R.st) continue; if (q[1] === 2) this.bakhall(G, R, H(q[3], 1, 4, 1), q[4] ? 1 : 0, this.vanner.has(q[2]) ? q[2] : g.pid); else if (R.r.t !== 'horde' && R.r.t !== 'skatt') R.st = 1; } },
+  hal(g, m) { const G = (this.hal || []).find(G => G.s.id === m[1]); if (!G) return; this.groNat(G, H(m[2], 0, 127)); if (Array.isArray(m[3])) for (const q of m[3].slice(0, 26)) if (Array.isArray(q) && har(G.rum, q[0])) { const R = G.rum[q[0]]; if (R.st) continue; if (q[1] === 2) this.bakhall(G, R, H(q[3], 1, 4, 1), q[4] ? 1 : 0, this.vanner.has(q[2]) ? q[2] : g.pid); else if (R.r.t !== 'horde' && R.r.t !== 'skatt') R.st = 1; } },
   upp(g) { const p = this.jag; if (!p.dead) return; p.dead = 0; p.hp = Math.round(this.st.hp * .4); p.st = 100; p.inv = 2.6; this.as.dead = undefined; play('heal'); this.burst(p.x, p.y + 1, p.z, 30, '#8df07a', 4, { g: -3, e: 1, t: .9, w: 1 }); this.hud.toast(`${g.namn} hjälpte dig upp.`); this.hud.nerSlut(); },
   gav(g, m) { const id = H(m[1], 0, 2e9), it = rensaSak(m[2]); if (!it || this.s.bag.length >= 90) { this.natTill(g.pid, ['nej', id]); return; } it.new = 1; this.s.bag.push(it); this.natTill(g.pid, ['tack', id]); this.persist(); this.hud.toast(`${g.namn} gav dig ${it.name}!`); this.hud.got(it, false); play('rare'); },
   tack(g, m) { this.gavor.delete(m[1]); }, nej(g, m) { const q = this.gavor.get(m[1]); if (!q) return; this.gavor.delete(m[1]); this.s.bag.push(q.it); this.hud.toast(`${g.namn} hade inte plats. ${q.it.name} kom tillbaka.`); this.persist(); },

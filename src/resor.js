@@ -3,6 +3,7 @@ import { MODELS, propGeo } from './models.js';
 import { SEA } from './world.js';
 import { animate } from './anim.js';
 import { play } from './audio.js';
+import { input } from './input.js';
 const rnd = Math.random, fl = Math.floor, PI = Math.PI, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
 export const DJUR = {
@@ -42,7 +43,7 @@ export const Resor = {
     else { const v = d > stop ? Math.min(this.riding ? 18 : 12, 2.5 + (d - stop) * 3.4) : 0; f.vx = damp(f.vx, d ? dx / d * v : 0, 10, dt); f.vz = damp(f.vz, d ? dz / d * v : 0, 10, dt); f.vy = f.y < SEA - .1 ? damp(f.vy, 3, 6, dt) : f.vy - 27 * dt; if (this.t.ready(fl(f.x), fl(f.z))) this.move(f, dt); if ((f.wx || f.wz) && f.ground) f.vy = 10; }
     const sp = Math.hypot(f.vx, f.vz); f.yaw += angD(f.yaw, t && d < stop + 2 ? Math.atan2(dx, dz) : sp > .6 ? Math.atan2(f.vx, f.vz) : f.yaw) * (1 - Math.exp(-dt * 10)); f.st.speed = sp; f.st.air = !f.ground; if (this.st.t.ult === undefined) f.st.air = !f.ground;
     if (t && d < t.r + 1.7 + far && f.cd <= 0 && Math.abs(t.y - f.y) < 4) {
-      f.cd = 1; if (!far) f.vy = 5; play('bite'); if (k === 'kottjon') { const m = this.mesh(propGeo.fjall(), f.x, f.y + .8, f.z); this.shots.push({ m, x: f.x, y: f.y + .9, z: f.z, vx: dx / d * 20, vy: (t.y + t.h / 2 - f.y - .9) / d * 20, vz: dz / d * 20, home: 5, t, life: 0, max: 1.2, seen: new Set(), pet: 1, pow: .4, col: '#a8743f' }); }
+      f.cd = 1 / (1 + (this.st.t.petf || 0) / 100); if (!far) f.vy = 5; play('bite'); if (k === 'kottjon') { const m = this.mesh(propGeo.fjall(), f.x, f.y + .8, f.z); this.shots.push({ m, x: f.x, y: f.y + .9, z: f.z, vx: dx / d * 20, vy: (t.y + t.h / 2 - f.y - .9) / d * 20, vz: dz / d * 20, home: 5, t, life: 0, max: 1.2, seen: new Set(), pet: 1, pow: .4, col: '#a8743f' }); }
       else if (k === 'drake') { for (let i = 0; i < 12; i++) { const a = f.yaw + (rnd() - .5) * .8, v = 7 + rnd() * 6; if (this.pd.length < this.PN - 40) this.pd.push({ x: f.x + Math.sin(f.yaw) * .6, y: f.y + .9, z: f.z + Math.cos(f.yaw) * .6, vx: Math.sin(a) * v, vy: rnd() * 1.5, vz: Math.cos(a) * v, g: -1, l: 0, t: .4, s: .28, c: rnd() < .5 ? 0xff9a3c : 0xffe27a, e: 1, r: i }); } this.each(t.x, t.y, t.z, 2, e => { this.dmg(e, .38, { pet: 1, kb: 1 }); e.burn = 3; e.burnD = Math.max(e.burnD || 0, this.st.atk * .14); }); }
       else { this.dmg(t, k === 'skuggvarg' ? .6 : k === 'rav' ? .42 : .34, { pet: 1, kb: 1.4, burn: nk === 'eld' ? 1 : 0, stun: nk === 'hornbagge' && rnd() < .4 ? .9 : 0 }); if (nk === 'surrfia' && !t.dead) { t.giftN = Math.min(8, (t.giftN || 0) + 1); t.giftT = 4; t.giftD = Math.max(t.giftD || 0, this.st.atk * .05); } if (nk === 'slemkub') t.chill = 2; if (nk === 'skramlare') this.later(.3, () => !t.dead && this.dmg(t, .3, { pet: 1, kb: .6 })); }
     }
@@ -50,7 +51,7 @@ export const Resor = {
   },
   // ---- riddjur och badkar ----
   toggleRide() {
-    const s = this.s, p = this.p; if (this.riding) { this.dismount(); return; } if (p.dead || p.glide || p.climb || p.act) return; if (!p.wet && !s.hast) { play('no'); this.hud.toast('Du har inget riddjur än. Runporten sägs gömma ett.'); return; }
+    const s = this.s, p = this.p; if (this.riding) { this.dismount(); return; } if (p.dead) return; if (p.glide || p.climb) { play('no'); this.hud.toast(p.glide ? 'Landa först.' : 'Inte mitt på en vägg.'); return; } if (p.act) { p.act = null; this.as.atk = null; } input.q.attack = 0; if (!p.wet && !s.hast) { play('no'); this.hud.toast('Du har inget riddjur än. Runporten sägs gömma ett.'); return; }
     if (this.bossNu()) { play('no'); this.hud.toast('Inte mitt framför en jätte.'); return; } this.riding = 1; p.combat = 0; play('yip'); this.burst(p.x, p.y + .5, p.z, 16, '#e8e2d0', 4);
   },
   dismount() { if (!this.riding) return; this.riding = 0; for (const m of [this.hm, this.kar]) if (m) (m.root || m).visible = false; this.a.p.torso.position.y = this.a.p.torso.userData.rest[1]; this.burst(this.p.x, this.p.y + .5, this.p.z, 8, '#e8e2d0', 3); },

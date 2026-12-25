@@ -17,7 +17,8 @@ export const FAROR = {
 };
 export const NATT = ['skuggvarg', 'skuggvarg', 'skuggvarg', 'skramlare', 'skramlare', 'myggling', 'blackis', 'askande', 'pepparkaka', 'bubblan'];
 // Vilka som bor i vilken grotta: vanliga, sedan tåliga
-export const HALFOLK = [['kottjon', 'skivling', 'surrfia', 'slemkub'], ['surrfia', 'knallfro', 'hornbagge', 'surrfia'], ['frusling', 'skuggvarg', 'kottjon', 'frusling'], ['skramlare', 'knallfro', 'skramlare', 'hornbagge'], ['slemkub', 'skivling', 'knallfro', 'skramlare']];
+export const HALFOLK = [['kottjon', 'skivling', 'surrfia', 'slemkub'], ['surrfia', 'knallfro', 'hornbagge', 'surrfia'], ['frusling', 'skuggvarg', 'kottjon', 'frusling'], ['skramlare', 'knallfro', 'skramlare', 'hornbagge'], ['slemkub', 'skivling', 'knallfro', 'skramlare'],
+  ['klafsgroda', 'myggling', 'klafsgroda', 'gyttjegubbe'], ['nypkrabba', 'blasfisk', 'nypkrabba', 'blackis'], ['glodhund', 'askande', 'glodhund', 'askande'], ['pepparkaka', 'gelebit', 'karamellburk', 'pepparkaka'], ['trillan', 'slipare', 'bubblan', 'trillan']];
 
 Object.assign(MODELS, {
   surrfia(t, dr) {

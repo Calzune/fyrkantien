@@ -17,7 +17,7 @@ const knapp = (t, f, c = '') => { const b = el('button', c, ''); b.textContent =
 export const Vanner = {
   vanSetup() {
     this.vt = []; for (let i = 0; i < 4; i++) { const e = el('div', 'vnamn', '<q></q><b></b>'); $('varld').append(e); this.vt.push({ e, q: e.firstChild, b: e.lastChild, on: false }); } let n; try { n = localStorage.getItem(NK); } catch (e) { /* inget namn sparat */ } this.mittNamn = ren(n || '', 14);
-    $('b-van').onclick = () => { $('b-van').blur(); if (this.g.nat) this.frasVisa(!this.frasOn); else this.open('van'); }; $('fraser').replaceChildren(...FRASER.map((t, i) => { const b = el('button', '', `<i>${i + 1}</i>${esc(t)}`); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.frasVal(i); }; return b; }), knapp('Vänner', () => { this.frasVisa(false); this.open('van'); }, 'bra')); $('b-vakna').onclick = () => { if (this.g.p.dead > .8) this.g.respawn(); };
+    this.tryck('b-van', () => { if (this.g.nat) this.frasVisa(!this.frasOn); else this.open('van'); }); $('fraser').replaceChildren(...FRASER.map((t, i) => { const b = el('button', '', `<i>${i + 1}</i>${esc(t)}`); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.frasVal(i); }; return b; }), knapp('Vänner', () => { this.frasVisa(false); this.open('van'); }, 'bra')); $('b-vakna').onclick = () => { if (this.g.p.dead > .8) this.g.respawn(); };
   },
   setNamn(n) { this.mittNamn = ren(n, 14); try { localStorage.setItem(NK, this.mittNamn); } catch (e) { /* går bra ändå */ } const g = this.g; if (g.nat) { g.mittNamn = this.mittNamn || CLASS[g.s.cls].name; g.natInfo(); } },
   gaMed(kod, mal) { const g = this.g; this.vanMsg = ''; this.natKlar = false; this.vantaPa = mal ? 1 : 0; g.natStart(kod, this.mittNamn || CLASS[g.s.cls].name); try { history.replaceState(null, '', '#' + kod); } catch (e) { /* vissa fönster säger nej */ } this.natRita(); },
@@ -61,8 +61,8 @@ export const Vanner = {
   pilar(g, j) {
     const P = this.pil || (this.pil = [0, 1, 2].map(() => { const e = el('div', 'vpil', '<i></i><b></b>'); this.vt[0].e.parentNode.append(e); return { e, i: e.firstChild, b: e.lastChild }; })); let n = 0;
     if (!this.panel) for (const v of g.vanner.values()) {
-      if (n > 2 || !v.sett || v.borta || v.d < 5) continue; const q = this.project(v.x, v.y + 1.2, v.z), W = innerWidth, H = innerHeight, ser = v.syns && v.d < 48 && q[2] <= 1 && q[0] > 8 && q[0] < W - 8 && q[1] > 0 && q[1] < H; if (ser) { v.pilT = 0; continue; } if ((v.pilT = (v.pilT || 0) + 1) < 12) continue;
-      const a = g.yaw + Math.PI - Math.atan2(v.x - j.x, v.z - j.z), s = Math.sin(a), c = -Math.cos(a), o = P[n++], t = v.d > 999 ? (v.d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(v.d) + ' m';
+      if (n > 2 || !v.sett || v.borta || v.d < 5) continue; const M = g.vanMal(v), q = this.project(v.x, v.y + 1.2, v.z), W = innerWidth, H = innerHeight, ser = v.syns && v.d < 48 && q[2] <= 1 && q[0] > 8 && q[0] < W - 8 && q[1] > 0 && q[1] < H; if (ser) { v.pilT = 0; continue; } if ((v.pilT = (v.pilT || 0) + 1) < 12) continue;
+      const a = g.yaw + Math.PI - Math.atan2(M.x - j.x, M.z - j.z), s = Math.sin(a), c = -Math.cos(a), o = P[n++], D = M === v ? v.d : Math.hypot(M.x - j.x, M.z - j.z), t = (M.hal ? 'Virrhål ' : M.ut ? 'Utgång ' : '') + (D > 999 ? (D / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(D) + ' m');
       if (o.t !== t || o.f !== v.farg) { o.t = t; o.f = v.farg; o.b.textContent = t; o.e.style.setProperty('--f', v.farg); } o.e.style.transform = `translate(${(W / 2 + s * W * .25) | 0}px,${(H * .47 + c * H * .31) | 0}px) translate(-50%,-50%)`; o.i.style.transform = `rotate(${a.toFixed(2)}rad)`; if (!o.on) { o.on = 1; o.e.classList.add('on'); }
     }
     for (; n < 3; n++) if (P[n].on) { P[n].on = 0; P[n].e.classList.remove('on'); }

@@ -29,7 +29,7 @@
     <div class="rad"><img id="i-drop" alt="Mana"><div class="bar mp" id="m-mp"></div></div>
     <div class="rad"><b id="niva">1</b><div class="bar xp" id="m-xp"></div><span class="mynt"><img id="i-coin" alt="Mynt"><span id="t-gold">0</span></span></div>
     <div class="bar st dold" id="m-st"></div>
-    <div id="uppdrag"><img id="i-quest" alt=""><div><b></b><span></span></div></div>
+    <div id="uppdrag" role="button" aria-label="Uppdraget"><img id="i-quest" alt=""><div><b></b><span></span></div></div>
     <div id="vanlag" hidden></div>
   </div>
 
@@ -65,6 +65,7 @@
 
 <div id="titel">
   <div id="logga"><h1>Fyrkantien</h1><p>Ett äventyr i en värld med hörn</p></div>
+  <button type="button" class="lank" id="verrad">Version <span class="ver"></span></button>
   <div id="laddar"><div class="bar"></div><span>Bygger världen</span></div>
   <div id="inbj" hidden><b>Du är bjuden!</b><p></p><label class="falt"><span>Ditt namn</span><input type="text" id="inbj-namn" maxlength="14" autocomplete="off" spellcheck="false"></label></div>
   <div id="fortsatt" hidden><button type="button" class="stor bra" id="b-cont">Fortsätt</button><div class="knappar"><button type="button" id="b-new">Ny figur</button><button type="button" id="b-byt" hidden>Byt figur</button></div></div>
@@ -92,7 +93,7 @@
 </div>
 <div class="panel" id="p-djur" role="dialog" aria-label="Djur">
   <header><div class="hinfo"></div><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
-  <div class="djuryta"><section><h3>Följeslagare</h3><div class="djurrad" id="djur-pet"></div></section><section><h3>Riddjur</h3><div class="djurrad" id="djur-rid"></div></section><section><h3>Flygskärmar</h3><div class="djurrad" id="djur-segel"></div></section></div>
+  <div class="djuryta"><section><h3>Följeslagare</h3><div class="djurrad" id="djur-pet"></div></section><section><h3>Riddjur <small>Tryck för att rida</small></h3><div class="djurrad" id="djur-rid"></div></section><section><h3>Flygskärmar</h3><div class="djurrad" id="djur-segel"></div></section></div>
 </div>
 <div class="panel" id="p-upp" role="dialog" aria-label="Uppdrag">
   <header><div class="hinfo" id="upp-antal"></div><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
@@ -112,6 +113,8 @@
     <section><h3>Inställningar</h3>
       <label for="o-gfx">Grafik <select id="o-gfx"><option value="auto">Anpassa själv</option><option value="lag">Lätt, bäst flyt</option><option value="hog">Finast</option></select></label>
       <label for="o-cap">Bildtakt <select id="o-cap"><option value="60">Jämna 60</option><option value="0">Så många som går</option></select></label>
+      <label for="o-ui">Mätare och rutor <input type="range" id="o-ui" min=".7" max="1.2" step=".05"></label>
+      <label for="o-kn">Knapparna <input type="range" id="o-kn" min=".8" max="1.2" step=".05"></label>
       <label for="o-sens">Kamerafart <input type="range" id="o-sens" min=".4" max="2" step=".1"></label>
       <label for="o-vol">Ljud <input type="range" id="o-vol" min="0" max="1" step=".05"></label>
       <label for="o-mus">Musik <input type="range" id="o-mus" min="0" max="1" step=".05"></label>
@@ -119,9 +122,10 @@
       <div class="knappar"><button type="button" id="b-full">Helskärm</button><button type="button" id="b-rapport">Kopiera mätrapport</button></div>
     </section>
     <section id="hjalp"></section>
-    <section><h3>Spelet</h3><p>Det sparas av sig självt i den här webbläsaren.</p><div class="knappar"><button type="button" id="b-stuck">Till lägret</button><button type="button" id="b-flytt">Flytta äventyret</button><button type="button" id="b-title">Till startsidan</button></div></section>
+    <section><h3>Spelet</h3><p>Det sparas av sig självt i den här webbläsaren.</p><p>Version <span class="ver"></span>. <button type="button" class="lank" id="b-nytt">Vad är nytt?</button></p><div class="knappar"><button type="button" id="b-stuck">Till lägret</button><button type="button" id="b-flytt">Flytta äventyret</button><button type="button" id="b-title">Till startsidan</button></div></section>
   </div>
 </div>
+<div id="nyver" role="status" hidden><span><b>En ny version finns</b>Allt du har sparas.</span><button type="button" class="bra" id="b-uppd">Uppdatera</button><button type="button" id="b-sen">Senare</button></div>
 <div id="vrid"><b>Vrid mobilen</b><span>Fyrkantien spelas liggande.</span><button type="button" id="b-anda">Spela stående ändå</button></div>
 <noscript>Spelet behöver JavaScript.</noscript>
 <script type="module" src="src/main.js"></script>

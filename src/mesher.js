@@ -76,7 +76,7 @@ export function meshChunk(world, get, cx, cz, wantDecor) {
   for (let i = 0; i < nt; i++) { sunC[touched[i]] = -1; skyC[touched[i]] = -1; } nt = 0;
 
   // Lyktor behövs bara där det finns en grotta
-  lampor.length = 0; grott = false; for (const s of world.stampsNear(cx * CH + 16, cz * CH + 16)) if ((s.kind === 'grotta' || s.kind === 'portal') && Math.abs(s.x - cx * CH - 16) < 66 && Math.abs(s.z - cz * CH - 16) < 66) { grott = true; for (let y = s.y - 2; y < Math.min(maxY, s.y + 13); y++) for (let z = 1; z < W - 1; z++) for (let x = 1, i = 1 + z * W + y * WW; x < W - 1; x++, i++) if (EMI[vol[i]] && (y > s.y || (x + 2 * z) % 5 === 0)) lampor.push(x, y, z); break; }
+  lampor.length = 0; grott = false; for (const s of world.stampsNear(cx * CH + 16, cz * CH + 16)) if ((s.kind === 'grotta' || s.kind === 'portal') && (s.virr || Math.abs(s.x - cx * CH - 16) < 66 && Math.abs(s.z - cz * CH - 16) < 66)) { grott = true; for (let y = s.y - 2; y < Math.min(maxY, s.y + 13); y++) for (let z = 1; z < W - 1; z++) for (let x = 1, i = 1 + z * W + y * WW; x < W - 1; x++, i++) if (EMI[vol[i]] && (y > s.y || (x + 2 * z) % 5 === 0)) lampor.push(x, y, z); break; }
   buf.n = 0; buf.ext = null;
   const x0 = cx * CH, z0 = cz * CH, g = world.colorGrid(x0, z0, 8, 4); let minY = H, topMax = 0;
   const me = chunks[4], lim = [CH, maxY, CH], cur = [0, 0, 0];

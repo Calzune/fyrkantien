@@ -16,6 +16,8 @@ export const BIOME = { GREEN: 0, GOLD: 1, SNOW: 2, MESA: 3, SHROOM: 4, SWAMP: 5,
 export const BIOME_NAME = ['Lummerskog', 'Gyllenmo', 'Frosthöjd', 'Rostklyfta', 'Murkelmark', 'Klafsträsk', 'Korallkust', 'Glödland', 'Godisland', 'Slätlandet'];
 // Allt nytt ligger minst så här långt från lägret, så att den gamla världen aldrig ändras
 const YTTRE = 900;
+// Virrhålens värld ligger långt bortom allt annat: en slät bergplatta med en håla per ruta. Rutan bestämmer hur hålan ser ut
+export const DJUP = 14336, VRUTA = 256, VX = 75, VZ = 20, VY = SEA + 9;
 
 // Platser som är byggda för hand
 export const CAMP = { x: 0, z: 0 };
@@ -81,7 +83,7 @@ export class World {
     const r = rngFrom(seed), p = new Uint8Array(256);
     for (let i = 0; i < 256; i++) p[i] = i;
     for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = p[i]; p[i] = p[j]; p[j] = t; }
-    this.p = new Uint8Array(512); for (let i = 0; i < 512; i++) this.p[i] = p[i & 255];
+    this.virrCache = new Map(); this.p = new Uint8Array(512); for (let i = 0; i < 512; i++) this.p[i] = p[i & 255];
     this.w = new Float32Array(NB);
     this.stampCache = new Map(); this.nearCache = new Map(); this.treeCache = new Map();
     this.fixed = [
@@ -110,6 +112,7 @@ export class World {
 
   // Fyller this.w med hur mycket av varje landskap som finns i punkten (summa 1)
   biome(x, z) {
+    if (z >= DJUP) { const w = this.w; w.fill(0); w[this.virr(x, z).b] = 1; return w; }
     const far = smooth(170, 380, Math.hypot(x, z + 110));
     const t = (this.n2(x / 430 + 3.7, z / 430 - 8.1) + .35 * this.n2(x / 120, z / 120 + 40)) * 1.5 * far;
     const m = (this.n2(x / 390 - 21.3, z / 390 + 5.9) + .3 * this.n2(x / 110 + 70, z / 110)) * 1.5 * far;
@@ -133,6 +136,7 @@ export class World {
 
   // Höjden utan platser som är utplanade
   raw(x, z) {
+    if (z >= DJUP) return VY + 19;
     const d = Math.hypot(x, z), near = smooth(26, 150, d);
     const c = this.n2(x / 610 + 11, z / 610 + 5) * .62 + this.n2(x / 240 - 4, z / 240 + 17) * .38;
     let h = SEA + 5 + 4 * near + c * 15 * near;
@@ -177,14 +181,21 @@ export class World {
       if (ok) {
         const b = this.domBiome(x, z), seed = (hash2(cx, cz, this.seed + 5) * 1e9) | 0, id = 's' + key;
         const lya = !ny && k > .55 && k < .74 && d > 620;
-        if (gro) s = { kind: 'grotta', x, z, y, r: 40, id: 'g' + key, seed, b: b > 4 ? [0, 2, 3, 1, 4][b - 5] : b, L: 0 };
+        if (gro) s = { kind: 'grotta', x, z, y, r: 40, id: 'g' + key, seed, b, L: 0 };
         else if (ny) { const n = ['brunn', 'vagn', 'stenar', 'himmel', 'vrak'][((q - .5) * 9.999) | 0]; s = { kind: n, x, z, y: n === 'himmel' ? Math.min(66, y + 24) : y, mark: y, r: n === 'himmel' ? 0 : n === 'vrak' ? 13 : 9, id: n[0] + 'n' + key, seed, b }; }
         else { const kind = k < .2 ? 'house' : k < .4 ? 'shrine' : k < .62 ? 'nest' : k < .74 ? 'spire' : 'crag'; s = lya ? { kind: 'arena', wild: 1, x, z, y, r: 58, id, seed, b, boss: d > YTTRE + 150 && hash2(cx, cz, this.seed + 8) < .7 ? [, , , 'slurp', , 'klafs', 'kaptenklo', 'smaltis', 'gele', 'gele'][b] || 'slurp' : ['gammelrot', 'kungsbagge', 'snofarfar', 'hornkungen'][(hash2(cx, cz, this.seed + 6) * 4) | 0] } : { kind, x, z, y, r: kind === 'crag' ? 7 : 15, id, seed }; }
       }
     }
     this.stampCache.set(key, s); return s;
   }
+  // Hålan i en ruta. b = tema, stor = 0 till 2
+  virr(x, z) { return this.virrRuta(Math.floor(x / VRUTA), Math.floor((z - DJUP) / VRUTA)); }
+  virrRuta(ix, iz) {
+    const k = ix * 1009 + iz; let s = this.virrCache.get(k); if (s) return s;
+    s = { kind: 'grotta', virr: 1, ix, iz, x: ix * VRUTA + 128, z: DJUP + iz * VRUTA + 128, y: VY, r: 0, id: 'W' + ix + '_' + iz, seed: (hash2(ix, iz, 4711) * 1e9) | 0, b: ((ix % 10) + 10) % 10, stor: ((iz % 3) + 3) % 3, L: 1 }; this.virrCache.set(k, s); return s;
+  }
   stampsNear(x, z) {
+    if (z >= DJUP) return [this.virr(x, z)];
     const cx = Math.floor(x / STAMP_CELL), cz = Math.floor(z / STAMP_CELL), key = cx * 100003 + cz;
     let l = this.nearCache.get(key); if (l) return l;
     l = [];
@@ -194,6 +205,7 @@ export class World {
   }
 
   heightF(x, z) {
+    if (z >= DJUP) return VY + 19.5;
     let h = this.raw(x, z);
     const l = this.stampsNear(x, z);
     for (let i = 0; i < l.length; i++) {
@@ -207,6 +219,7 @@ export class World {
   colH(x, z) { return Math.floor(this.heightF(x + .5, z + .5)); } // översta fasta klossen
 
   regionLevel(x, z) {
+    if (z >= DJUP) return 1;
     const cx = Math.round(x / 130), cz = Math.round(z / 130), d = Math.hypot(cx * 130, cz * 130);
     let L = Math.max(1, Math.round(1 + d / 95 + (hash2(cx, cz, 91) - .5) * (d > 200 ? 2 : 0)));
     for (let i = 1; i < 4; i++) { const A = ARENOR[i], q = Math.hypot(cx * 130 - A.x, cz * 130 - A.z); L = Math.max(L, Math.round(A.L - 1 - Math.max(0, q - 60) / 32)); }
@@ -216,6 +229,7 @@ export class World {
     } return L;
   }
   regionName(x, z, skip) {
+    if (z >= DJUP) return 'Virrhålet';
     const cx = Math.round(x / 390), cz = Math.round(z / 390);
     for (const a of ARENOR) if (Math.hypot(x - a.x, z - a.z) < 70) return a.n;
     for (const b of BYAR) if (!(skip && b.luft) && Math.hypot(x - b.x, z - b.z) < 34) return b.n;
@@ -229,7 +243,7 @@ export class World {
   treeIn(cx, cz) {
     const key = cx * 100003 + cz; let t = this.treeCache.get(key);
     if (t !== undefined) return t;
-    t = null;
+    t = null; if (cz * TREE_CELL > DJUP - 40) return t;
     const x = Math.floor((cx + .15 + .7 * hash2(cx, cz, 21)) * TREE_CELL), z = Math.floor((cz + .15 + .7 * hash2(cx, cz, 22)) * TREE_CELL);
     const r = hash2(cx, cz, 23), forest = this.n2(x / 105 + 31, z / 105 - 12) + .4 * this.n2(x / 40, z / 40);
     const w = this.biome(x, z); let b = 0; for (let i = 1; i < NB; i++) if (w[i] > w[b]) b = i;
@@ -267,6 +281,7 @@ export class World {
     return best;
   }
   surface(x, z, y, slope) {
+    if (z >= DJUP) return B.STONE;
     const pd = this.pathD(x, z); if (pd < 1 && y > SEA && slope < 3 && hash2(x, z, 33) > pd * pd * .8 - .1) return B.PATH;
     const w = this.biome(x, z), d = hash2(x, z, 31) * .3 - .15;
     if (x * x + z * z > YTTRE * YTTRE) {
@@ -301,8 +316,9 @@ export class World {
       x -= x0; z -= z0; if (x < 0 || z < 0 || x >= CH || z >= CH || y < 1 || y >= H - 1) return;
       const i = x + z * CH + y * 1024; if (soft && a[i]) return; a[i] = b;
     };
+    set.nara = (x, z, r) => x + r >= x0 && x - r < x0 + CH && z + r >= z0 && z - r < z0 + CH;
     this.forTrees(x0, z0, x0 + CH, z0 + CH, 11, t => this.buildTree(t, set));
-    for (const s of this.stampsNear(x0 + 16, z0 + 16)) { const R = s.kind === 'grotta' ? 84 : s.kind === 'by' ? 48 : s.r + 24; if (Math.abs(s.x - x0 - 16) < R && Math.abs(s.z - z0 - 16) < R) this.buildStamp(s, set); }
+    for (const s of this.stampsNear(x0 + 16, z0 + 16)) { const R = s.virr ? 200 : s.kind === 'grotta' ? 84 : s.kind === 'by' ? 48 : s.r + 24; if (Math.abs(s.x - x0 - 16) < R && Math.abs(s.z - z0 - 16) < R) this.buildStamp(s, set); }
     return a;
   }
 
