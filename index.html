@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Fyrkantien</title>
+<meta name="claude:search" content="Ett äventyrsspel i en öppen värld byggd av klossar, i webbläsaren. Man väljer krigare, jägare, magiker eller skurk, springer, klättrar, simmar och flyger, slåss mot monster, hittar sällsynta vapen med egna krafter, bygger om dem kloss för kloss, tämjer djur, rider och fäller fyra jättar, ensam eller med kompisar. Färgglad 3D med pixelikoner. Andra namn: action-RPG, voxelspel, ARPG, liknar Cube World.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7cc0ee">
+<link rel="preload" href="font/jersey15.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/ikon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="img/ikon-180.png">
+<meta name="description" content="Fyrkantien, ett äventyr i en värld med hörn. Spela ensam eller med upp till tre kompisar, i mobilen eller på datorn.">
+<meta property="og:title" content="Fyrkantien">
+<meta property="og:description" content="Häng med på äventyr i en värld med hörn!">
+<meta property="og:image" content="https://calzune.github.io/fyrkantien/img/ikon-512.png">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<canvas id="duk"></canvas>
+<div id="ont"></div>
+
+<div id="spel" hidden>
+  <div id="varld" aria-hidden="true"></div>
+  <div id="mal"><i></i><span></span></div>
+
+  <div id="matare">
+    <div class="rad"><img id="i-heart" alt="Liv"><div class="bar hp" id="m-hp"><em id="t-hp"></em></div></div>
+    <div class="rad"><img id="i-drop" alt="Mana"><div class="bar mp" id="m-mp"></div></div>
+    <div class="rad"><b id="niva">1</b><div class="bar xp" id="m-xp"></div><span class="mynt"><img id="i-coin" alt="Mynt"><span id="t-gold">0</span></span></div>
+    <div class="bar st dold" id="m-st"></div>
+    <div id="uppdrag"><img id="i-quest" alt=""><div><b></b><span></span></div></div>
+    <div id="vanlag" hidden></div>
+  </div>
+
+  <div id="horn">
+    <div class="sma"><button type="button" id="b-van" data-i="van" aria-label="Vänner"></button><button type="button" id="b-bag" data-i="bag" aria-label="Ryggsäck"></button><button type="button" id="b-menu" data-i="menu" aria-label="Meny"></button><button type="button" id="b-rid" data-i="sko" aria-label="Rid" hidden></button></div>
+    <div><canvas id="minikarta" width="128" height="128" role="button" aria-label="Karta"></canvas><div id="omrade"></div></div>
+  </div>
+
+  <div id="boss"><b>Gammelrot</b><div class="bar" id="m-boss"></div></div>
+  <div id="kombo"><b>0</b><span>träffar i rad</span></div>
+  <div id="skyltar" aria-hidden="true"></div>
+  <div id="fynd"></div>
+  <div id="legend"></div>
+  <div id="toast" role="status"></div>
+  <div id="banner"></div>
+  <div id="fps" hidden></div>
+  <button type="button" id="b-use" data-k="use"></button>
+
+  <div id="spak"><i></i></div>
+  <div id="knappar">
+    <button type="button" class="k" id="b-attack" data-k="attack" aria-label="Slå"></button>
+    <button type="button" class="k" id="b-jump" data-k="jump" data-i="jump" aria-label="Hoppa"></button>
+    <button type="button" class="k" id="b-roll" data-k="roll" data-i="roll" aria-label="Kullerbytta"></button>
+    <button type="button" class="k" id="b-s1" data-k="s1" aria-label="Förmåga 1"></button>
+    <button type="button" class="k" id="b-s2" data-k="s2" aria-label="Förmåga 2"></button>
+    <button type="button" class="k" id="b-s3" data-k="s3" aria-label="Storförmåga" hidden></button>
+    <button type="button" class="k" id="b-potion" data-k="potion" data-i="potion" aria-label="Livsdryck"></button>
+  </div>
+  <div id="fraser" hidden></div>
+  <div id="dod"><b>Du svimmade</b><span></span><button type="button" id="b-vakna" hidden>Vakna vid elden</button></div>
+  <div id="prat" role="dialog"><b></b><p></p><div id="prat-val"></div><button type="button" id="b-next">Vidare</button></div>
+</div>
+
+<div id="titel">
+  <div id="logga"><h1>Fyrkantien</h1><p>Ett äventyr i en värld med hörn</p></div>
+  <div id="laddar"><div class="bar"></div><span>Bygger världen</span></div>
+  <div id="inbj" hidden><b>Du är bjuden!</b><p></p><label class="falt"><span>Ditt namn</span><input type="text" id="inbj-namn" maxlength="14" autocomplete="off" spellcheck="false"></label></div>
+  <div id="fortsatt" hidden><button type="button" class="stor bra" id="b-cont">Fortsätt</button><button type="button" id="b-new">Nytt äventyr</button></div>
+  <div id="valj" hidden>
+    <div id="klasser" role="radiogroup" aria-label="Klass"></div>
+    <div id="klassinfo"><p></p><small></small><div class="knappar"><button type="button" id="b-look">Byt utseende</button><button type="button" class="bra" id="b-go">Börja äventyret</button><button type="button" id="b-hamta">Hämta</button></div></div>
+  </div>
+</div>
+
+<div class="panel" id="p-bag" role="dialog" aria-label="Ryggsäck">
+  <header><h2 id="bag-rubrik" hidden></h2><div id="bag-pengar"></div><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="bagyta"><div class="vanster"><div id="bag-pa"></div><div id="bag-varden" class="varden"></div></div><div id="bag-lista"></div><div id="bag-info"></div></div>
+</div>
+<div class="panel" id="p-karta" role="dialog" aria-label="Karta">
+  <header><button type="button" id="k-ut" aria-label="Zooma ut">−</button><button type="button" id="k-in" aria-label="Zooma in">+</button><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <canvas id="kartbild"></canvas><div id="kartval"></div>
+</div>
+<div class="panel" id="p-trad" role="dialog" aria-label="Färdighetsträd">
+  <header><div class="hinfo" id="trad-kvar"></div><button type="button" id="trad-om">Börja om</button><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="tradyta"><div id="trad-yta"></div><div id="trad-info" class="infokort"></div></div>
+</div>
+<div class="panel" id="p-sam" role="dialog" aria-label="Samling">
+  <header><div class="hinfo" id="sam-antal"></div><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="samyta"><div id="sam-lista"></div><div id="sam-info" class="infokort"></div></div>
+</div>
+<div class="panel" id="p-djur" role="dialog" aria-label="Djur">
+  <header><div class="hinfo"></div><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="djuryta"><section><h3>Följeslagare</h3><div class="djurrad" id="djur-pet"></div></section><section><h3>Riddjur</h3><div class="djurrad" id="djur-rid"></div></section><section><h3>Flygskärmar</h3><div class="djurrad" id="djur-segel"></div></section></div>
+</div>
+<div class="panel" id="p-upp" role="dialog" aria-label="Uppdrag">
+  <header><div class="hinfo" id="upp-antal"></div><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="samyta"><div id="upp-lista"></div><div id="upp-info" class="infokort"></div></div>
+</div>
+<div class="panel" id="p-van" role="dialog" aria-label="Vänner">
+  <header><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="vanyta" id="van-yta"></div>
+</div>
+<div class="panel" id="p-bygg" role="dialog" aria-label="Vapenbygge">
+  <header><input id="bygg-namn" type="text" maxlength="26" aria-label="Vapnets namn" autocomplete="off" spellcheck="false"><button type="button" id="bygg-ur">Töm</button><button type="button" id="bygg-om">Grundform</button><button type="button" class="bra" id="bygg-spara">Spara</button><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="byggyta"><div class="byggvan"><div class="byggrut"><canvas id="bygg-duk"></canvas></div><div id="bygg-verktyg"></div></div><div class="bygghog"><canvas id="bygg-3d"></canvas><div id="bygg-farg"></div><div id="bygg-kraft"></div><p id="bygg-text"></p></div></div>
+</div>
+<div class="panel" id="p-meny" role="dialog" aria-label="Meny">
+  <header><h2>Paus</h2><button type="button" class="stang" data-close aria-label="Stäng">×</button></header>
+  <div class="menyyta">
+    <section><h3>Inställningar</h3>
+      <label for="o-gfx">Grafik <select id="o-gfx"><option value="auto">Anpassa själv</option><option value="lag">Lätt, bäst flyt</option><option value="hog">Finast</option></select></label>
+      <label for="o-cap">Bildtakt <select id="o-cap"><option value="60">Jämna 60</option><option value="0">Så många som går</option></select></label>
+      <label for="o-sens">Kamerafart <input type="range" id="o-sens" min=".4" max="2" step=".1"></label>
+      <label for="o-vol">Ljud <input type="range" id="o-vol" min="0" max="1" step=".05"></label>
+      <label for="o-mus">Musik <input type="range" id="o-mus" min="0" max="1" step=".05"></label>
+      <label for="o-fps">Visa fps <input type="checkbox" id="o-fps"></label>
+      <div class="knappar"><button type="button" id="b-full">Helskärm</button><button type="button" id="b-rapport">Kopiera mätrapport</button></div>
+    </section>
+    <section id="hjalp"></section>
+    <section><h3>Spelet</h3><p>Det sparas av sig självt i den här webbläsaren.</p><div class="knappar"><button type="button" id="b-stuck">Till lägret</button><button type="button" id="b-flytt">Flytta äventyret</button><button type="button" id="b-title">Till startsidan</button></div></section>
+  </div>
+</div>
+<div id="vrid"><b>Vrid mobilen</b><span>Fyrkantien spelas liggande.</span><button type="button" id="b-anda">Spela stående ändå</button></div>
+<noscript>Spelet behöver JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

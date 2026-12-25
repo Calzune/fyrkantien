@@ -1,0 +1,2 @@
+// Bara de delar av three.js som spelet använder (byggs med tools/bygg-three.sh till lib/three.js)
+export { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, ShaderMaterial, Vector3, Vector2, Vector4, Matrix4, Quaternion, Euler, Color, Sphere, Box3, Frustum, GLSL3, DoubleSide, BackSide, FrontSide, AdditiveBlending, NormalBlending, ColorManagement, LinearSRGBColorSpace, DynamicDrawUsage, PlaneGeometry, BoxGeometry, NoToneMapping } from 'three';

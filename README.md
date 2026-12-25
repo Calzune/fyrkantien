@@ -1,0 +1,30 @@
+# Fyrkantien
+
+Ett äventyrsspel i en öppen värld byggd av klossar. Det körs direkt i webbläsaren, i mobilen eller på datorn, ensam eller med upp till tre kompisar.
+
+Spela: https://calzune.github.io/fyrkantien/
+
+- Fyra klasser med egna färdighetsträd, vapen som går att bygga om kloss för kloss, djur att tämja och rida på
+- Byar, grottor, uppdrag och fyra stora jättar
+- Kompisspel: tryck på figurerna uppe till höger, skapa ett rum och skicka länken
+- Går att lägga till på hemskärmen och fungerar då även utan nät (ensam)
+
+## Så är det byggt
+
+Vanliga ES-moduler utan byggsteg. Öppna en webbserver i mappen, till exempel `python3 -m http.server`, och gå till `index.html`.
+
+| Fil | Innehåll |
+| --- | --- |
+| `src/main.js` | Start, slinga, bildkvalitet, sparning |
+| `src/game.js` | Spelets kärna: spelaren, monster, byten |
+| `src/kraft.js`, `src/boss.js`, `src/halor.js`, `src/faror.js` | Strid, jättar, grottor, monster |
+| `src/kompis.js`, `src/nat.js`, `src/vanner.js` | Kompisspelet: världen, nätet, skärmen |
+| `src/world.js`, `src/terrain.js`, `src/worker.js` | Världen |
+
+Telefonerna pratar direkt med varandra (WebRTC). PeerJS gratisserver används bara för att de ska hitta varandra.
+
+Före varje uppladdning: `node tools/version.js`. Då får sparade telefoner den nya versionen. Ändras nätspråket i `src/nat.js` eller `src/kompis.js` ska `VER` i `src/nat.js` höjas.
+
+## Tack till
+
+[three.js](https://threejs.org) och [PeerJS](https://peerjs.com) (MIT), typsnitten Jersey 15 och Rubik (SIL Open Font License). Licenserna ligger bredvid filerna.
