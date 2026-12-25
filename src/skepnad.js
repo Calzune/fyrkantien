@@ -3,6 +3,7 @@ import { Actor, MODELS } from './models.js';
 import { Vox, cached } from './vox.js';
 import { animate } from './anim.js';
 import { play } from './audio.js';
+import { demonen } from './demoner.js';
 const S = Math.sin, C = Math.cos, rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, LOV = ['#7fd45a', '#4fa058', '#c8f08a', '#ffd34d'];
 const ben = (id, s, w, h, d, c, t, kl) => cached(id, () => { const v = new Vox(w, h, d + 1); v.box(0, 2, 0, w, h - 2, d, c, .1); v.box(0, 0, 0, w, 3, d, t, .08); if (kl) for (let x = 0; x < w; x += 2) v.box(x, 0, d, 1, 1, 1, kl); return v.geo(s, w / 2, h, d / 2); });
 export function bjornen() {
@@ -29,6 +30,7 @@ MODELS.skepbjorn = bjornen; MODELS.skepvarg = vargen; MODELS.skeporn = () => orn
 // fart: springfart, tal: så stor del av skadan som går in, rack: hur långt bort slagen hittar ett mål, upp: hur högt över marken kroppen svävar
 export const SKEP = {
   bjorn: { f: bjornen, n: 'Björn', fart: .97, tal: .62, rack: 12, upp: 0, col: '#ffb870' }, varg: { f: vargen, n: 'Varg', fart: 1.26, tal: .9, rack: 15, upp: 0, col: '#8fffb0' }, orn: { f: () => ornen(), n: 'Örn', fart: 1.26, tal: .88, rack: 25, upp: .75, col: '#8fe8ff' },
+  demon: { f: demonen, n: 'Demon', fart: 1.12, tal: .68, rack: 14, upp: 0, col: '#ff5a2c' },
 }, SKEPL = Object.keys(SKEP);
 export const skepI = k => k ? SKEPL.indexOf(k) + 1 : 0;
 

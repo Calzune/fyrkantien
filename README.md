@@ -4,7 +4,7 @@ Ett äventyrsspel i en öppen värld byggd av klossar. Det körs direkt i webbl�
 
 Spela: https://calzune.github.io/fyrkantien/
 
-- Fyra klasser med egna färdighetsträd, vapen som går att bygga om kloss för kloss, djur att tämja och rida på
+- Elva klasser med egna färdighetsträd, vapen som går att bygga om kloss för kloss, djur att tämja och rida på
 - Byar, grottor, uppdrag och fyra stora jättar
 - Kompisspel: tryck på figurerna uppe till höger, skapa ett rum och skicka länken
 - Går att lägga till på hemskärmen och fungerar då även utan nät (ensam)

@@ -135,7 +135,7 @@ export const Slag2 = {
   },
   haloTick(dt) {
     const g = this.st.glans || 0, p = this.jag, on = g > 1 && !p.dead && !this.riding && !p.glide && !p.swim && this.a.root.visible; if (!this.halo) { if (!on) return; const m = fxMat.clone(); for (const k in U) m.uniforms[k] = U[k]; m.uniforms.uForm.value = 6; m.uniforms.uT.value = .3; m.blending = T.AdditiveBlending; m.depthTest = true; const o = new T.Mesh(new T.PlaneGeometry(2, 2), m); o.renderOrder = 6; this.halo = o; this.scene.add(o); }
-    const o = this.halo; o.visible = on; if (!on) return; const w = this.s.eq.vapen, h = VANSTER.has(w.kind) ? this.a.p.off : this.a.p.weapon, L = { gren: 1.5, slunga: .9, nave: -.1, bostav: 1.5, bage: 0, dolk: .5, stav: 1.5, lie: 1.4, luta: .5, bossa: .8, spjut: 1.7, bok: .3, lykta: -1, trumma: .3, bumer: .6, kastkniv: .5 }[w.kind] ?? .9; this.v3.set(0, L, 0); h.localToWorld(this.v3); o.position.copy(this.v3); o.quaternion.copy(this.cam.quaternion);
+    const o = this.halo; o.visible = on; if (!on) return; const w = this.s.eq.vapen, h = VANSTER.has(w.kind) ? this.a.p.off : this.a.p.weapon, L = { gren: 1.5, slunga: .9, nave: -.1, bostav: 1.5, bage: 0, dolk: .5, stav: 1.5, lie: 1.4, luta: .5, bossa: .8, spjut: 1.7, bok: .3, lykta: -1, trumma: .3, bumer: .6, kastkniv: .5, hammare: 1.8, skold: .1, orb: .4, piska: .8 }[w.kind] ?? .9; this.v3.set(0, L, 0); h.localToWorld(this.v3); o.position.copy(this.v3); o.quaternion.copy(this.cam.quaternion);
     const c = num(this.elCol()), u = o.material.uniforms, k = .75 + Math.sin(this.time * 3.1) * .12; u.uFCol.value.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255); u.uFA.value = (.16 + g * .055) * k; o.scale.setScalar(.8 + g * .2);
   },
 };

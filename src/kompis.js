@@ -2,6 +2,7 @@
 // Var och en kan bara själv ta skada, av det som syns på den egna skärmen. Därför känns slag och undanmanövrar rätt också på segt nät.
 import './klasser.js';
 import { POPP } from './klasser2.js';
+import { POPP3 } from './klasser3.js';
 import { skepI, SKEPL } from './skepnad.js'; // figurerna måste finnas innan skotten får namn
 import { ELS } from './slag2.js';
 import { rum, mig, MAXV } from './nat.js';
@@ -27,7 +28,7 @@ const N = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a,
 export const ren = (s, n = 26) => String(s ?? '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 export const FRASER = ['Hit!', 'Hjälp!', 'Jätte här!', 'Tack!', 'Haha!', 'Vänta!'], ELF = { eld: '#ff9a3c', is: '#9be8ff', blixt: '#ffe66a', gift: '#a4e84a', runa: '#a7b2ff', natt: '#a06cff', ur: '#ff8a7a', guld: '#ffe9a0' }, VFARG = ['#ffd34d', '#ff8ad0', '#8df07a'];
 const ST = ['idle', 'chase', 'home', 'wind', 'strike', 'sleep', 'roar', 'walk', 'atk'], HORS = new Set(['swing', 'hit', 'crit', 'shot', 'cast', 'boom', 'slam', 'zap', 'roll', 'jump', 'frys', 'kross', 'splash', 'fyrv', 'heal', 'glide', 'level', 'legend', 'bite', 'surr', 'hona', 'vral', 'yl', 'rot', 'skepnad', 'dunk', 'smock']);
-const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap', 'stot', 'kast', 'trum', 'j1', 'j2', 'spark', 'upp', 'fury', 'fspark', 'stamp', 'andas', 'tass', 'tass2', 'ram', 'bit', 'fjad', 'dyk'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal', 'blad', 'kniv', 'bumr', 'fjader', 'ekollon', 'kotten', 'kivag'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
+const HJ = ['gryta', 'luva', 'hatt', 'horn', 'krona', 'hjalm'], ATK = ['h1', 'h2', 'h3', 'shot', 'cast', 'spin', 'leap', 'stot', 'kast', 'trum', 'j1', 'j2', 'spark', 'upp', 'fury', 'fspark', 'stamp', 'andas', 'tass', 'tass2', 'ram', 'bit', 'fjad', 'dyk', 'sbash', 'sbash2', 'skast', 'storm', 'orb1', 'orb2', 'drar'], HEX = /^#[0-9a-f]{6}$/i, GEO = ['pil', 'kula', 'kub', 'fjall', 'istapp', 'geting', 'snoboll', 'stenkula', 'not', 'bult', 'raket', 'benpil', 'sjal', 'blad', 'kniv', 'bumr', 'fjader', 'ekollon', 'kotten', 'kivag', 'kastskold', 'skuggbult', 'eldkula'], BYGG = /^[0-9a-z.]{0,700}![0-9a-z.]{0,700}![\w-]{2,9000}$/;
 for (const k of GEO) if (propGeo[k]) { const f = propGeo[k]; propGeo[k] = (...a) => { const g = f(...a); if (!g.nm) g.nm = [k, ...a]; return g; }; } // så att en kompis kan rita samma pil
 
 // Saker från en annan telefon litar vi inte på: allt okänt stryks och siffrorna får rimliga tak
@@ -209,7 +210,9 @@ export const Kompis = {
       if (!Array.isArray(m)) continue; const k = m[0], [, a, b, c, d, e, f, h] = m; if (k === 'f') this.fx(H(a, 0, 6), P(b), P(c), P(d), N(e, .1, 14, 1), col(f), N(h, .05, 8, .4), { yaw: N(m[8], -1e4, 1e4), arc: N(m[9], 0, 4), dir: N(m[10], -1, 1), tilt: N(m[11], -7, 7), l: N(m[12], 0, 40), a: N(m[13], 0, 1, 1), hog: m[14] ? 1 : 0, mv: m[15] || m[16] ? [N(m[15], -60, 60), N(m[16], -60, 60)] : undefined });
       else if (k === 'l') this.bolt(P(a), P(b), P(c), P(d), P(e), P(f), col(h), N(m[8], .03, .6, .1)); else if (k === 'b') this.burst(P(a), P(b), P(c), Math.min(26, H(d, 1, 60) * .6 | 0), col(e), N(f, 0, 16, 5), { w: N(h, 0, 6, .4), g: N(m[8], -20, 30, 14), up: N(m[9], 0, 9, 2), t: N(m[10], .1, 2, .5), s: N(m[11], .03, .6, .16), e: m[12] ? 1 : 0 });
       else if (k === 't') this.tell(H(a, 0, 3), P(b), P(c), P(d), N(e, .1, 14, 1), N(f, .1, 30, 1), N(h, -1e4, 1e4), N(m[8], .05, 4, .5), null, { good: 1 }); else if (k === 'j') { if (HORS.has(a) && nl++ < 5 && a !== 'level' && a !== 'legend') play(a, .05, .42 * (1 - g.d / 80)); }
-      else if (k === 'm') { if (POPP.includes(a) && this.hj.length < 170) this.popp(a, P(b), P(c), P(d), N(e, .2, 3, 1), N(f, .2, 4, .6), N(h, -7, 7), 1); }
+      else if (k === 'v') this.visIn(g, a, [b, c, d, e, f, h]);
+      else if (k === 'd') this.stralen(P(a), P(b), P(c), N(d, .2, 4, 1), N(e, .1, 3, .7), HEX.test(f) ? f : '#ffe27a', 1);
+      else if (k === 'm') { if ((POPP.includes(a) || POPP3.includes(a)) && this.hj.length < 170) this.popp(a, P(b), P(c), P(d), N(e, .2, 3, 1), N(f, .2, 8, .6), N(h, -7, 7), 1); }
       else if (k === 's') { const q = m[7], A = Array.isArray(q) ? q.slice(1, 3) : [], C = HEX.test(m[10]) ? m[10] : '#ffffff'; let geo; try { geo = Array.isArray(q) && GEO.includes(q[0]) && A.every(v => HEX.test(v)) ? propGeo[q[0]](...A) : propGeo.kula(C); } catch (_) { geo = propGeo.kula('#ffffff'); } if (this.shots.length < 60) { const M = this.mesh(geo, P(a), P(b), P(c)); M.scale.setScalar(N(m[8], .2, 4, 1)); this.shots.push({ vis: 1, m: M, x: P(a), y: P(b), z: P(c), vx: N(d, -80, 80), vy: N(e, -80, 80), vz: N(f, -80, 80), life: 0, max: N(m[9], .1, 3, 1), seen: new Set(), col: C, pierce: m[11] ? 1 : 0, splash: m[12] ? 1 : 0, home: N(m[13], 0, 9), t: this.nid.get(m[14]) }); } }
     }
   },

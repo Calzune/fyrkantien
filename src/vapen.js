@@ -5,6 +5,7 @@ import { KLOSS } from './unika.js';
 import { NAT2, BASE2, SP2, UF2 } from './vapen2.js';
 import { NAT3, BASE3, SP3, UF3 } from './vapen3.js';
 import { UF4 } from './unika2.js';
+import { UF5 } from './unika3.js';
 const PI2 = Math.PI / 2, S = .078, hx = c => parseInt(c.slice(1), 16);
 export const NAT = { // bredd, höjd, djup, fäste, åt vilket håll ytan ligger i bygget
   svard: { w: 13, h: 36, d: 5, p: [6.5, 2.5, 2.5], u: 'x' }, dolk: { w: 9, h: 20, d: 5, p: [4.5, 1.5, 2.5], u: 'x' }, stav: { w: 13, h: 38, d: 9, p: [6.5, 11, 4.5], u: 'x' }, bage: { w: 5, h: 31, d: 15, p: [2.5, 15.5, 10], u: 'z' },
@@ -136,7 +137,7 @@ const SP = {
   sno4: v => { v.box(3, 0, 1, 3, 5, 3, '#ffffff'); v.box(3, 4, 1, 3, 2, 3, '#5878b0'); v.box(3, 1, 4, 3, 1, 1, '#e84a4a'); v.box(5, 0, 2, 1, 1, 1, '#93a3b6'); v.box(6, 0, 2, 1, 15, 1, '#d3dde8'); v.box(7, 1, 2, 1, 15, 1, '#ffffff'); v.box(6, 15, 2, 2, 2, 1, '#93a3b6'); },
   hor4: v => { v.box(4, 0, 2, 1, 3, 1, '#33284f'); v.box(2, 3, 1, 5, 1, 3, '#ffd34d'); for (let j = 0; j < 3; j++) v.box(2 + (j % 2) * 2, 4 + j * 4, 1, 3, 4, 3, j % 2 ? '#e8dcff' : '#b9a0ff'); v.box(3, 16, 2, 2, 2, 1, '#ffd34d'); v.glow('#ffd34d'); },
 };
-Object.assign(SP, SP2, SP3); Object.assign(UF, UF2, UF3, UF4);
+Object.assign(SP, SP2, SP3); Object.assign(UF, UF2, UF3, UF4, UF5);
 export function vapenVox(it) { // hela rutnätet för ett vapen
   const n = NAT[it.kind], v = new Vox(n.w, n.h, n.d); if (it.bygg) return unpack(it.bygg, v);
   if (it.u && SP[it.u]) { SP[it.u](v); return v; } const [a, b] = PAL[it.look] || PAL.jarn; BASE[it.kind](v, (it.u && UF[it.u]) ?? it.v ?? 0, a, b); if (it.kind === 'stav' || it.kind === 'lykta') v.glow(a); else if (GL.has(it.look)) v.glow(a); return v;

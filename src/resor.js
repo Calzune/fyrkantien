@@ -33,7 +33,7 @@ export const Resor = {
   // ---- ägg och följeslagare ----
   eggFrom(e) { const s = this.s, k = e.T.flee ? 'guldgris' : e.type; if (!DJUR[k] || s.pets.includes(k)) return; if (rnd() < (e.T.flee ? .14 : e.mast ? .05 : e.T.elite ? .025 : .009)) this.dropEgg(k, e.x, e.y + 1, e.z); },
   dropEgg(k, x, y, z) { if (this.s.pets.includes(k)) return; const m = this.mesh(propGeo.agg(DJUR[k].col), x, y, z), a = rnd() * 6.28; this.loot.push({ k: 'agg', pk: k, m, x, y, z, vx: Math.cos(a) * 3, vy: 8, vz: Math.sin(a) * 3, t: 0 }); play('legend'); this.fx(0, x, y - .5, z, 4, DJUR[k].col, .7); },
-  gotEgg(l) { const s = this.s, d = DJUR[l.pk]; if (s.pets.includes(l.pk)) return; s.pets.push(l.pk); play('level'); this.hud.banner(d.n + ' kläcktes!', d.txt); this.hud.gotX(d.n, 'Byt följeslagare under Djur', d.col, 'agg'); this.setPet(l.pk); this.persist(); },
+  gotEgg(l) { const s = this.s, d = DJUR[l.pk]; if (s.pets.includes(l.pk)) return; s.pets.push(l.pk); play('level'); this.hud.banner(d.n + ' kläcktes!', d.txt); this.hud.gotX(d.n, 'Byt följeslagare under Djur', d.col, 'agg'); if (s.fox) this.setPet(l.pk); this.persist(); },
   setPet(k) { const f = this.pet, s = this.s; s.pet = k; const r = f.a.root; this.scene.remove(r); f.a = MODELS[k]().slim(); f.kind = k; f.a.root.scale.setScalar(DJUR[k].sc); f.a.root.position.copy(r.position); this.scene.add(f.a.root); f.on = true; f.st = {}; f.lt = 3; this.recalc(); if (this.p.ground) { f.x = this.p.x + 1; f.z = this.p.z + 1; f.y = this.p.y; } this.burst(f.x, f.y + .5, f.z, 14, DJUR[k].col, 3); },
   petTick(dt) {
     const f = this.pet, p = this.p, k = f.kind || 'rav', nk = NYTTA[k] || k; f.a.flash = 0;

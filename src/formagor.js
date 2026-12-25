@@ -6,6 +6,7 @@ import { input } from './input.js';
 import { play } from './audio.js';
 import { icon } from './icons.js';
 import { FM2 } from './klasser2.js';
+import { FM3 } from './klasser3.js';
 const PI = Math.PI, rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, S = Math.sin, C = Math.cos, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const NOTER = ['#ffd34d', '#ff8ad0', '#8fe8ff', '#b9f08a'], SJAL = '#9ff0d0', $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const F = (n, i, m, cd, t, a, at, b, bt) => ({ n, i, m, cd, t, v: [[a, at], [b, bt]] });
@@ -60,7 +61,7 @@ export const FM = {
     disko: F('Discokula', 'disko', 35, 10, 'Monster nära kulan måste dansa. De slåss inte då.', 'Trängsel', 'De som dansar slår i varandra', 'Följeljus', 'Kulan följer med dig'),
     solo: F('Solo', 'luta', 30, 10, 'I sex sekunder flyger det toner ur varje träff.', 'Bassolo', 'Var tredje träff blir en stötvåg', 'Luftgitarr', 'Du spelar 25 % snabbare också'),
   },
-  ...FM2,
+  ...FM2, ...FM3,
 };
 export const fmIds = cls => Object.keys(FM[cls]), fmLas = (s, id) => LAS[fmIds(s.cls).indexOf(id)] || 1, fmStd = s => { const L = fmIds(s.cls); if (!Array.isArray(s.fm) || s.fm.length !== 2 || s.fm.some(k => !FM[s.cls][k])) s.fm = L.slice(0, 2); s.fv = s.fv || {}; s.fa = s.fa || {}; if (s.fa.gammal) { delete s.fa.gammal; for (const k of L.slice(0, 2)) s.fa[k] = Math.min(60, s.level * 3); } };
 
@@ -81,7 +82,7 @@ export const Formagor = {
   fgratis(id) { const p = this.jag, t = this.st.t; if (p.fri && p.fri.id === id && p.fri.t > this.time) { p.fri = null; return true; } if (p.friT > this.time && t.fri) { p.friT = 0; this.hud.num(p.x, p.y + 2.8, p.z, 'Gratis!', 'perf'); return true; } if (t.gratis && rnd() * 100 < t.gratis) { this.hud.num(p.x, p.y + 2.8, p.z, 'Gratis!', 'perf'); return true; } return false; },
   // Kör förmågan på knapp i. Sant = den gick att köra
   forma(i, t) {
-    const s = this.s, id = s.fm[i], L = fmIds(s.cls), n = L.indexOf(id), v = this.fvar(id), T = this.st.t, p = this.jag, k = 1 + ((n === 2 ? T.f3 || 0 : n > 2 ? T.f45 || 0 : 0) + (T['k_' + id] || 0)) / 100; if (T.lust) p.lust = 4; this.fV = v;
+    const s = this.s, id = s.fm[i], L = fmIds(s.cls), n = L.indexOf(id), v = this.fvar(id), T = this.st.t, p = this.jag; let k = 1 + ((n === 2 ? T.f3 || 0 : n > 2 ? T.f45 || 0 : 0) + (T['k_' + id] || 0)) / 100; if (T.lust) p.lust = 4; if (T.skarv && p.skarv > 0) { p.skarv--; k *= 1.5; this.fx(0, p.x, p.y + .3, p.z, 3, '#b07aff', .4); } this.fV = v;
     const a = s.fa[id] = (s.fa[id] || 0) + 1, w = VAR.indexOf(a); if (w >= 0) { const q = FM[s.cls][id].v[w]; play('level'); this.hud.banner(`${FM[s.cls][id].n}: ny variant`, `${q[0]}. ${q[1]}. Välj den under Träd, Förmågor.`); }
     if (this['f_' + id]) this['f_' + id](t, v, k, p); else if (n === 0) this.skill1(t); else this.skill2(t);
   },
@@ -179,7 +180,7 @@ export const Formagor = {
   // ---- regler från trädet som gäller alla klasser ----
   tradDmg(e, d, o) { // räknas in i varje träff
     const T = this.st.t, p = this.jag, s = this.s; if (T.sida && this.narVan()) d *= 1 + T.sida / 100; if (T.medalj) d *= 1 + Math.min(30, T.medalj * (s.klar || []).length) / 100; if (T.obot && (e.giftT > 0 || e.giftV > 0)) d *= 1 + T.obot / 100; if (T.girig) d *= 1 + T.girig / 100 * Math.min(1, (s.gold || 0) / 15000);
-    if (o.pet || o.dot) return d; if (T.tryck && !o.noT && this.nth('tryck', 7)) { d *= 3; this.hud.num(e.x, e.y + e.h + 1.6, e.z, 'Tryckpunkt!', 'perf'); this.fx(6, e.x, e.y + e.h * .55, e.z, 1.2, '#ffd96a', .18); if (!e.boss) o.stun = Math.max(o.stun || 0, .9); } if (T.rad) { if (p.radE === e) p.radN = Math.min(8, (p.radN || 0) + 1); else { p.radE = e; p.radN = 0; } d *= 1 + T.rad * p.radN / 100; } if (T.kvitt && rnd() * 100 < T.kvitt) { d *= 2; this.hud.num(e.x, e.y + e.h + 1.6, e.z, 'Dubbelt!', 'perf'); } if (T.ess && !o.noT && this.nth('ess', 13)) { d *= 4; this.hud.num(e.x, e.y + e.h + 1.6, e.z, 'Ess!', 'crit'); } return d;
+    if (o.pet || o.dot) return d; if (T.tryck && !o.noT && this.nth('tryck', 7)) { d *= 3; this.hud.num(e.x, e.y + e.h + 1.6, e.z, 'Tryckpunkt!', 'perf'); this.fx(6, e.x, e.y + e.h * .55, e.z, 1.2, '#ffd96a', .18); if (!e.boss) o.stun = Math.max(o.stun || 0, .9); } if (T.rad) { if (p.radE === e) p.radN = Math.min(8, (p.radN || 0) + 1); else { p.radE = e; p.radN = 0; } d *= 1 + T.rad * p.radN / 100; } if (T.dom && !o.noT && this.nth('dom', 7)) this.domen(e, .9, 0); if (T.kvitt && rnd() * 100 < T.kvitt) { d *= 2; this.hud.num(e.x, e.y + e.h + 1.6, e.z, 'Dubbelt!', 'perf'); } if (T.ess && !o.noT && this.nth('ess', 13)) { d *= 4; this.hud.num(e.x, e.y + e.h + 1.6, e.z, 'Ess!', 'crit'); } return d;
   },
   narVan() { const p = this.jag; if (this.pet && this.pet.on || (this.trupp || []).length) return true; if (this.vanner) for (const g of this.vanner.values()) if (!g.borta && g.d < 14) return true; return false; },
   tradTrig(e, mult) { const T = this.st.t, p = this.jag; if (T.askl && rnd() * 100 < T.askl) this.sky(e, .6); if (T.fick && !e.T.flee && this.nth('fick', 10)) this.dropC('mynt', e.x, e.y + e.h, e.z, 1 + (e.L >> 2));

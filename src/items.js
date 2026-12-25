@@ -9,8 +9,8 @@ export const RAR = ['Vanlig', 'Ovanlig', 'Sällsynt', 'Episk', 'Legendarisk', 'U
 export const RARC = ['#e9edf2', '#7fd45a', '#5aa9f2', '#c07af0', '#ffb13c', '#ff5f6a'];
 export const colOf = it => it.set ? SETC : RARC[it.r], rarName = it => it.set ? 'Uppsättning' : RAR[it.r];
 const MUL = [1, 1.16, 1.36, 1.62, 1.98, 2.35];
-export const KIND = { krigare: 'svard', jagare: 'bage', magiker: 'stav', skurk: 'dolk', nekro: 'lie', uppfinnare: 'bossa', skald: 'luta', druid: 'gren', munk: 'nave' };
-export const KIND2 = { krigare: 'spjut', jagare: 'bumer', magiker: 'bok', skurk: 'kastkniv', nekro: 'lykta', uppfinnare: 'skift', skald: 'trumma', druid: 'slunga', munk: 'bostav' }; // varje klass andra vapensort
+export const KIND = { krigare: 'svard', jagare: 'bage', magiker: 'stav', skurk: 'dolk', nekro: 'lie', uppfinnare: 'bossa', skald: 'luta', druid: 'gren', munk: 'nave', paladin: 'hammare', warlock: 'orb' };
+export const KIND2 = { krigare: 'spjut', jagare: 'bumer', magiker: 'bok', skurk: 'kastkniv', nekro: 'lykta', uppfinnare: 'skift', skald: 'trumma', druid: 'slunga', munk: 'bostav', paladin: 'skold', warlock: 'piska' }; // varje klass andra vapensort
 export const kanVapen = (cls, k) => k === KIND[cls] || k === KIND2[cls];
 export const CLASS = {
   krigare: { name: 'Krigare', desc: 'Tål mest. Slår i breda svep och hoppar rakt in i bråket.', hp: 1.3, s1: 'Virvel', s2: 'Jättehopp', cd: 7, m: 30 },
@@ -22,6 +22,8 @@ export const CLASS = {
   skald: { name: 'Skald', desc: 'Spelar så att monstren blir yra och kompisarna slår hårdare.', hp: 1.05, s1: 'Kampsång', s2: 'Vaggvisa', cd: 10, m: 35 },
   druid: { name: 'Druid', desc: 'Blir varg, björn eller örn på riktigt. Resten sköter rötterna.', hp: 1.1, s1: 'Vargskepnad', s2: 'Snärjande rötter', cd: 8, m: 35 },
   munk: { name: 'Munk', desc: 'Snabbast händer i Fyrkantien. Slår, sparkar och andas lugnt.', hp: 1.08, s1: 'Hundra slag', s2: 'Drakspark', cd: 7, m: 30 },
+  paladin: { name: 'Paladin', desc: 'Slår med hammare av ljus, blockerar med skölden och håller kompisarna på benen.', hp: 1.22, s1: 'Heliga hammare', s2: 'Handpåläggning', cd: 9, m: 35 },
+  warlock: { name: 'Warlock', desc: 'Kastar förbannelser, eld och elaka ord. Demonerna gör grovjobbet.', hp: 1, s1: 'Frambesvärj', s2: 'Förbannelse', cd: 9, m: 35 },
 };
 // Vapnens grundformer, samma ordning som i vapen.js
 export const FORM = { svard: ['svärd', 'långsvärd', 'sågsvärd', 'bredsvärd', 'yxa', 'slägga'], bage: ['kortbåge', 'båge', 'jaktbåge', 'hornbåge', 'långbåge', 'vingbåge'], stav: ['stav', 'vandringsstav', 'gaffelstav', 'månstav', 'lyktstav', 'kristallstav'], dolk: ['knivar', 'dolkar', 'krokknivar', 'klor', 'sicklar', 'sågknivar'], lie: ['lie', 'slåtterlie', 'månlie', 'bredlie', 'dubbellie', 'taggig lie'], bossa: ['bultbössa', 'långbössa', 'dubbelbössa', 'trattbössa', 'ångbössa', 'kugghjulsbössa'], luta: ['ukulele', 'luta', 'banjo', 'mandolin', 'elgitarr', 'stjärngitarr'], ...FORM2, ...FORM3 };
@@ -52,7 +54,7 @@ function affix(it, L, r, n, ban = []) {
   const pool = Object.keys(AFF).filter(k => (!AFF[k][2] || AFF[k][2].includes(it.slot)) && !ban.includes(k) && !it.aff.some(a => a[0] === k));
   for (let i = 0; i < n && pool.length; i++) { const k = pool.splice(rnd(pool.length), 1)[0]; if (EL.includes(k) && it.aff.some(a => EL.includes(a[0]))) { i--; continue; } it.aff.push([k, AFF[k][1](L, r)]); }
 }
-const helmK = cls => ({ krigare: 'gryta', jagare: 'luva', magiker: 'hatt', skurk: 'luva', nekro: 'luva', uppfinnare: 'gryta', skald: 'hatt', druid: 'horn', munk: 'hatt' }[cls]);
+const helmK = cls => ({ krigare: 'gryta', jagare: 'luva', magiker: 'hatt', skurk: 'luva', nekro: 'luva', uppfinnare: 'gryta', skald: 'hatt', druid: 'horn', munk: 'hatt', paladin: 'hjalm', warlock: 'horn' }[cls]);
 const base = (it, L, m) => { const s = it.slot; if (s === 'vapen') it.atk = Math.round((5 + 2.3 * L) * m); else if (s === 'amulett') it.hp = Math.round((8 + 5 * L) * m); else { it.def = Math.round((2.5 + 1.3 * L) * m * (s === 'rustning' ? 1.7 : 1)); it.hp = Math.round((2 + 1.6 * L) * m); } return it; };
 export function makeUnik(id, L, r = 4) { const u = UNIK[id], it = base({ id: ++uid, slot: u.slot, r, L, up: 0, aff: [], u: id, k: u.k, look: u.look, name: u.name }, L, MUL[r] * (.98 + Math.random() * .1)); if (u.kind) it.kind = u.kind; affix(it, L, r, r > 4 ? 4 : 3, u.k === 'regn' ? EL : []); return it; }
 export function makeSet(k, slot, L) { const t = SETS[k], it = base({ id: ++uid, slot, r: 4, L, up: 0, aff: [], set: k, look: t.look, name: `${t.name} ${t.n[slot]}` }, L, 1.85 * (.98 + Math.random() * .1)); if (slot === 'hjalm') it.kind = t.helm; affix(it, L, 3, 2); return it; }
@@ -72,7 +74,7 @@ export function makeItem(L, cls, o = {}) {
   const b = slot === 'vapen' ? FORM[it.kind][it.v] : AN[slot][r], [a1, a2] = it.aff; it.name = !a1 ? `${DULL[rnd(DULL.length)]} ${b}` : a2 && r > 1 ? `${AFF[a1[0]][3]} ${b} med ${AFF[a2[0]][4]}` : `${AFF[a1[0]][3]} ${b}`; return it;
 }
 export function starter(cls) {
-  return { id: ++uid, slot: 'vapen', r: 0, L: 1, up: 0, aff: [], kind: KIND[cls], atk: 3, v: 0, look: ['jagare', 'magiker', 'skald', 'druid', 'munk'].includes(cls) ? 'tra' : cls === 'nekro' ? 'jarn' : 'rost', name: { krigare: 'Böjd brödkniv', jagare: 'Gren med snöre', magiker: 'Fuktig pinne', skurk: 'Två smörknivar', nekro: 'Farmors gräslie', uppfinnare: 'Läckande vattenrör', skald: 'Låda med gummiband', druid: 'Pinne med ett löv', munk: 'Gamla bandage' }[cls], start: 1 };
+  return { id: ++uid, slot: 'vapen', r: 0, L: 1, up: 0, aff: [], kind: KIND[cls], atk: 3, v: 0, look: ['jagare', 'magiker', 'skald', 'druid', 'munk'].includes(cls) ? 'tra' : cls === 'nekro' || cls === 'paladin' ? 'jarn' : cls === 'warlock' ? 'natt' : 'rost', name: { krigare: 'Böjd brödkniv', jagare: 'Gren med snöre', magiker: 'Fuktig pinne', skurk: 'Två smörknivar', nekro: 'Farmors gräslie', uppfinnare: 'Läckande vattenrör', skald: 'Låda med gummiband', druid: 'Pinne med ett löv', munk: 'Gamla bandage', paladin: 'Farfars klubba', warlock: 'Repig glaskula' }[cls], start: 1 };
 }
 export const HJARTA = {
   gammelrot: L => ({ look: 'rot', hp: 34 + L * 6, name: 'Gammelrots hjärta', aff: [['livstjuv', 5], ['taggar', 40], ['rav', 60]] }),
@@ -109,6 +111,6 @@ export function stats(s) {
 export function migrate(s) {
   const fix = it => { if (!it) return; it.aff = it.aff.map(([k, v]) => k === 'studs' ? ['blixt', 4] : (k === 'eld' || k === 'is') && v === 1 ? [k, 4] : [k, v]).filter(a => AFF[a[0]]); };
   if (!s.tr) { for (const k in s.eq) fix(s.eq[k]); s.bag.forEach(fix); if (s.shop) s.shop = null; }
-  const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, sq: null, folj: null, sten: {}, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [], trv: 0, kl: [], klp: {}, hin: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k];
+  const d = { tr: {}, blk: { eld: 0, is: 0, blixt: 0, gift: 0, hjarta: 0, tur: 0 }, sam: {}, otur: 0, klar: s.boss ? ['gammelrot'] : [], pets: s.fox ? ['rav'] : [], pet: s.fox ? 'rav' : null, rid: [], hast: null, bat: 0, sett: {}, ult: null, upp: {}, sq: null, folj: null, sten: {}, gro: {}, segel: ['std'], segelNu: 'std', vatt: [], skatt: null, skatter: 0, lager: [], trv: 0, kl: [], klp: {}, hin: [] }; for (const k in d) if (s[k] === undefined) s[k] = d[k]; if (s.fox && !s.pets.includes('rav')) s.pets.unshift('rav');
   if (s.trv < 2) { if (Object.keys(s.tr).length) s.sett.trny = 1; s.tr = {}; s.ult = null; s.trv = 2; if (s.level > 5 && !s.fa) s.fa = { gammal: 1 }; } return s; // trädet från 6.0: alla poäng tillbaka
 }

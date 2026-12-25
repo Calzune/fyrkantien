@@ -66,8 +66,8 @@ function headGeo(o) {
 const shieldGeo = look => cached('sk' + look, () => { const [a, b] = LOOK[look] || LOOK.skinn, v = new Vox(11, 13, 3); v.ball(5.5, 6.5, 1, 5.6, 6.6, 1.4, b); v.ball(5.5, 6.5, 1.4, 4.4, 5.3, 1.2, a, .08); v.box(4, 5, 2, 3, 3, 1, b); return v.geo(S, 5.5, 6.5, 0); });
 export const gliderGeo = c => cached('gl' + c, () => { const v = new Vox(41, 5, 15); for (let i = 0; i < 41; i++) { const q = Math.abs(i - 20), z0 = Math.round(q * .28), y = 4 - Math.round(q * q * .009); v.box(i, y, z0, 1, 1, 13 - Math.round(q * .42), (i >> 2) % 3 === 0 ? '#f4ead2' : c, .05); } v.box(20, 0, 3, 1, 4, 1, '#6d4526'); v.box(20, 0, 9, 1, 4, 1, '#6d4526'); return v.geo(S * 1.25, 20.5, 0, 7); });
 
-export const CLASS_COL = { krigare: '#3f7fc0', jagare: '#4f9450', magiker: '#7a55b8', skurk: '#3c3f52', nekro: '#4a3a5e', uppfinnare: '#c8702c', skald: '#c04a78', druid: '#5c7d3a', munk: '#dd8a2e' };
-export const VANSTER = new Set(['bage', 'slunga']), BADA = new Set(['dolk', 'kastkniv', 'nave']); // vapen i vänster hand, och i båda
+export const CLASS_COL = { krigare: '#3f7fc0', jagare: '#4f9450', magiker: '#7a55b8', skurk: '#3c3f52', nekro: '#4a3a5e', uppfinnare: '#c8702c', skald: '#c04a78', druid: '#5c7d3a', munk: '#dd8a2e', paladin: '#d8c48a', warlock: '#5a2f7a' };
+export const VANSTER = new Set(['bage', 'slunga', 'skold']), BADA = new Set(['dolk', 'kastkniv', 'nave']); // vapen i vänster hand, och i båda
 export function hero(o) {
   const col = CLASS_COL[o.cls], ch = o.chest ? LOOK[o.chest.look] : [col, shadeC(col, .78)], gl = o.gloves ? LOOK[o.gloves.look][0] : null, bo = o.boots ? LOOK[o.boots.look] : ['#6f4326', '#58341d'], sk = SKIN[o.skin];
   const kd = kladDel(o, sk, gl) || {}, pk = kd.pack ?? true;
@@ -86,7 +86,7 @@ export function dress(a, o) {
   const w = o.weapon || { kind: 'svard', look: 'rost', v: 0 }; const left = VANSTER.has(w.kind);
   a.swap('weapon', left ? null : weaponGeo(w)); a.swap('off', left ? weaponGeo(w) : BADA.has(w.kind) ? weaponGeo(w) : w.kind === 'svard' ? shieldGeo(o.chest ? o.chest.look : 'skinn') : null);
   a.wk = w.kind; const W = a.p.weapon, O = a.p.off;
-  W.rotation.set(['stav', 'lie', 'lykta', 'gren', 'nave'].includes(w.kind) ? 0 : w.kind === 'spjut' ? .3 : 1.25, 0, 0); O.rotation.set(0, 0, 0);
+  W.rotation.set(['stav', 'lie', 'lykta', 'gren', 'nave', 'orb'].includes(w.kind) ? 0 : w.kind === 'spjut' ? .3 : 1.25, 0, 0); O.rotation.set(0, 0, 0);
   if (left) { O.rotation.set(w.kind === 'slunga' ? 1.1 : .1, 0, 0); } else if (w.kind === 'dolk' || w.kind === 'kastkniv') O.rotation.set(1.25, 0, 0); else if (w.kind === 'svard') { O.rotation.set(0, 1.3, 0); O.position.set(2.4 * S, -5 * S, 1 * S); } else if (w.kind === 'luta' || w.kind === 'trumma' || w.kind === 'bok') a.p.torso.add(W); // instrumentet hänger i en rem framför magen, boken svävar
 }
 

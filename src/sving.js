@@ -2,7 +2,7 @@
 import * as T from '../lib/three.js';
 import { svepMat, U } from './gfx.js';
 import { animate } from './anim.js';
-const FON = { h1: [.24, .6], h2: [.22, .6], h3: [.33, .6], stot: [.3, .5], spin: [.02, .97], leap: [.62, .84] }, NARA = new Set(['svard', 'dolk', 'lie', 'spjut', 'kastkniv', 'bumer', 'bostav']), N = 56, LIV = .15, TIP = new Map(), v = new T.Vector3(), w = new T.Vector3();
+const FON = { h1: [.24, .6], h2: [.22, .6], h3: [.33, .6], stot: [.3, .5], spin: [.02, .97], leap: [.62, .84] }, NARA = new Set(['svard', 'dolk', 'lie', 'spjut', 'kastkniv', 'bumer', 'bostav', 'hammare']), N = 56, LIV = .15, TIP = new Map(), v = new T.Vector3(), w = new T.Vector3();
 const num = c => typeof c === 'number' ? c : parseInt(c.slice(1), 16), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // Var på vapnet eggen börjar och slutar: spetsen är den punkt som ligger längst från greppet
 function egg(g) { let q = TIP.get(g.uuid); if (q) return q; const P = g.attributes.position, a = P.array; let m = 0, k = 0; for (let i = 0; i < P.count; i++) { const x = a[i * 3], y = a[i * 3 + 1], z = a[i * 3 + 2], d = y < 0 ? 0 : x * x * .2 + y * y + z * z; if (d > m) { m = d; k = i; } } const t = new T.Vector3(0, a[k * 3 + 1], a[k * 3 + 2]); g.computeBoundingBox(); const h = g.boundingBox.max.y, lie = Math.abs(t.z) > h * .3; TIP.set(g.uuid, q = [lie ? new T.Vector3(0, h * .92, 0) : t.clone().multiplyScalar(.34), t]); if (TIP.size > 200) TIP.delete(TIP.keys().next().value); return q; }

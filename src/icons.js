@@ -1,5 +1,6 @@
 // Pixelbilder ritade som text. Varje bokstav är en färg.
 import { I2 } from './icons2.js';
+import { I3 } from './icons3.js';
 const P = { '.': null, k: '#1d2028', w: '#ffffff', s: '#d3dde8', S: '#93a3b6', g: '#ffd34d', G: '#c98f1f', b: '#8a5a34', B: '#5b3a22', r: '#e8404a', R: '#a8242e', o: '#ff9a3c', y: '#ffe27a', u: '#4aa8ee', U: '#2a6fb8', c: '#bfeeff', e: '#7fd45a', E: '#4a8f38', p: '#b07ae0', P: '#7a48b0', t: '#c8a070', a: 'A', A: 'B' };
 const I = {
   heart: ['.kkk.kkk.', 'krrrkrrrk', 'krwrrrrrk', 'krwrrrrRk', 'krrrrrrRk', '.krrrrRk.', '..krrRk..', '...kRk...', '....k....'],
@@ -86,7 +87,7 @@ const I = {
   sov: ['....kkkkkkk.', '....kwwwwwk.', '....kkkkwwk.', '.....kwwkk..', '....kwwkk...', '.kkkkwwwwwk.', '.kccckkkkkk.', '.kkkck......', '..kckkk.....', '.kckkck.....', '.kccck......', '..kkk.......'],
   hogt: ['.kkkkkkkkkk.', 'kSSSSSSSSSSk', 'kSSkkkkkkSSk', 'kSkssssSSkSk', 'kSkskkkSSkSk', 'kSkskkkSSkSk', 'kSkSSSSSSkSk', 'kSSkkkkkkSSk', 'kSSSkrrkSSSk', 'kSSSkrrkSSSk', 'kSSSSkkSSSSk', '.kkkkkkkkkk.'],
   hjartnot: ['.kk..kk.....', 'krrkkrrk.kk.', 'krwrrrrkkggk', 'krrrrrRkkgkk', '.krrrRk.kgk.', '..krRk..kgk.', '...kk.kkkgk.', '.....kgyygk.', '.....kgggGk.', '......kGGk..', '.......kk...'],
-  ...I2,
+  ...I2, ...I3,
 };
 const cache = new Map();
 export function icon(n, a = '#d3dde8', b = '#93a3b6') {

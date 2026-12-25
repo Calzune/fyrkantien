@@ -7,6 +7,7 @@ import { animate } from './anim.js';
 import { input } from './input.js';
 import { play } from './audio.js';
 import { SEA } from './world.js';
+import { DEMONER, ARDEMON } from './demoner.js';
 const PI = Math.PI, rnd = Math.random, fl = Math.floor, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, r2 = v => Math.round(v * 100) / 100;
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; }, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), num = v => typeof v === 'number' && isFinite(v);
 const NOTER = ['#ffd34d', '#ff8ad0', '#8fe8ff', '#b9f08a'], SJAL = '#9ff0d0';
@@ -49,6 +50,7 @@ export const TRUPP = {
   hogt: { f: hogtalare, sc: 1, T: 8, hp: 9, m: 0, cd: 1, sp: 0, r: .6, h: 2, stum: 1 },
   docka: { f: () => { const a = hero({ cls: 'skurk', skin: 1, hair: 2, style: 0 }); a.p.glider.visible = false; return a; }, sc: .95, T: 9, hp: .55, m: 0, cd: 9, sp: 0, r: .45, h: 1.8, lock: 7 },
   kaffe: { f: tornet, sc: .95, T: 18, hp: .7, m: 0, cd: 9, sp: 0, r: .55, h: 1.6, stum: 1 },
+  ...DEMONER,
 }, SLAG = Object.keys(TRUPP);
 
 export const Klasser = {
@@ -60,7 +62,7 @@ export const Klasser = {
   truppAv(k) { return (this.trupp || []).filter(m => m.k === k); },
   truppBort(m, slagen) {
     const i = this.trupp.indexOf(m), t = this.st.t, p = this.jag; if (i < 0) return; this.trupp.splice(i, 1); if (m.k === 'docka') this.dockaSlut(m); m.dead = 1; this.scene.remove(m.a.root); this.burst(m.x, m.y + m.h * .4, m.z, m.D.yta ? 40 : 14, m.k === 'torn' || m.k === 'robot' ? '#93a3b6' : m.k === 'hogt' ? '#c07af0' : '#ece2c8', m.D.yta ? 8 : 5, { s: .2 });
-    if (m.k === 'torn' && t.ater && !m.bytt) p.mp = Math.min(100, p.mp + t.ater); if (slagen && t.spril && (m.k === 'skel' || m.k === 'skytt')) { const { x, y, z } = m; this.later(.05, () => this.boom(x, y, z, 3, t.spril / 100 * 1.2, '#ece2c8', { snd: 'kross' })); } else if (slagen) play('kross', .1);
+    if (m.k === 'torn' && t.ater && !m.bytt) p.mp = Math.min(100, p.mp + t.ater); if (slagen && t.spril && (m.k === 'skel' || m.k === 'skytt')) { const { x, y, z } = m; this.later(.05, () => this.boom(x, y, z, 3, t.spril / 100 * 1.2, '#ece2c8', { snd: 'kross' })); } else if (slagen) play('kross', .1); if (slagen && ARDEMON.has(m.k)) this.demonDod(m);
   },
   truppRens() { for (const m of this.trupp || []) this.scene.remove(m.a.root); this.trupp = []; this.fallna = []; if (this.vanner) for (const g of this.vanner.values()) this.vanTruppBort(g); },
   truppHurt(m, d, e) { // bara den som äger skelettet räknar ut om det går sönder
@@ -95,7 +97,7 @@ export const Klasser = {
         if (D.skjut && d < D.skjut) { m.cd = D.cd / fart; m.atk = 1; m.n++; if (m.tesla) { const y = m.y + 1.5; play('zap', .09); this.bolt(m.x, y, m.z, e.x, e.y + e.h * .5, e.z, '#ffe66a', .12); this.hit2(e, D.m * sk * .9, { pet: 1, kb: 1, el: 'blixt' }); const q = this.nearE(e.x, e.z, 7, new Set([e])); if (q) { this.bolt(e.x, e.y + e.h * .5, e.z, q.x, q.y + q.h * .5, q.z, '#ffe66a', .1); this.hit2(q, D.m * sk * .6, { pet: 1, kb: 1, el: 'blixt' }); } } else if (m.k === 'torn' && t.rak && m.n % 4 === 0) { this.truppSkott(m, e, { pow: .8 * sk, geo: propGeo.raket(), splash: 2.4, v: 20, col: '#ffb04a' }); play('fyrv', .15); } else { this.truppSkott(m, e, { pow: D.m * sk, kyl: m.k === 'torn' && t.kyla }); play('shot', .09); } }
         else if (!D.skjut && d < m.r + (D.yta ? 1.6 : 1)) { m.cd = D.cd / fart; m.atk = 1; m.n++; if (D.yta) this.later(.22, () => { if (m.dead) return; const x = m.x + Math.sin(m.yaw) * 1.3, z = m.z + Math.cos(m.yaw) * 1.3; play('slam', .1); this.shake = Math.max(this.shake, .22); this.fx(0, x, m.y + .15, z, D.yta * 1.1, m.k === 'robot' ? '#ffd34d' : SJAL, .4); this.each(x, m.y, z, D.yta, q => this.truppTraff(m, q, D.m * sk)); }); else this.truppTraff(m, e, D.m * sk); }
       }
-      S.speed = v; if (m.a.kind === 'torn') { S.rekyl = m.atk; S.puls = m.k === 'hogt' ? 1 : 0; } else if (D.yta) S.hit = m.atk > 0 ? 1.01 - m.atk : 0; else S.atk = m.atk > 0 ? { k: D.skjut ? 'shot' : m.n % 2 ? 'h1' : 'h2', t: 1 - m.atk } : null;
+      S.speed = v; if (m.a.kind === 'torn') { S.rekyl = m.atk; S.puls = m.k === 'hogt' ? 1 : 0; } else if (D.yta) S.hit = m.atk > 0 ? 1.01 - m.atk : 0; else S.atk = m.atk > 0 ? { k: D.ak ? D.ak[m.n % D.ak.length] : D.skjut ? 'shot' : m.n % 2 ? 'h1' : 'h2', t: 1 - m.atk } : null;
       m.sh = (m.sh || 0) - dt; if (m.sh <= 0) { m.sh = .4; m.shT = this.t.shade(m.x, m.y, m.z); } m.a.shade = lerp(m.a.shade, m.shT ?? 1, Math.min(1, dt * 8)); const ner = m.upp > 0 ? m.upp / (m.k === 'torn' ? .25 : .6) * D.h * .9 : m.T - m.t < .5 ? (1 - (m.T - m.t) / .5) * D.h * .8 : 0; m.a.root.position.set(m.x, m.y - m.lift - ner, m.z); m.a.root.rotation.y = m.yaw; animate(m.a, S, dt); if (m.upp > 0 && rnd() < dt * 30) this.burst(m.x, m.y + .1, m.z, 2, '#8a7a58', 3, { s: .18 });
     }
     this.egen = eg; if (this.nat && (this.trN = (this.trN || 0) - dt) <= 0) { this.trN = .14; const n = this.trupp.length; if (n || this.trS > 0) { this.trS = n ? 4 : this.trS - 1; const l = this.trupp.map(m => [m.id, SLAG.indexOf(m.k), r2(m.x), r2(m.y - m.lift), r2(m.z), r2(m.yaw), m.n % 1000]); for (const g of this.vanner.values()) if (g.sett && !g.borta && g.d < 100) this.nat.snabb(g.pid, [['tr', l]]); } }
@@ -109,17 +111,17 @@ export const Klasser = {
   },
   vanTruppBort(g) { if (g.tr) for (const m of g.tr.values()) { this.scene.remove(m.a.root); m.dead = 1; } g.tr = null; },
   vanTrupp(g, dt) {
-    if (!g.tr) return; const T = performance.now() / 1000, k = 1 - Math.exp(-dt * 11); for (const [id, m] of g.tr) { if (T - m.at > 1.6) { this.scene.remove(m.a.root); m.dead = 1; g.tr.delete(id); continue; } const x0 = m.x, z0 = m.z; if (Math.hypot(m.nx - m.x, m.nz - m.z) > 9) { m.x = m.nx; m.y = m.ny; m.z = m.nz; } else { m.x += (m.nx - m.x) * k; m.y += (m.ny - m.y) * k; m.z += (m.nz - m.z) * k; } m.yaw += angD(m.yaw, m.nyaw) * k; const v = Math.hypot(m.x - x0, m.z - z0) / Math.max(dt, .001), S = m.S; S.speed = lerp(S.speed || 0, v, .2); m.atk = Math.max(0, m.atk - dt * (m.D.yta ? 1.6 : 2.6)); if (m.a.kind === 'torn') { S.rekyl = m.atk; S.puls = m.k === 'hogt' ? 1 : 0; } else if (m.D.yta) S.hit = m.atk > 0 ? 1.01 - m.atk : 0; else S.atk = m.atk > 0 ? { k: m.D.skjut ? 'shot' : m.n % 2 ? 'h1' : 'h2', t: 1 - m.atk } : null; m.a.root.visible = g.syns; m.a.shade = g.a.shade; m.a.root.position.set(m.x, m.y, m.z); m.a.root.rotation.y = m.yaw; animate(m.a, S, dt); }
+    if (!g.tr) return; const T = performance.now() / 1000, k = 1 - Math.exp(-dt * 11); for (const [id, m] of g.tr) { if (T - m.at > 1.6) { this.scene.remove(m.a.root); m.dead = 1; g.tr.delete(id); continue; } const x0 = m.x, z0 = m.z; if (Math.hypot(m.nx - m.x, m.nz - m.z) > 9) { m.x = m.nx; m.y = m.ny; m.z = m.nz; } else { m.x += (m.nx - m.x) * k; m.y += (m.ny - m.y) * k; m.z += (m.nz - m.z) * k; } m.yaw += angD(m.yaw, m.nyaw) * k; const v = Math.hypot(m.x - x0, m.z - z0) / Math.max(dt, .001), S = m.S; S.speed = lerp(S.speed || 0, v, .2); m.atk = Math.max(0, m.atk - dt * (m.D.yta ? 1.6 : 2.6)); if (m.a.kind === 'torn') { S.rekyl = m.atk; S.puls = m.k === 'hogt' ? 1 : 0; } else if (m.D.yta) S.hit = m.atk > 0 ? 1.01 - m.atk : 0; else S.atk = m.atk > 0 ? { k: m.D.ak ? m.D.ak[m.n % m.D.ak.length] : m.D.skjut ? 'shot' : m.n % 2 ? 'h1' : 'h2', t: 1 - m.atk } : null; m.a.root.visible = g.syns; m.a.shade = g.a.shade; m.a.root.position.set(m.x, m.y, m.z); m.a.root.rotation.y = m.yaw; animate(m.a, S, dt); }
   },
   sangTill(typ, v, r) { if (this.nat) for (const g of this.vanner.values()) if (g.sett && !g.borta && !g.dead && g.d < r) this.natTill(g.pid, ['sang', typ, v]); },
   sangIn(g, typ, v) { // en kompis spelar för dig
-    const p = this.jag; if (p.dead || g.d > 40 || !num(v)) return; if (typ === 1) { if (!(p.sang > 0)) { this.hud.num(p.x, p.y + 2.6, p.z, 'Kampsång!', 'perf'); play('ton2'); } p.sang = Math.max(p.sang || 0, 2.6); p.sangV = Math.max(0, Math.min(45, v)); } else if (typ === 2) { this.heal(Math.round(this.st.hp * clamp(v, 0, .4))); this.burst(p.x, p.y + 1, p.z, 10, '#8fe8ff', 2, { g: -2, e: 1 }); } else if (typ === 4) { p.term = 8; this.heal(Math.round(this.st.hp * .1)); this.hud.num(p.x, p.y + 2.6, p.z, 'Varmt och gott!', 'perf'); } else if (typ === 7) { p.hp = Math.min(this.st.hp, p.hp + this.st.hp * clamp(v, 0, .08)); this.burst(p.x, p.y + 1, p.z, 4, '#8df07a', 1.6, { g: -3, e: 1, w: .8 }); } else if (typ === 5) p.marsch = 2.6; else if (typ === 6) { p.bubb = 1; this.hud.num(p.x, p.y + 2.6, p.z, 'Bubbla!', 'perf'); } else if (typ === 3) { p.alls = Math.max(p.alls || 0, 1.4); this.heal(Math.round(this.st.hp * clamp(v, 0, .08))); }
+    const p = this.jag; if (p.dead || g.d > 40 || !num(v)) return; if (typ === 1) { if (!(p.sang > 0)) { this.hud.num(p.x, p.y + 2.6, p.z, 'Kampsång!', 'perf'); play('ton2'); } p.sang = Math.max(p.sang || 0, 2.6); p.sangV = Math.max(0, Math.min(45, v)); } else if (typ === 2) { this.heal(Math.round(this.st.hp * clamp(v, 0, .4))); this.burst(p.x, p.y + 1, p.z, 10, '#8fe8ff', 2, { g: -2, e: 1 }); } else if (typ === 4) { p.term = 8; this.heal(Math.round(this.st.hp * .1)); this.hud.num(p.x, p.y + 2.6, p.z, 'Varmt och gott!', 'perf'); } else if (typ === 7) { p.hp = Math.min(this.st.hp, p.hp + this.st.hp * clamp(v, 0, .08)); this.burst(p.x, p.y + 1, p.z, 4, '#8df07a', 1.6, { g: -3, e: 1, w: .8 }); } else if (typ === 5) p.marsch = 2.6; else if (typ === 8) { const V = clamp(v, 0, .85); if (!(p.helgd > 0) && V >= .3 && V < .8) this.hud.num(p.x, p.y + 2.6, p.z, 'Skyddad!', 'perf'); this.skydda(V < .2 ? 1.6 : V > .8 ? .8 : 3.5, V); if (V >= .5 && V < .8) { p.etter = null; p.kall = 0; } } else if (typ === 6) { p.bubb = 1; this.hud.num(p.x, p.y + 2.6, p.z, 'Bubbla!', 'perf'); } else if (typ === 3) { p.alls = Math.max(p.alls || 0, 1.4); this.heal(Math.round(this.st.hp * clamp(v, 0, .08))); }
   },
 
   klassTick(dt) {
     const p = this.jag, st = this.st, t = st.t; if (!this.trupp) this.trupp = []; for (const k of ['sang', 'alls']) p[k] = Math.max(0, (p[k] || 0) - dt); if (p.sang > 0 && rnd() < dt * 5) this.burst(p.x, p.y + 1.6, p.z, 1, NOTER[rnd() * 4 | 0], 1.6, { e: 1, g: -3, w: 1.2, s: .2 });
     if (p.alls > 0 && rnd() < dt * 8) this.burst(p.x, p.y + .4, p.z, 1, '#ff9ac8', 1, { e: 1, g: -4, w: 1.4, s: .18 }); if (t.nynna && p.combat > 0 && !p.dead) p.hp = Math.min(st.hp, p.hp + st.hp * t.nynna / 100 * dt);
-    p.marsch = Math.max(0, (p.marsch || 0) - dt); this.tradTick(dt); this.klass2Tick(dt);
+    p.marsch = Math.max(0, (p.marsch || 0) - dt); this.tradTick(dt); this.klass2Tick(dt); this.klass3Tick(dt);
   },
 
   // ---- vanliga slag ----
