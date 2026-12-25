@@ -11,6 +11,7 @@ import { makeItem, makeUnik, heart, colOf, score, scrapOf, xpNeed, RARC, kanVape
 import { direkt } from './vaska.js';
 const PI = Math.PI, rnd = Math.random, fl = Math.floor, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, num = c => typeof c === 'string' ? parseInt(c.slice(1), 16) : c;
 const angD = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
+export const BLIXTMAX = 20; // så här många meter från den som kastar når blixtar som längst
 const ELS = ['eld', 'is', 'blixt', 'gift'], REGN = ['#ff6a6a', '#ffb04a', '#ffe66a', '#8fe06a', '#6ab8ff', '#c08aff'];
 
 const JAMN = { krigare: 1, jagare: .8, magiker: 1.2, skurk: .78, nekro: .9, uppfinnare: 1, skald: 1.2, druid: 1.3, munk: 1.05, paladin: 1.6, warlock: 1.7 };
@@ -39,6 +40,7 @@ export const Kraft = {
   hit2(e, m, o) { this.dmg(e, m, { noT: 1, noM: 1, kb: 2, ...o }); },
   boom(x, y, z, r, mult, col, o = {}) { this.fx(0, x, y + .15, z, r * 1.12, col, .45); this.fx(6, x, y + .3, z, r * .9, '#ffffff', .16); this.burst(x, y + .5, z, o.n || 18, col, r * 1.7, { e: 1, s: .22, t: .6 }); play(o.snd || 'boom', .07); this.shake = Math.max(this.shake, o.shake || .28); this.each(x, y, z, r, e => this.hit2(e, mult, { kb: 6, heavy: 1, from: [x, z], ...o.hit })); },
   sky(e, mult) { const x = e.x, z = e.z, y = this.t.floor(e.x, e.y + 1, e.z); this.bolt(x + rnd() * 4 - 2, y + 17, z + rnd() * 4 - 2, x, y, z, '#ffe66a', .2); this.boom(x, y, z, 2.6, mult, '#ffe66a', { snd: 'zap', hit: { el: 'blixt' } }); },
+  nearB(x, z, r, not) { const p = this.jag; return this.nearE(x, z, r, { has: e => not && not.has(e) || Math.hypot(e.x - p.x, e.z - p.z) - e.r > BLIXTMAX }); }, // nästa mål för en blixt
   nearE(x, z, r, not) { let b = null, bd = r; for (const e of this.en) { if (e.dead || e.sleep || e === not || not && not.has && not.has(e)) continue; const d = Math.hypot(e.x - x, e.z - z) - e.r; if (d < bd) { bd = d; b = e; } } return b; },
   elCol() { const w = this.s.eq.vapen, st = this.st; if (st.k.regn !== undefined) return REGN[(this.kn.regn || 0) % 6]; if (st.el) return ELEM[st.el][1]; return ({ runa: '#a7b2ff', natt: '#a06cff', ur: '#ff8a7a', guld: '#ffe9a0', rot: '#a8e07a', horn: '#d8c8ff', trask: '#c8f08a', vrak: '#ffd0a8', sand: '#f4dca0', kola: '#ffa8c8', magma: '#ffb04a', parla: '#ffffff', bagge: '#ffd96a', sno: '#d8f0ff', ros: '#ffb0c8' })[w && w.look] || '#ffffff'; },
 
@@ -66,10 +68,11 @@ export const Kraft = {
     if (n('eld') || o.burn) { e.burn = 3; e.burnD = Math.max(e.burnD && e.burn > 0 ? e.burnD : 0, a * .04 * Math.max(W('eld'), o.burn ? 4 : 0)); this.reakt(e, 'eld', mult); }
     if (n('gift')) { e.giftN = Math.min(8, (e.giftN || 0) + 1); e.giftT = 4; e.giftD = a * .0065 * W('gift'); this.reakt(e, 'gift', mult); }
     if (n('is') || o.chill) { e.chill = 2.6; if (e.fj) this.natS(e).chill = 2.6; e.kyl = (e.kyl || 0) + (W('is') * 4.4 + (o.chill ? 18 : 0)) * k / (e.boss ? 3 : e.mast || e.T.elite ? 1.8 : 1); if (e.kyl >= 100) this.freeze(e, 1.9); this.reakt(e, 'is', mult); }
-    if (n('blixt') && rnd() < W('blixt') * .045 * k) { this.chain(e, .5, 2); this.reakt(e, 'blixt', mult); } else if (o.el === 'blixt') this.reakt(e, 'blixt', mult);
+    const kd = o.kd || 0; if (n('blixt') && kd < 3 && rnd() < (kd ? n('blixt') : W('blixt')) * .045 * k) { this.chain(e, .5, 2, kd + 1); this.reakt(e, 'blixt', mult); } else if (o.el === 'blixt') this.reakt(e, 'blixt', mult);
   },
   freeze(e, t) { if (e.dead || e.hen > 0) return; e.kyl = 0; if (e.boss) { e.weak = Math.max(e.weak || 0, 1.8); if (e.fj) this.natS(e).weak = 1.8; this.hud.num(e.x, e.y + e.h * .7, e.z, 'Nerkyld!', 'is'); return; } if (e.vanT > 0) { e.chill = 2; return; } e.frys = Math.max(e.frys || 0, t * (e.mast || e.T.elite ? .55 : 1)); if (e.fj) this.natS(e).frys = e.frys; e.st = 'chase'; e.t = 0; play('frys', .08); this.burst(e.x, e.y + e.h * .5, e.z, 10, '#d8f6ff', 3, { e: 1, s: .2 }); this.fx(5, e.x, e.y + .1, e.z, 1.2 + e.r, '#9fe4ff', .9); },
-  chain(e, m, n) { const seen = new Set([e]); let a = e, any = 0; for (let i = 0; i < n; i++) { const q = this.nearE(a.x, a.z, 8, seen); if (!q) break; seen.add(q); this.bolt(a.x, a.y + a.h * .6, a.z, q.x, q.y + q.h * .6, q.z); a = q; any = 1; this.hit2(q, m, { el: 'blixt', cls: 'blixt' }); } if (!any && !e.dead) { this.bolt(e.x + 1, e.y + e.h + 1.6, e.z, e.x, e.y + e.h * .5, e.z, '#ffe66a', .07); this.dmg(e, 0, { dot: this.st.atk * .3, cls: 'blixt' }); } play('zap', .06); },
+  // kd = vilket led i kedjan. En blixt får hoppa vidare två gånger till, sedan är det slut, annars tar den aldrig slut i en stor hög.
+  chain(e, m, n, kd = 1) { const seen = new Set([e]); let a = e, any = 0; for (let i = 0; i < n; i++) { const q = this.nearB(a.x, a.z, 8, seen); if (!q) break; seen.add(q); this.bolt(a.x, a.y + a.h * .6, a.z, q.x, q.y + q.h * .6, q.z); a = q; any = 1; this.hit2(q, m, { el: 'blixt', cls: 'blixt', kd }); } if (!any && !e.dead) { this.bolt(e.x + 1, e.y + e.h + 1.6, e.z, e.x, e.y + e.h * .5, e.z, '#ffe66a', .07); this.dmg(e, 0, { dot: this.st.atk * .3, cls: 'blixt' }); } play('zap', .06); },
   // Det som pågår i kroppen på ett monster. Sant = monstret kan inte göra något.
   // Ihop med kompisar: den som nyss var yr eller frusen står emot en stund, annars får monstret aldrig slå
   van(e, dt) {

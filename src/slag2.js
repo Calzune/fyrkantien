@@ -89,12 +89,12 @@ export const Slag2 = {
     else if (k === 'eldgift') { this.boom(x, y, z, 3.2, .75 * w, R[1], { n: 26, hit: hit({ kb: 4 }) }); this.fx(4, x, y + .08, z, 3, '#b8e03c', 3); let n = 1; this.run((dt, t2) => { if (rnd() < dt * 14) this.burst(x + (rnd() - .5) * 4, y + .2, z + (rnd() - .5) * 4, 1, rnd() < .5 ? '#c8ff5a' : '#ffb04a', .6, { g: -5, e: 1 }); if (t2 > n * .45) { n++; this.each(x, y, z, 3, q => this.hit2(q, .22 * w, hit({ kb: 0 }))); } return t2 > 3; }); }
     else if (k === 'blixtis') { this.fx(5, x, y + .1, z, 3.6, '#9fe4ff', .9); this.boom(x, y, z, 3.2, .7 * w, R[1], { snd: 'kross', hit: hit({ kb: 3 }) }); this.each(x, y, z, 3.4, q => { q.weak = Math.max(q.weak || 0, q.boss ? 1.6 : 3); if (q.fj) this.natS(q).weak = q.weak; }); }
     else if (k === 'giftis') { let n = 0; this.fx(5, x, y + .1, z, 4, '#8fffd0', .9); play('frys', .08); this.each(x, y, z, 4, q => { if (n++ > 7) return; q.giftN = 8; q.giftT = 5; q.giftD = Math.max(q.giftD || 0, st.atk * .03 * w); q.chill = 3; if (q.fj) this.natS(q).chill = 2.6; this.hit2(q, .45 * w, hit({ kb: 1 })); }); }
-    else { const S = new Set([e]); let a = e; for (let i = 0; i < 5; i++) { const q = this.nearE(a.x, a.z, 8, S); if (!q) break; S.add(q); this.bolt(a.x, a.y + a.h * .6, a.z, q.x, q.y + q.h * .6, q.z, '#d8ff4a', .12); a = q; } play('zap', .06); for (const q of S) { q.giftN = Math.max(4, Math.min(8, (q.giftN || 0) + 4)); q.giftT = 4; q.giftD = Math.max(q.giftD || 0, st.atk * .025 * w); this.hit2(q, .8 * w, hit({ kb: 2, cls: 'gift' })); } }
+    else { const S = new Set([e]); let a = e; for (let i = 0; i < 5; i++) { const q = this.nearB(a.x, a.z, 8, S); if (!q) break; S.add(q); this.bolt(a.x, a.y + a.h * .6, a.z, q.x, q.y + q.h * .6, q.z, '#d8ff4a', .12); a = q; } play('zap', .06); for (const q of S) { q.giftN = Math.max(4, Math.min(8, (q.giftN || 0) + 4)); q.giftT = 4; q.giftD = Math.max(q.giftD || 0, st.atk * .025 * w); this.hit2(q, .8 * w, hit({ kb: 2, cls: 'gift' })); } }
   },
-  vadK(q) { const v = this.vader; return v && v.st > .5 && v.tak && VADK[v.k] && VADK[v.k][0] === q ? 1.5 : 1; },
+  vadK(q) { const v = this.vader; return v && v.st > .5 && v.tak && VADK[v.k] && VADK[v.k][0] === q ? q === 'blixt' ? 1.25 : 1.5 : 1; }, // blixt träffar flera på en gång och behöver mindre hjälp
   vaderStrid(dt) { // ovädret lägger sig i
     const v = this.vader, p = this.jag; if (!v || p.dead || !(p.combat > 1) || v.st < .8 || !v.tak) return; const k = VADK[v.k]; if (!k) return; if (this.st[k[0]] > 0 && !this.s.sett['va_' + v.k]) { this.s.sett['va_' + v.k] = 1; this.hud.toast(k[1]); }
-    if (v.k !== 'regn') return; this.vsT = (this.vsT ?? 6) - dt; if (this.vsT > 0) return; this.vsT = 6 + rnd() * 7; const e = this.nearE(p.x + (rnd() - .5) * 14, p.z + (rnd() - .5) * 14, 18); if (e) { v.blixt = .8; this.sky(e, 1.1); }
+    if (v.k !== 'regn') return; this.vsT = (this.vsT ?? 6) - dt; if (this.vsT > 0) return; this.vsT = 6 + rnd() * 7; const e = this.nearB(p.x + (rnd() - .5) * 14, p.z + (rnd() - .5) * 14, 18); if (e) { v.blixt = .8; this.sky(e, .9); }
   },
 
   // ---- de nyaste krafterna ----

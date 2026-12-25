@@ -1,5 +1,10 @@
 // Alla nyheter, nyast först. Lägg nästa version överst, då byter spelet nummer av sig självt
 export const NYHETER = [
+  ['7.3.3', 'Lugnare åska', [
+    ['Blixt i regn är nedtrimmad.', 'En blixt som hoppade vidare kunde starta nya blixtar utan slut, så skadan skenade när det regnade.'],
+    ['Blixtar har en längsta räckvidd.', 'De når högst 20 meter från den som kastar dem, i alla väder.'],
+    ['Regnet hjälper fortfarande till.', 'Blixt biter lite hårdare när det regnar, men inte mer än så. Ovädrets egna nedslag är också lite svagare.'],
+  ]],
   ['7.3.2', 'Helskärm, namn och en städad lista', [
     ['Helskärm.', 'Telefonen går till helskärm vid första trycket, och igen om den försvinner. Vill du inte ha det stänger du av det under Meny. Får webbläsarens rader ändå vara kvar ryms allt på den låga skärmen.'],
     ['Ge figuren ett namn.', 'Namnet väljer du där du skapar figuren. Varje figur har sitt eget, och det går att byta under Vänner.'],
